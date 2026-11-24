@@ -13,14 +13,15 @@ use serde_json::{json, Value};
 use crate::buffer::Builder;
 use crate::material::Materials;
 
-/// POSITION, NORMAL, TEXCOORD_0, TANGENT when `tangents` (a material
-/// has a normal map) and, when the model has `bones`, JOINTS_0 and
+/// POSITION, NORMAL, TEXCOORD_0, TANGENT when `tangents` gives the
+/// index lists of the LODs to build it from (a material has a normal
+/// map) and, when the model has `bones`, JOINTS_0 and
 /// WEIGHTS_0. `None` when the scene has no vertex. Values are cleaned on
 /// the way out: glTF rejects NaN, non-unit normals and weights that do
 /// not sum to one.
 pub fn attributes(
     scene: &Scene,
-    (bones, tangents): (usize, bool),
+    (bones, tangents): (usize, Option<&[Vec<u32>]>),
     buf: &mut Builder,
 ) -> Option<Value> {
     let verts = scene.vertices.as_chunks::<STRIDE>().0;
@@ -33,8 +34,8 @@ pub fn attributes(
         "NORMAL": buf.floats(&nrm, (3, "VEC3"), false),
         "TEXCOORD_0": buf.floats(&uv, (2, "VEC2"), false),
     });
-    if tangents {
-        let tan = tangent::all(&pos, &nrm, &uv, &scene.indices);
+    if let Some(lods) = tangents {
+        let tan = tangent::all(&pos, &nrm, &uv, lods);
         attrs["TANGENT"] = buf.floats(&tan, (4, "VEC4"), false).into();
     }
     if bones > 0 {

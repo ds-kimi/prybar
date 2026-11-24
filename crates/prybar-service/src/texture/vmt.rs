@@ -15,18 +15,25 @@ pub fn flag(text: &str, keys: &[&str]) -> bool {
         .any(|k| value(text, k).is_some_and(|v| v.trim() != "0"))
 }
 
-/// The value after the first `key` (case-insensitive), from quoted or
-/// bare words with braces and `//` comments dropped. Nested blocks are
-/// flattened: Source models rarely put texture keys in fallback blocks.
+/// The value of the first `key` (case-insensitive). Words are read as
+/// KeyValues pairs, so a key named as another key's value (a proxy's
+/// `animatedtexturevar $basetexture`) is not mistaken for it; a word
+/// followed by `{` names a block and its contents are read as pairs too.
+/// `//` comments are dropped.
 pub fn value(text: &str, key: &str) -> Option<String> {
     let mut tokens = text
         .lines()
         .map(|l| l.split("//").next().unwrap_or(""))
-        .flat_map(|l| split(l).into_iter())
-        .filter(|t| !matches!(*t, "{" | "}"));
+        .flat_map(|l| split(l).into_iter());
     while let Some(k) = tokens.next() {
-        if k.eq_ignore_ascii_case(key) {
-            return tokens.next().map(str::to_owned);
+        if matches!(k, "{" | "}") {
+            continue;
+        }
+        match tokens.next() {
+            None => break,
+            Some("{" | "}") => continue,
+            Some(v) if k.eq_ignore_ascii_case(key) => return Some(v.to_owned()),
+            Some(_) => {}
         }
     }
     None

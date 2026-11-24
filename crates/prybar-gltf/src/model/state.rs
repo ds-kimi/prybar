@@ -48,8 +48,9 @@ impl<'a> State<'a> {
         ]
     }
 
-    /// Every note once, in the order first seen: one cause (no lookup,
-    /// a shared missing texture) should not repeat per material.
+    /// Every note once, export notes (size cap, variants) before material
+    /// ones: one cause (no lookup, a shared missing texture) should not
+    /// repeat per material.
     pub fn notes(&mut self) -> Vec<String> {
         let mut all = std::mem::take(&mut self.notes);
         all.append(&mut self.mats.notes);

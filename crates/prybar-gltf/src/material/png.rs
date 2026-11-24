@@ -10,10 +10,32 @@ const CHECKER: [u8; 79] = [
     174, 66, 96, 130,
 ];
 
+use super::Textures;
+
+const CAPPED: &str = "skipped, the export's images passed their size cap";
+
+/// The PNG of VTF `path` from `src`, if it fits in `budget` bytes (0
+/// skips reading at all).
+pub fn load(
+    src: &mut dyn Textures,
+    (path, normal): (&str, bool),
+    budget: usize,
+) -> Result<Vec<u8>, String> {
+    if budget == 0 {
+        return Err(CAPPED.to_owned());
+    }
+    let bytes = src.vtf(path).ok_or_else(|| "not found".to_owned())?;
+    let png = from_vtf(bytes, normal)?;
+    if png.len() > budget {
+        return Err(CAPPED.to_owned());
+    }
+    Ok(png)
+}
+
 /// Decodes the full-size mip of a VTF. Normal maps get their green
 /// channel flipped: Source stores DirectX normals (green down), glTF
 /// wants OpenGL ones (green up).
-pub fn from_vtf(bytes: Vec<u8>, normal: bool) -> Result<Vec<u8>, String> {
+fn from_vtf(bytes: Vec<u8>, normal: bool) -> Result<Vec<u8>, String> {
     let vtf = prybar_vtf::Vtf::parse(bytes).map_err(|e| e.to_string())?;
     let mut img = vtf.decode(0).map_err(|e| e.to_string())?;
     if normal {

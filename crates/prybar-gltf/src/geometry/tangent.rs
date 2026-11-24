@@ -4,27 +4,40 @@
 use glam::{Vec2, Vec3};
 
 /// One unit tangent per vertex (xyz, w = bitangent sign), accumulated
-/// from the UV gradients of every triangle using it. `pos` and `nrm`
-/// are 3 floats per vertex, `uv` 2, `nrm` already unit length.
-pub fn all(pos: &[f32], nrm: &[f32], uv: &[f32], indices: &[u32]) -> Vec<f32> {
-    let n = nrm.len() / 3;
-    let mut acc = vec![(Vec3::ZERO, Vec3::ZERO); n];
-    for tri in indices.as_chunks::<3>().0 {
-        let ids = tri.map(|i| i as usize);
-        if ids.iter().any(|&i| i >= n) {
-            continue;
-        }
-        let (t, b) = gradient(pos, uv, ids);
-        for i in ids {
-            acc[i].0 += t;
-            acc[i].1 += b;
-        }
+/// from the UV gradients of the triangles using it. `lods` are index
+/// lists, LOD 0 first: a later LOD only adds to vertices no earlier one
+/// reached, so LOD 0's tangents do not change with the LODs exported.
+/// `pos` and `nrm` are 3 floats per vertex, `uv` 2, `nrm` unit length.
+pub fn all(pos: &[f32], nrm: &[f32], uv: &[f32], lods: &[Vec<u32>]) -> Vec<f32> {
+    let mut acc = vec![(Vec3::ZERO, Vec3::ZERO); nrm.len() / 3];
+    for tris in lods {
+        accumulate(&mut acc, (pos, uv), tris);
     }
     let at = |i: usize| Vec3::new(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]);
     acc.iter()
         .enumerate()
         .flat_map(|(i, &(t, b))| finish(at(i), t, b))
         .collect()
+}
+
+/// Adds each triangle's gradient to its vertices that were still empty
+/// before this index list.
+fn accumulate(acc: &mut [(Vec3, Vec3)], (pos, uv): (&[f32], &[f32]), tris: &[u32]) {
+    let open: Vec<bool> = acc
+        .iter()
+        .map(|&(t, b)| t == Vec3::ZERO && b == Vec3::ZERO)
+        .collect();
+    for tri in tris.as_chunks::<3>().0 {
+        let ids = tri.map(|i| i as usize);
+        if ids.iter().any(|&i| i >= acc.len()) {
+            continue;
+        }
+        let (t, b) = gradient(pos, uv, ids);
+        for i in ids.into_iter().filter(|&i| open[i]) {
+            acc[i].0 += t;
+            acc[i].1 += b;
+        }
+    }
 }
 
 /// The triangle's position change per unit of U (tangent) and of V

@@ -28,6 +28,8 @@ pub struct Materials<'a> {
     /// `(path, is normal map)` -> glTF texture, `None` once it failed.
     cache: Vec<((String, bool), Option<usize>)>,
     checker: Option<usize>,
+    /// Bytes of embedded images so far, kept under `MAX_IMAGES`.
+    image_bytes: usize,
     /// Linear and nearest samplers, made when first needed.
     sampler: [Option<usize>; 2],
     pub notes: Vec<String>,
@@ -44,6 +46,7 @@ impl<'a> Materials<'a> {
             samplers: Vec::new(),
             cache: Vec::new(),
             checker: None,
+            image_bytes: 0,
             sampler: [None; 2],
             notes: Vec::new(),
         }

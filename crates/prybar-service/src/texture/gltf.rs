@@ -4,7 +4,7 @@
 use prybar_gltf::{Alpha, MaterialInfo, Textures};
 use prybar_mdl::ir::ModelIr;
 
-use super::{lookup, normalize, vmt, Sources};
+use super::{lookup, normalize, patch, vmt, Sources};
 
 /// Materials and VTFs from `sources` (the model's tree or package, then
 /// every configured game).
@@ -27,17 +27,14 @@ impl Textures for GltfTextures<'_> {
             ));
         };
         let text = String::from_utf8_lossy(&vmt.bytes).into_owned();
-        let mut texts = vec![text];
-        if let Some(inc) = vmt::value(&texts[0], "include") {
-            let path = format!(
-                "materials/{}.vmt",
-                normalize(&inc).trim_start_matches("materials/")
-            );
-            if let Ok(Some(f)) = self.sources.read(&path) {
-                texts.push(String::from_utf8_lossy(&f.bytes).into_owned());
-            }
+        let (texts, missing) = patch::texts(text, self.sources);
+        let mut info = info(name, &texts);
+        if let Some(path) = missing {
+            info.notes.push(format!(
+                "Material {name}: patched material {path} not found"
+            ));
         }
-        Ok(info(name, &texts))
+        Ok(info)
     }
 
     fn vtf(&mut self, path: &str) -> Option<Vec<u8>> {

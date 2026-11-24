@@ -7,6 +7,7 @@
 mod export;
 mod gltf;
 mod lookup;
+mod patch;
 mod roots;
 mod sources;
 mod vmt;

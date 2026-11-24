@@ -9,33 +9,43 @@ use prybar_mdl::ir::{Material, ModelIr};
 use prybar_service::texture::{GltfTextures, Sources};
 use std::path::Path;
 
-fn write(root: &Path, rel: &str, bytes: &[u8]) {
-    let path = root.join(rel);
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(path, bytes).unwrap();
-}
-
 /// `Crate` alpha-tested with a normal map, `Glass` a patch of a
-/// translucent material with `$nocull`, `Gone` absent.
+/// translucent material with `$nocull`, `Gone` absent, `Broken` a patch
+/// of a missing material.
 fn tree(root: &Path) -> ModelIr {
-    let crate_vmt = "VertexLitGeneric { $basetexture \"Models\\Props\\Wood\" \
+    let write = |root: &Path, rel: &str, bytes: &[u8]| {
+        let path = root.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, bytes).unwrap();
+    };
+    let crate_vmt = "VertexLitGeneric { Proxies { AnimatedTexture { animatedtexturevar \
+        $basetexture animatedtextureframenumvar $frame } } $basetexture \"Models\\Props\\Wood\" \
         $bumpmap models/props/wood_n $alphatest 1 $alphatestreference .25 }";
-    write(
-        root,
-        "materials/models/props/crate.vmt",
-        crate_vmt.as_bytes(),
-    );
     let glass = "VertexLitGeneric { $basetexture models/props/glass $translucent 1 $nocull 1 \
         $bumpmap models/props/glass_ssbump $ssbump 1 }";
-    write(root, "materials/models/shared/glass.vmt", glass.as_bytes());
-    let patch =
-        "patch { include \"materials/models/shared/glass.vmt\" insert { $envmap env_cubemap } }";
-    write(root, "materials/models/props/glass.vmt", patch.as_bytes());
+    let patch = "patch { include \"materials/models/shared/glass.vmt\" insert { $envmap x } }";
+    let broken = "patch { include materials/models/shared/lost.vmt }";
+    for (rel, text) in [
+        ("props/crate", crate_vmt),
+        ("shared/glass", glass),
+        ("props/glass", patch),
+        ("props/broken", broken),
+    ] {
+        write(
+            root,
+            &format!("materials/models/{rel}.vmt"),
+            text.as_bytes(),
+        );
+    }
     let vtf = vtf_support::vtf(5, 13, (4, 4), 1, &vtf_support::dxt1_red_blue());
     write(root, "materials/models/props/wood.vtf", &vtf);
     write(root, "models/props/crate.mdl", b"");
+    model()
+}
+
+fn model() -> ModelIr {
     ModelIr {
-        materials: ["Crate", "Glass", "Gone"]
+        materials: ["Crate", "Glass", "Gone", "Broken"]
             .map(|n| Material {
                 name: n.into(),
                 flags: 0,
@@ -84,6 +94,11 @@ fn reports_missing_materials_and_textures() {
     let gone = src.material(&ir, 2).unwrap_err();
     assert!(gone.contains("materials/models/props/gone.vmt"), "{gone}");
     assert!(src.material(&ir, 9).is_err());
+    let broken = src.material(&ir, 3).unwrap();
+    assert_eq!(
+        broken.notes,
+        vec!["Material Broken: patched material materials/models/shared/lost.vmt not found"]
+    );
     assert!(src.vtf("models/props/wood").is_some());
     assert!(src.vtf("Models\\Props\\Wood.vtf").is_some());
     assert!(src.vtf("models/props/wood_n").is_none());

@@ -7,9 +7,19 @@ use super::tangent;
 fn tangent_points_along_u_and_bitangent_up_the_image() {
     let pos = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0, 0.0];
     let nrm = [0.0, 0.0, 1.0].repeat(3);
-    let plain = tangent::all(&pos, &nrm, &[0.0, 0.0, 1.0, 0.0, 0.0, 1.0], &[0, 1, 2]);
+    let plain = tangent::all(
+        &pos,
+        &nrm,
+        &[0.0, 0.0, 1.0, 0.0, 0.0, 1.0],
+        &[vec![0, 1, 2]],
+    );
     assert_eq!(&plain[..4], &[1.0, 0.0, 0.0, 1.0]);
-    let mirrored = tangent::all(&pos, &nrm, &[1.0, 0.0, 0.0, 0.0, 1.0, 1.0], &[0, 1, 2]);
+    let mirrored = tangent::all(
+        &pos,
+        &nrm,
+        &[1.0, 0.0, 0.0, 0.0, 1.0, 1.0],
+        &[vec![0, 1, 2]],
+    );
     assert_eq!(&mirrored[..4], &[-1.0, 0.0, 0.0, -1.0]);
     // A vertex no triangle uses still gets a unit tangent.
     let lone = tangent::all(&pos, &nrm, &[0.0; 6], &[]);

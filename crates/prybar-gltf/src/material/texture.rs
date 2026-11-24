@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use super::{png, Materials};
-use crate::buffer::Builder;
+use crate::buffer::{Builder, MAX_IMAGES};
 
 const LINEAR: u32 = 9729;
 const NEAREST: u32 = 9728;
@@ -16,14 +16,12 @@ impl Materials<'_> {
             return *t;
         }
         let file = format!("materials/{path}.vtf");
-        let png = if buf.full() {
-            Err("skipped, the export passed its size cap".to_owned())
+        let budget = if buf.full() {
+            0
         } else {
-            match self.src.vtf(path) {
-                Some(bytes) => png::from_vtf(bytes, normal),
-                None => Err("not found".to_owned()),
-            }
+            MAX_IMAGES.saturating_sub(self.image_bytes)
         };
+        let png = png::load(&mut *self.src, (path, normal), budget);
         let tex = match png {
             Ok(png) => Some(self.add(&png, false, buf)),
             Err(why) => {
@@ -52,6 +50,7 @@ impl Materials<'_> {
     }
 
     fn add(&mut self, png: &[u8], nearest: bool, buf: &mut Builder) -> usize {
+        self.image_bytes += png.len();
         let view = buf.view(png, None);
         self.images
             .push(json!({ "bufferView": view, "mimeType": "image/png" }));
