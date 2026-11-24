@@ -3051,6 +3051,7 @@ checksum = "b67d3d2e287e4b86c10b3f3b641033d1f89b74bdb39d05f34952e2b9a6fe21cd"
 dependencies = [
  "console",
  "once_cell",
+ "serde",
  "similar",
  "tempfile",
 ]
@@ -4643,6 +4644,19 @@ dependencies = [
  "prybar-mdl",
  "prybar-testkit",
  "prybar-vpk",
+]
+
+[[package]]
+name = "prybar-gltf"
+version = "0.3.2"
+dependencies = [
+ "glam",
+ "insta",
+ "proptest",
+ "prybar-mdl",
+ "prybar-scene",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
