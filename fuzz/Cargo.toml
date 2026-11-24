@@ -18,6 +18,7 @@ prybar-gma = { path = "../crates/prybar-gma" }
 prybar-apk = { path = "../crates/prybar-apk" }
 prybar-hfs = { path = "../crates/prybar-hfs" }
 prybar-mdl = { path = "../crates/prybar-mdl" }
+prybar-gltf = { path = "../crates/prybar-gltf" }
 prybar-tools = { path = "../crates/prybar-tools" }
 prybar-export = { path = "../crates/prybar-export" }
 prybar-vtf = { path = "../crates/prybar-vtf" }
@@ -124,6 +125,13 @@ bench = false
 [[bin]]
 name = "bbcode"
 path = "fuzz_targets/bbcode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "gltf_export"
+path = "fuzz_targets/gltf_export.rs"
 test = false
 doc = false
 bench = false
