@@ -19,15 +19,35 @@ pub fn get(chain: &[String], key: &str) -> Option<String> {
         return vmt::value(patch, key);
     }
     let under = vmt::value_in(patch, key, Block::Named("insert")).or_else(|| get(below, key));
-    under.as_ref()?;
-    vmt::value_in(patch, key, Block::Named("replace")).or(under)
+    match vmt::value_in(patch, key, Block::Named("replace")) {
+        Some(new) if has(patch, below, key) => Some(new),
+        _ => under,
+    }
+}
+
+/// Whether `key` exists where the engine looks before a `replace`: the
+/// patch's own `insert`, or the root level of the material below.
+fn has(patch: &str, below: &[String], key: &str) -> bool {
+    if vmt::value_in(patch, key, Block::Named("insert")).is_some() {
+        return true;
+    }
+    match below {
+        [only] => vmt::value_in(only, key, Block::Root).is_some(),
+        [next, rest @ ..] => has(next, rest, key),
+        [] => false,
+    }
 }
 
 /// The patch chain from the material to the one it ends on (the last
 /// text, read whole), and why the chain broke, if it did.
 pub fn chain(text: String, sources: &Sources) -> (Vec<String>, Option<String>) {
     let mut chain = vec![text];
-    while let Some(inc) = chain.last().and_then(|t| vmt::value(t, "include")) {
+    let include = |t: &String| {
+        vmt::is_patch(t)
+            .then(|| vmt::value_in(t, "include", Block::Root))
+            .flatten()
+    };
+    while let Some(inc) = chain.last().and_then(include) {
         if chain.len() > MAX_DEPTH {
             let why = format!("chain is cyclic or deeper than {MAX_DEPTH} includes");
             return (chain, Some(why));

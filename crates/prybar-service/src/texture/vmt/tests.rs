@@ -30,6 +30,12 @@ fn patch_blocks_are_told_apart() {
     assert_eq!(value_in(patch, "$nocull", insert), None);
     let replace = Block::Named("replace");
     assert_eq!(value_in(patch, "$nocull", replace).as_deref(), Some("1"));
+    let gated = "patch { include m/a insert [$WIN32] { $a 1 } replace [$X360] { $b 1 } }";
+    assert_eq!(value_in(gated, "$a", insert).as_deref(), Some("1"));
+    assert_eq!(value_in(gated, "$b", replace), None);
+    assert!(super::is_patch(gated) && !super::is_patch("x { include m/a }"));
+    let ranked = "x { \"<dx90\" { $b m/low } \">=dx90\" { $b m/high } }";
+    assert_eq!(value(ranked, "$b").as_deref(), Some("m/high"));
 }
 
 #[test]
@@ -62,4 +68,13 @@ fn patches_insert_always_and_replace_only_existing_keys() {
     assert_eq!(get("$translucent").as_deref(), Some("0"));
     assert_eq!(get("$nocull").as_deref(), Some("0"));
     assert_eq!(get("$bumpmap"), None);
+    // A key only in a fallback block does not count as present.
+    let chain = [
+        "patch { include m/x replace { $detail m/d } }".to_owned(),
+        "x { \"<dx90\" { $detail m/low } }".to_owned(),
+    ];
+    assert_eq!(
+        crate::texture::patch::get(&chain, "$detail").as_deref(),
+        Some("m/low")
+    );
 }

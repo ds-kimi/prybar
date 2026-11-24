@@ -3,16 +3,19 @@
 //! texture that cannot be found is drawn with Source's pink and black
 //! checker and noted, so the gap is visible in any viewer.
 
+mod declare;
 mod png;
 mod source;
 mod texture;
 mod variants;
 
+use std::collections::HashMap;
+
 use prybar_mdl::ir::ModelIr;
 use serde_json::{json, Value};
 
+pub use declare::extend;
 pub use source::{Alpha, MaterialInfo, NoTextures, Textures};
-pub use variants::extend;
 
 use crate::buffer::Builder;
 
@@ -20,13 +23,15 @@ use crate::buffer::Builder;
 pub struct Materials<'a> {
     src: &'a mut dyn Textures,
     /// Model material index -> glTF material.
-    index: Vec<(usize, usize)>,
+    index: HashMap<usize, usize>,
+    /// Skin slot -> glTF material of each family (see `families`).
+    slots: HashMap<usize, Vec<usize>>,
     pub list: Vec<Value>,
     pub images: Vec<Value>,
     pub textures: Vec<Value>,
     pub samplers: Vec<Value>,
     /// `(path, is normal map)` -> glTF texture, `None` once it failed.
-    cache: Vec<((String, bool), Option<usize>)>,
+    cache: HashMap<(String, bool), Option<usize>>,
     checker: Option<usize>,
     /// Bytes of embedded images so far, kept under `MAX_IMAGES`.
     image_bytes: usize,
@@ -39,12 +44,13 @@ impl<'a> Materials<'a> {
     pub fn new(src: &'a mut dyn Textures) -> Self {
         Materials {
             src,
-            index: Vec::new(),
+            index: HashMap::new(),
+            slots: HashMap::new(),
             list: Vec::new(),
             images: Vec::new(),
             textures: Vec::new(),
             samplers: Vec::new(),
-            cache: Vec::new(),
+            cache: HashMap::new(),
             checker: None,
             image_bytes: 0,
             sampler: [None; 2],
@@ -55,12 +61,12 @@ impl<'a> Materials<'a> {
     /// The glTF material for model material `m`. A slot past the model's
     /// material table still gets a named (checker) material.
     pub fn get(&mut self, ir: &ModelIr, m: usize, buf: &mut Builder) -> usize {
-        if let Some(&(_, g)) = self.index.iter().find(|(k, _)| *k == m) {
+        if let Some(&g) = self.index.get(&m) {
             return g;
         }
         let mat = self.build(ir, m, buf);
         self.list.push(mat);
-        self.index.push((m, self.list.len() - 1));
+        self.index.insert(m, self.list.len() - 1);
         self.list.len() - 1
     }
 

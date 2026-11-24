@@ -12,8 +12,8 @@ impl Materials<'_> {
     /// `None` (with a note) when it is missing, broken or past the size cap.
     pub(super) fn texture(&mut self, path: &str, normal: bool, buf: &mut Builder) -> Option<usize> {
         let key = (path.to_owned(), normal);
-        if let Some((_, t)) = self.cache.iter().find(|(k, _)| *k == key) {
-            return *t;
+        if let Some(&t) = self.cache.get(&key) {
+            return t;
         }
         let file = format!("materials/{path}.vtf");
         // Images also count against the whole buffer's cap.
@@ -33,7 +33,7 @@ impl Materials<'_> {
                 None
             }
         };
-        self.cache.push((key, tex));
+        self.cache.insert(key, tex);
         tex
     }
 
