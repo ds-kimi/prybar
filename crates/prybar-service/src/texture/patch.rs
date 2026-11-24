@@ -8,39 +8,26 @@ use super::{normalize, Sources};
 /// a cycle (a patch including itself) must end.
 const MAX_DEPTH: usize = 4;
 
-/// The value of `key` once every patch of `chain` is applied, innermost
-/// first, as the engine does: `insert` sets the key, `replace` only overwrites a
-/// key the material below (or the patch's own `insert`) already has.
+/// The value of `key` once the chain is applied as the engine does:
+/// every patch's `insert` keys (the outermost patch winning) are set on
+/// the material at the end, then every `replace` key overwrites a key
+/// that is now there. A chain that broke before a real material keeps
+/// its patches' keys as they are.
 pub fn get(chain: &[String], key: &str) -> Option<String> {
-    let [patch, below @ ..] = chain else {
-        return None;
+    let (patches, base) = match chain.split_last() {
+        Some((last, rest)) if !vmt::is_patch(last) => (rest, Some(last)),
+        _ => (chain, None),
     };
-    if below.is_empty() && vmt::is_patch(patch) {
-        // The chain broke before a real material: its own blocks are all
-        // there is, so both set keys.
-        let block = |b| vmt::value_in(patch, key, Block::Named(b));
-        return block("replace").or_else(|| block("insert"));
-    }
-    if below.is_empty() {
-        return vmt::value(patch, key);
-    }
-    let under = vmt::value_in(patch, key, Block::Named("insert")).or_else(|| get(below, key));
-    match vmt::value_in(patch, key, Block::Named("replace")) {
-        Some(new) if has(patch, below, key) => Some(new),
-        _ => under,
-    }
-}
-
-/// Whether `key` exists where the engine looks before a `replace`: the
-/// patch's own `insert`, or the root level of the material below.
-fn has(patch: &str, below: &[String], key: &str) -> bool {
-    if vmt::value_in(patch, key, Block::Named("insert")).is_some() {
-        return true;
-    }
-    match below {
-        [only] => vmt::value_in(only, key, Block::Root).is_some(),
-        [next, rest @ ..] => has(next, rest, key),
-        [] => false,
+    let first = |b| {
+        patches
+            .iter()
+            .find_map(|p| vmt::value_in(p, key, Block::Named(b)))
+    };
+    let under = first("insert").or_else(|| base.and_then(|b| vmt::value(b, key)));
+    if under.is_some() || base.is_none() {
+        first("replace").or(under)
+    } else {
+        None
     }
 }
 

@@ -68,23 +68,20 @@ fn info(name: &str, chain: &[String]) -> MaterialInfo {
             "Material {name}: $ssbump is not a normal map; left out"
         ));
     }
-    if on("$additive") {
-        notes.push(format!(
-            "Material {name}: additive blending has no glTF form; drawn with plain alpha"
-        ));
-    }
+    let alpha = alpha(&get, name, &mut notes);
     MaterialInfo {
         base: tex(&["$basetexture", "$iris"]),
         bump,
-        alpha: alpha(&get),
+        alpha,
         double_sided: on("$nocull"),
         notes,
     }
 }
 
-fn alpha(get: &dyn Fn(&str) -> Option<String>) -> Alpha {
+/// The alpha mode; additive blending, which glTF lacks, gets a note.
+fn alpha(get: &dyn Fn(&str) -> Option<String>, name: &str, notes: &mut Vec<String>) -> Alpha {
     let on = |k: &str| get(k).is_some_and(|v| vmt::truthy(&v));
-    if on("$translucent") {
+    let alpha = if on("$translucent") {
         Alpha::Blend
     } else if on("$alphatest") {
         // Source ignores a reference of 0 or less and keeps its default.
@@ -92,5 +89,16 @@ fn alpha(get: &dyn Fn(&str) -> Option<String>) -> Alpha {
         Alpha::Mask(cutoff.filter(|&c: &f32| c > 0.0).unwrap_or(0.5))
     } else {
         Alpha::Opaque
+    };
+    if on("$additive") {
+        let shown = if alpha == Alpha::Blend {
+            "with plain alpha"
+        } else {
+            "opaque"
+        };
+        notes.push(format!(
+            "Material {name}: additive blending has no glTF form; drawn {shown}"
+        ));
     }
+    alpha
 }

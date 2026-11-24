@@ -64,7 +64,7 @@ fn stray_braces_conditions_and_flag_values() {
 }
 
 #[test]
-fn patches_insert_always_and_replace_only_existing_keys() {
+fn patches_insert_always_and_replace_existing_keys_after_every_insert() {
     let base = "x { $basetexture m/a $translucent 1 }".to_owned();
     let patch = "patch { include m/x insert { $translucent 0 $nocull 1 } \
         replace { $basetexture m/b $bumpmap m/n $nocull 0 } }"
@@ -75,6 +75,15 @@ fn patches_insert_always_and_replace_only_existing_keys() {
     assert_eq!(get("$translucent").as_deref(), Some("0"));
     assert_eq!(get("$nocull").as_deref(), Some("0"));
     assert_eq!(get("$bumpmap"), None);
+    let nested = [
+        "patch { include m/i insert { $basetexture m/a } }".to_owned(),
+        "patch { include m/b replace { $basetexture m/b } }".to_owned(),
+        "x { $basetexture m/c }".to_owned(),
+    ];
+    assert_eq!(
+        crate::texture::patch::get(&nested, "$basetexture").as_deref(),
+        Some("m/b")
+    );
     // A key only in a block for old hardware is not there on PC.
     let chain = [
         "patch { include m/x replace { $detail m/d } }".to_owned(),

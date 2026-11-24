@@ -9,12 +9,13 @@ mod tokens;
 pub use pairs::Block;
 pub use tokens::truthy;
 
-/// The `$basetexture` value, or the `include` target of a patch material
-/// as `Err` so the caller can follow it once.
+/// The root-level `$basetexture` value, or for a patch material its
+/// `include` target as `Err` so the caller can follow it.
 pub fn base_texture(text: &str) -> Option<Result<String, String>> {
     match value(text, "$basetexture") {
         Some(v) => Some(Ok(v)),
-        None => value(text, "include").map(Err),
+        None if is_patch(text) => value(text, "include").map(Err),
+        None => None,
     }
 }
 
