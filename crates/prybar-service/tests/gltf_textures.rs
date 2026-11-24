@@ -26,13 +26,13 @@ const VMTS: [(&str, &str); 6] = [
     ),
     (
         "shared/glass",
-        "VertexLitGeneric { $basetexture models/props/glass $translucent 1 $nocull 1 \
+        "VertexLitGeneric { $basetexture models/props/glass $nocull 0 \
         $bumpmap models/props/glass_ssbump $ssbump 1 }",
     ),
     (
         "props/glass",
         "patch { include \"materials/models/shared/glass.vmt\" \
-        insert { $translucent 0 $envmap x } replace { $alphatestreference .5 } }",
+        insert { $translucent 1 $nocull 1 } replace { $basetexture models/props/glass2 } }",
     ),
     (
         "props/broken",
@@ -91,7 +91,7 @@ fn reads_texture_keys_and_patches() {
         }
     );
     let glass = src.material(&ir, 1).unwrap();
-    assert_eq!(glass.base.as_deref(), Some("models/props/glass"));
+    assert_eq!(glass.base.as_deref(), Some("models/props/glass2"));
     assert_eq!((glass.alpha, glass.double_sided), (Alpha::Blend, true));
     assert_eq!(glass.bump, None);
     assert_eq!(

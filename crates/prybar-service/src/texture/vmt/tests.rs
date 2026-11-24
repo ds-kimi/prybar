@@ -45,4 +45,21 @@ fn stray_braces_conditions_and_flag_values() {
     assert!(super::truthy(" 1 ") && super::truthy("0.5"));
     assert!(!super::truthy("0.0") && !super::truthy("") && !super::truthy("yes"));
     assert_eq!(super::super::normalize("../../x/./c:/y.vtf"), "x/y");
+    assert_eq!(super::super::normalize("a/b/../c"), "a/c");
+    let fallback = "x { \"<dx90\" { $basetexture m/low } $basetexture m/high }";
+    assert_eq!(value(fallback, "$basetexture").as_deref(), Some("m/high"));
+}
+
+#[test]
+fn patches_insert_always_and_replace_only_existing_keys() {
+    let base = "x { $basetexture m/a $translucent 1 }".to_owned();
+    let patch = "patch { include m/x insert { $translucent 0 $nocull 1 } \
+        replace { $basetexture m/b $bumpmap m/n $nocull 0 } }"
+        .to_owned();
+    let chain = [patch, base];
+    let get = |k| crate::texture::patch::get(&chain, k);
+    assert_eq!(get("$basetexture").as_deref(), Some("m/b"));
+    assert_eq!(get("$translucent").as_deref(), Some("0"));
+    assert_eq!(get("$nocull").as_deref(), Some("0"));
+    assert_eq!(get("$bumpmap"), None);
 }

@@ -71,8 +71,12 @@ pub(super) fn find_vmt(
 /// Base texture and cutout, read through the patch chain the same way
 /// the glTF export reads them.
 fn keys(text: String, sources: &Sources) -> (Option<String>, bool) {
-    let (layers, _) = patch::layers(text, sources);
-    let base = patch::get(&layers, "$basetexture").map(|b| normalize(&b));
-    let on = |k: &str| patch::get(&layers, k).is_some_and(|v| vmt::truthy(&v));
+    let (chain, _) = patch::chain(text, sources);
+    let get = |k: &str| patch::get(&chain, k);
+    // `$iris` stands in for eyes, as in the glTF export.
+    let base = get("$basetexture")
+        .or_else(|| get("$iris"))
+        .map(|b| normalize(&b));
+    let on = |k: &str| get(k).is_some_and(|v| vmt::truthy(&v));
     (base, on("$alphatest") || on("$translucent"))
 }

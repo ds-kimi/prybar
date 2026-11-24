@@ -4,7 +4,7 @@
 use prybar_gltf::{Alpha, MaterialInfo, Textures};
 use prybar_mdl::ir::ModelIr;
 
-use super::vmt::{self, Block};
+use super::vmt;
 use super::{lookup, normalize, patch, Sources};
 
 /// Materials and VTFs from `sources` (the model's tree or package, then
@@ -28,8 +28,8 @@ impl Textures for GltfTextures<'_> {
             ));
         };
         let text = String::from_utf8_lossy(&vmt.bytes).into_owned();
-        let (layers, broken) = patch::layers(text, self.sources);
-        let mut info = info(name, &layers);
+        let (chain, broken) = patch::chain(text, self.sources);
+        let mut info = info(name, &chain);
         if let Some(why) = broken {
             info.notes
                 .push(format!("Material {name}: patched material {why}"));
@@ -47,12 +47,12 @@ impl Textures for GltfTextures<'_> {
     }
 }
 
-/// Reads each key from the first layer holding it (see [`patch::layers`]).
+/// Reads each key through the patch chain (see [`patch::get`]).
 /// `$iris` stands in for eyes, whose shader has no base texture.
 /// Self-shadowed bump maps and additive blending have no glTF form:
 /// they are left out with a note rather than shown wrong.
-fn info(name: &str, layers: &[(String, Block)]) -> MaterialInfo {
-    let get = |k: &str| patch::get(layers, k);
+fn info(name: &str, chain: &[String]) -> MaterialInfo {
+    let get = |k: &str| patch::get(chain, k);
     let on = |k: &str| get(k).is_some_and(|v| vmt::truthy(&v));
     let tex = |keys: &[&str]| keys.iter().find_map(|&k| get(k)).map(|v| normalize(&v));
     let mut notes = Vec::new();

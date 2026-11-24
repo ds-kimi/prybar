@@ -25,11 +25,6 @@ pub fn load(
         return Err(CAPPED.to_owned());
     }
     let bytes = src.vtf(path)?;
-    // The PNG of a texture is rarely smaller than its VTF (DXT is 1/4 to
-    // 1/8 of RGBA): skip without decoding when the file alone overflows.
-    if bytes.len() > budget {
-        return Err(CAPPED.to_owned());
-    }
     let png = from_vtf(bytes, normal)?;
     if png.len() > budget {
         return Err(CAPPED.to_owned());
