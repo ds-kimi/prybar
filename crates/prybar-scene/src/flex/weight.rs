@@ -21,9 +21,12 @@ pub fn weight(weights: &[f32], flex: &Flex, side: u8) -> f32 {
 
 /// The engine's flex ramp: 0 outside `targets[0]..targets[3]`, rising to
 /// 1 at `targets[1]`, flat to `targets[2]`, falling back to 0. Split and
-/// combo flexes share one desc and only differ by these targets. A zero
-/// width ramp jumps straight to 1 instead of dividing by zero.
+/// combo flexes share one desc and only differ by these targets. Broken
+/// (non-finite) targets weigh 0 so they never switch a flex on.
 pub fn ramp(t: [f32; 4], w: f32) -> f32 {
+    if !t.iter().all(|c| c.is_finite()) {
+        return 0.0;
+    }
     let r = if w <= t[0] || w >= t[3] {
         0.0
     } else if w < t[1] {
@@ -36,6 +39,6 @@ pub fn ramp(t: [f32; 4], w: f32) -> f32 {
     if r.is_finite() {
         r.clamp(0.0, 1.0)
     } else {
-        1.0
+        0.0
     }
 }

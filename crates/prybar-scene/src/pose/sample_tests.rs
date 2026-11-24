@@ -18,6 +18,7 @@ fn sample_blends_local_poses_and_matches_clip() {
     // Past the end, before the start and NaN all clamp.
     assert_eq!(sample(&ir, 0, 99.0), sample(&ir, 0, 1.0));
     assert_eq!(sample(&ir, 0, f32::NAN), sample(&ir, 0, -3.0));
+    assert_eq!(sample(&ir, 0, f32::INFINITY), sample(&ir, 0, 1.0));
     assert!(sample(&ir, 4, 0.0).is_none());
 }
 
@@ -34,4 +35,9 @@ fn compose_tolerates_short_or_broken_poses() {
     let up = Mat4::from_translation(glam::Vec3::Z);
     assert_eq!(world, vec![Mat4::IDENTITY, up]);
     assert_eq!(animation(&ir, 0).map(|a| a.frames.len()), Some(2));
+    // A NaN key in the next frame does not reach the current one.
+    let mut ir = ir;
+    ir.animations[0].frames[1][1].position = [f32::NAN, 0.0, 0.0];
+    let at = sample(&ir, 0, 0.0).unwrap();
+    assert_eq!(at[1].position, [0.0, 0.0, 1.0]);
 }

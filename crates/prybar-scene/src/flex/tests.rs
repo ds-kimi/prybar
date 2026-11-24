@@ -85,4 +85,6 @@ fn stereo_flex_blends_left_and_right_through_the_ramp() {
     assert_eq!((ramp(low, 0.75), ramp(high, 0.75)), (0.0, 0.5));
     assert_eq!(ramp([0.0, 0.0, 2.0, 2.0], 0.0), 0.0);
     assert_eq!(ramp([0.0, 0.0, 2.0, 2.0], 1.0), 1.0);
+    assert_eq!(ramp([f32::NAN; 4], 0.0), 0.0);
+    assert_eq!(ramp([f32::NEG_INFINITY, 0.0, 1.0, 2.0], 0.0), 0.0);
 }
