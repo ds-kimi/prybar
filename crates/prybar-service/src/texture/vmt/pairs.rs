@@ -89,7 +89,8 @@ fn applies(name: &str, head: Option<&str>) -> Option<bool> {
     let op = ["<=", ">=", "==", "<", ">"]
         .into_iter()
         .find(|o| expr.starts_with(o))?;
-    // `dx90_20b` names a shader model past DX 9.0; the level is enough.
+    // `dx90_20b` (DX 9 with shader model 2.0b) sits between 90 and 95;
+    // against a level-95 PC every comparison with 90 gives the same answer.
     let num = expr[op.len()..].trim();
     let digits = num.find(|c: char| !c.is_ascii_digit()).unwrap_or(num.len());
     let want: u32 = num[..digits].parse().ok()?;

@@ -10,7 +10,8 @@ pub use pairs::Block;
 pub use tokens::truthy;
 
 /// The root-level `$basetexture` value, or for a patch material its
-/// `include` target as `Err` so the caller can follow it.
+/// `include` target as `Err`. It ignores a patch's `insert` / `replace`
+/// blocks: read a whole chain with `patch::get` for what the engine draws.
 pub fn base_texture(text: &str) -> Option<Result<String, String>> {
     match value(text, "$basetexture") {
         Some(v) => Some(Ok(v)),

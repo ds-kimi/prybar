@@ -4,9 +4,8 @@
 use super::vmt::{self, Block};
 use super::{normalize, Sources};
 
-/// Patch chains deeper than this are cut: real ones have one level, and
-/// a cycle (a patch including itself) must end.
-const MAX_DEPTH: usize = 4;
+/// Patch chains deeper than this are cut, as the engine cuts them.
+const MAX_DEPTH: usize = 10;
 
 /// The value of `key` once the chain is applied as the engine does:
 /// every patch's `insert` keys (the outermost patch winning) are set on
@@ -40,15 +39,17 @@ pub fn chain(text: String, sources: &Sources) -> (Vec<String>, Option<String>) {
             .then(|| vmt::value_in(t, "include", Block::Root))
             .flatten()
     };
+    let mut seen = Vec::new();
     while let Some(inc) = chain.last().and_then(include) {
-        if chain.len() > MAX_DEPTH {
-            let why = format!("chain is cyclic or deeper than {MAX_DEPTH} includes");
-            return (chain, Some(why));
-        }
         let path = format!("materials/{}.vmt", {
             let n = normalize(&inc);
             n.strip_prefix("materials/").unwrap_or(&n).to_owned()
         });
+        if seen.contains(&path) || chain.len() > MAX_DEPTH {
+            let why = format!("chain is cyclic or deeper than {MAX_DEPTH} includes at {path}");
+            return (chain, Some(why));
+        }
+        seen.push(path.clone());
         match sources.read(&path) {
             Ok(Some(f)) => chain.push(String::from_utf8_lossy(&f.bytes).into_owned()),
             Ok(None) => return (chain, Some(format!("{path} not found"))),
