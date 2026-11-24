@@ -39,18 +39,24 @@ pub fn value(text: &str, key: &str) -> Option<String> {
     None
 }
 
+/// Quoted or bare words of one line. Braces are words of their own even
+/// when stuck to another (`VertexLitGeneric{`), and platform conditions
+/// (`[$WIN32]`) are dropped so they do not shift key/value pairs.
 fn split(line: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut rest = line.trim_start();
     while !rest.is_empty() {
-        let (tok, tail) = match rest.strip_prefix('"') {
-            Some(q) => q.split_once('"').unwrap_or((q, "")),
-            None => rest.split_at(
-                rest.find(|c: char| c.is_whitespace() || c == '"')
-                    .unwrap_or(rest.len()),
-            ),
+        let (tok, tail) = if let Some(q) = rest.strip_prefix('"') {
+            q.split_once('"').unwrap_or((q, ""))
+        } else if rest.starts_with(['{', '}']) {
+            rest.split_at(1)
+        } else {
+            let end = rest.find(|c: char| c.is_whitespace() || matches!(c, '"' | '{' | '}'));
+            rest.split_at(end.unwrap_or(rest.len()))
         };
-        out.push(tok);
+        if !(tok.starts_with('[') && tok.ends_with(']')) {
+            out.push(tok);
+        }
         rest = tail.trim_start();
     }
     out

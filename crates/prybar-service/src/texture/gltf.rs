@@ -60,9 +60,9 @@ fn info(name: &str, texts: &[String]) -> MaterialInfo {
             "Material {name}: $ssbump is not a normal map; left out"
         ));
     }
-    if on("$additive") && !on("$translucent") {
+    if on("$additive") {
         notes.push(format!(
-            "Material {name}: additive blending has no glTF form; drawn opaque"
+            "Material {name}: additive blending has no glTF form; drawn with plain alpha"
         ));
     }
     MaterialInfo {

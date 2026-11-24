@@ -9,9 +9,11 @@ use glam::{Vec2, Vec3};
 /// reached, so LOD 0's tangents do not change with the LODs exported.
 /// `pos` and `nrm` are 3 floats per vertex, `uv` 2, `nrm` unit length.
 pub fn all(pos: &[f32], nrm: &[f32], uv: &[f32], lods: &[Vec<u32>]) -> Vec<f32> {
-    let mut acc = vec![(Vec3::ZERO, Vec3::ZERO); nrm.len() / 3];
+    let n = nrm.len() / 3;
+    let mut acc = vec![(Vec3::ZERO, Vec3::ZERO); n];
+    let mut reached = vec![false; n];
     for tris in lods {
-        accumulate(&mut acc, (pos, uv), tris);
+        accumulate((&mut acc, &mut reached), (pos, uv), tris);
     }
     let at = |i: usize| Vec3::new(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]);
     acc.iter()
@@ -20,13 +22,14 @@ pub fn all(pos: &[f32], nrm: &[f32], uv: &[f32], lods: &[Vec<u32>]) -> Vec<f32> 
         .collect()
 }
 
-/// Adds each triangle's gradient to its vertices that were still empty
-/// before this index list.
-fn accumulate(acc: &mut [(Vec3, Vec3)], (pos, uv): (&[f32], &[f32]), tris: &[u32]) {
-    let open: Vec<bool> = acc
-        .iter()
-        .map(|&(t, b)| t == Vec3::ZERO && b == Vec3::ZERO)
-        .collect();
+/// Adds each triangle's gradient to its vertices no earlier index list
+/// reached (even with a zero gradient), then marks them reached.
+fn accumulate(
+    (acc, reached): (&mut [(Vec3, Vec3)], &mut [bool]),
+    (pos, uv): (&[f32], &[f32]),
+    tris: &[u32],
+) {
+    let open: Vec<bool> = reached.iter().map(|r| !r).collect();
     for tri in tris.as_chunks::<3>().0 {
         let ids = tri.map(|i| i as usize);
         if ids.iter().any(|&i| i >= acc.len()) {
@@ -36,6 +39,7 @@ fn accumulate(acc: &mut [(Vec3, Vec3)], (pos, uv): (&[f32], &[f32]), tris: &[u32
         for i in ids.into_iter().filter(|&i| open[i]) {
             acc[i].0 += t;
             acc[i].1 += b;
+            reached[i] = true;
         }
     }
 }
