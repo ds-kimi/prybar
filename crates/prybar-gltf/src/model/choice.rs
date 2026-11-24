@@ -22,12 +22,14 @@ pub fn nodes(
     let mut out = Vec::new();
     for lod in 0..lods {
         if st.buf.full() {
-            st.notes.push(format!(
-                "Skipped body part {} choice {} LOD {lod} and later: the export passed {} MiB",
-                at.0,
-                at.1,
-                crate::buffer::MAX_BIN >> 20
-            ));
+            if !std::mem::replace(&mut st.skipped, true) {
+                st.notes.push(format!(
+                    "Skipped body part {} choice {} LOD {lod} and everything after: the export passed {} MiB",
+                    at.0,
+                    at.1,
+                    crate::buffer::MAX_BIN >> 20
+                ));
+            }
             break;
         }
         let prims = primitives(ir, (at, lod), skel.map_or(0, |s| s.bones.len()), st);
@@ -37,9 +39,10 @@ pub fn nodes(
     out
 }
 
-/// LOD `lod`'s primitives over the choice's shared vertex accessors.
-/// LOD 0 writes them (`st.attrs`, with `bones` joints); later LODs reuse
-/// them and only add their own indices.
+/// LOD `lod`'s primitives over the choice's shared vertex accessors
+/// (`st.attrs`, with `bones` joints). They are written by the first LOD
+/// that has triangles, so a choice without any adds no unused data, and
+/// later LODs only add their own indices.
 fn primitives(
     ir: &ModelIr,
     (at, lod): ((usize, usize), usize),
@@ -47,12 +50,8 @@ fn primitives(
     st: &mut State,
 ) -> Vec<Value> {
     if lod == 0 {
-        let base = mesh::single(ir, at, &Pick::default());
-        st.attrs = geometry::attributes(&base, bones, &mut st.buf);
+        st.attrs = None;
     }
-    let Some(attrs) = &st.attrs else {
-        return Vec::new();
-    };
     let scene = mesh::single_indices(
         ir,
         at,
@@ -61,6 +60,16 @@ fn primitives(
             ..Pick::default()
         },
     );
+    if scene.parts.is_empty() {
+        return Vec::new();
+    }
+    if st.attrs.is_none() {
+        let base = mesh::single(ir, at, &Pick::default());
+        st.attrs = geometry::attributes(&base, bones, &mut st.buf);
+    }
+    let Some(attrs) = &st.attrs else {
+        return Vec::new();
+    };
     geometry::primitives(ir, &scene, attrs, &mut st.mats, &mut st.buf)
 }
 

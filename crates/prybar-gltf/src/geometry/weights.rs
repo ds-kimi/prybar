@@ -11,27 +11,38 @@ pub fn all(weights: &[[(u8, f32); 3]], count: usize, bones: usize) -> (Vec<[u8; 
     (joints, flat)
 }
 
-/// Drops bones past the skeleton and broken weights, merges repeated
-/// bones (glTF forbids a joint twice) and normalizes so the sum is one.
-/// A vertex with nothing usable follows bone 0, as Source's own fallback.
-fn one(w: &[(u8, f32)], bones: usize) -> ([u8; 4], [f32; 4]) {
+/// Usable `(bone, weight)` pairs: bones past the skeleton and broken
+/// weights dropped, repeated bones merged (glTF forbids a joint twice),
+/// at most four.
+fn merge(w: &[(u8, f32)], bones: usize) -> Vec<(u8, f32)> {
     let mut pairs: Vec<(u8, f32)> = Vec::with_capacity(4);
     for &(bone, weight) in w {
         if usize::from(bone) >= bones || !(weight.is_finite() && weight > 0.0) {
             continue;
         }
         match pairs.iter().position(|(j, _)| *j == bone) {
-            Some(k) => pairs[k].1 += weight,
+            Some(k) => pairs[k].1 = (pairs[k].1 + weight).min(f32::MAX),
             None if pairs.len() < 4 => pairs.push((bone, weight)),
             None => {}
         }
     }
+    pairs
+}
+
+/// [`merge`]d weights normalized so the sum is one. A vertex with
+/// nothing usable follows bone 0, as Source's own fallback.
+fn one(w: &[(u8, f32)], bones: usize) -> ([u8; 4], [f32; 4]) {
+    let mut pairs = merge(w, bones);
+    // Scaling by the largest weight first keeps tiny weights and huge
+    // ones (whose sum would overflow) usable.
+    let top = pairs.iter().map(|p| p.1).fold(0.0, f32::max);
+    pairs.iter_mut().for_each(|p| p.1 /= top);
     let total: f32 = pairs.iter().map(|p| p.1).sum();
     // A weight too small to survive normalizing would leave its joint
     // named with a zero weight, which glTF flags.
     pairs.retain(|p| p.1 / total > 0.0);
     let (mut joints, mut weights) = ([0u8; 4], [0f32; 4]);
-    if pairs.is_empty() || !(total.is_finite() && total > 1e-6) {
+    if pairs.is_empty() || !top.is_finite() {
         return (joints, [1.0, 0.0, 0.0, 0.0]);
     }
     pairs.sort_by(|a, b| b.1.total_cmp(&a.1));

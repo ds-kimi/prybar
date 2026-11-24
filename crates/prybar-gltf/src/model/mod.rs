@@ -20,6 +20,8 @@ struct State {
     notes: Vec<String>,
     /// Vertex accessors of the choice being written, shared by its LODs.
     attrs: Option<Value>,
+    /// Set once the size cap was hit, so it is noted only once.
+    skipped: bool,
 }
 
 /// Writes `ir` as glTF. Never fails: broken values are cleaned or
