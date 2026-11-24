@@ -18,7 +18,7 @@ impl Materials {
         let name = ir
             .materials
             .get(m)
-            .map_or_else(|| format!("material_{m}"), |x| x.name.clone());
+            .map_or_else(|| format!("missing material slot {m}"), |x| x.name.clone());
         self.list.push(json!({
             "name": name,
             "pbrMetallicRoughness": { "metallicFactor": 0.0, "roughnessFactor": 1.0 },

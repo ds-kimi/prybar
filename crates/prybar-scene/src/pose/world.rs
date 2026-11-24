@@ -31,7 +31,9 @@ pub fn parent(b: &Bone, i: usize) -> Option<usize> {
 
 fn local(p: Pose) -> Mat4 {
     let q = Quat::from_array(p.quat);
-    let q = if q.is_finite() && q.length_squared() > 1e-8 {
+    let len = q.length_squared();
+    // A huge finite quat overflows `len` and would normalize to zeros.
+    let q = if q.is_finite() && len.is_finite() && len > 1e-8 {
         q.normalize()
     } else {
         Quat::IDENTITY

@@ -9,6 +9,10 @@ pub const ELEMENT_ARRAY_BUFFER: u32 = 34963;
 pub const FLOAT: u32 = 5126;
 pub const UNSIGNED_BYTE: u32 = 5121;
 pub const UNSIGNED_INT: u32 = 5125;
+/// Real Source models stay far below this; a hostile one claiming many
+/// huge body groups would otherwise exhaust memory before the 4 GiB GLB
+/// limit is even checked.
+pub const MAX_BIN: usize = 1 << 30;
 
 #[derive(Debug, Default)]
 pub struct Builder {
@@ -33,6 +37,10 @@ impl Builder {
         self.bin.extend_from_slice(bytes);
         self.views.push(view);
         self.views.len() - 1
+    }
+
+    pub fn full(&self) -> bool {
+        self.bin.len() >= MAX_BIN
     }
 
     /// Adds an accessor over a whole view; `extra` holds min/max or

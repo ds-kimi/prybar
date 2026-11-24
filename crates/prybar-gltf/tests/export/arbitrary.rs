@@ -86,6 +86,12 @@ proptest! {
         prop_assert!(glb.len().is_multiple_of(4));
         let text = doc.json.to_string();
         prop_assert!(!text.contains("null") && !text.contains("NaN"));
+        for node in doc.json["nodes"].as_array().into_iter().flatten() {
+            if let Some(q) = node["rotation"].as_array() {
+                let len: f64 = q.iter().filter_map(|c| c.as_f64()).map(|c| c * c).sum();
+                prop_assert!((len - 1.0).abs() < 1e-5, "rotation {:?}", q);
+            }
+        }
         let joints = doc.json["skins"][0]["joints"].as_array().map_or(0, Vec::len);
         prop_assert_eq!(joints, ir.bones.len());
     }

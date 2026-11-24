@@ -1,5 +1,5 @@
 use prybar_mdl::ir::ModelIr;
-use prybar_scene::mesh::{self, Pick, Scene};
+use prybar_scene::mesh::{self, Pick};
 use serde_json::{json, Value};
 
 use super::{conversion, State};
@@ -19,48 +19,49 @@ pub fn nodes(
 ) -> Vec<usize> {
     let lods = ir.body_parts[at.0].models[at.1].lods.len().max(1);
     let lods = if opts.lods { lods } else { 1 };
-    let bones = skel.map_or(0, |s| s.bones.len());
-    let pick = |lod| Pick {
-        lod,
-        ..Pick::default()
-    };
-    let base = mesh::single(ir, at, &pick(0));
-    let attrs = geometry::attributes(&base, bones, &mut st.buf);
     let mut out = Vec::new();
     for lod in 0..lods {
-        let prims = match &attrs {
-            Some(a) => primitives(ir, (at, lod), (&base, a), st),
-            None => Vec::new(),
-        };
+        if st.buf.full() {
+            st.notes.push(format!(
+                "Skipped body part {} choice {} LOD {lod} and later: the export passed {} MiB",
+                at.0,
+                at.1,
+                crate::buffer::MAX_BIN >> 20
+            ));
+            break;
+        }
+        let prims = primitives(ir, (at, lod), skel.map_or(0, |s| s.bones.len()), st);
         let node = node(ir, at, lod, opts.units, skel.is_some());
         out.push(push(node, prims, skel.is_some(), st));
     }
     out
 }
 
-/// LOD `lod`'s primitives over the shared vertex accessors `attrs`;
-/// `base` is LOD 0, reused rather than rebuilt.
+/// LOD `lod`'s primitives over the choice's shared vertex accessors.
+/// LOD 0 writes them (`st.attrs`, with `bones` joints); later LODs reuse
+/// them and only add their own indices.
 fn primitives(
     ir: &ModelIr,
     (at, lod): ((usize, usize), usize),
-    (base, attrs): (&Scene, &Value),
+    bones: usize,
     st: &mut State,
 ) -> Vec<Value> {
-    let other;
-    let scene = if lod == 0 {
-        base
-    } else {
-        other = mesh::single_indices(
-            ir,
-            at,
-            &Pick {
-                lod,
-                ..Pick::default()
-            },
-        );
-        &other
+    if lod == 0 {
+        let base = mesh::single(ir, at, &Pick::default());
+        st.attrs = geometry::attributes(&base, bones, &mut st.buf);
+    }
+    let Some(attrs) = &st.attrs else {
+        return Vec::new();
     };
-    geometry::primitives(ir, scene, attrs, &mut st.mats, &mut st.buf)
+    let scene = mesh::single_indices(
+        ir,
+        at,
+        &Pick {
+            lod,
+            ..Pick::default()
+        },
+    );
+    geometry::primitives(ir, &scene, attrs, &mut st.mats, &mut st.buf)
 }
 
 /// Pushes the node, with its mesh when it has primitives.

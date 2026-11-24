@@ -14,6 +14,7 @@ fn float() -> impl Strategy<Value = f32> + Clone {
         -50.0f32..50.0,
         Just(f32::NAN),
         Just(f32::INFINITY),
+        Just(1e20),
         Just(0.0)
     ]
 }

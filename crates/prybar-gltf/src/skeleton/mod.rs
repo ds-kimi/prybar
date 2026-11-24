@@ -73,7 +73,10 @@ fn bone_node(b: &Bone) -> Value {
     let t = Vec3::from_array(b.position);
     let t = if t.is_finite() { t } else { Vec3::ZERO };
     let q = Quat::from_array(b.quat);
-    let q = if q.is_finite() && q.length_squared() > 1e-8 {
+    // A huge but finite quat overflows its length to inf and would
+    // normalize to all zeros.
+    let len = q.length_squared();
+    let q = if q.is_finite() && len.is_finite() && len > 1e-8 {
         q.normalize()
     } else {
         Quat::IDENTITY

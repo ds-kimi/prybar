@@ -6,6 +6,8 @@ use serde_json::Value;
 pub struct Document {
     pub json: Value,
     pub bin: Vec<u8>,
+    /// What was left out and why, for the caller to show.
+    pub notes: Vec<String>,
 }
 
 const GLB_MAGIC: &[u8; 4] = b"glTF";
@@ -27,17 +29,15 @@ impl Document {
         out.extend_from_slice(GLB_MAGIC);
         out.extend_from_slice(&2u32.to_le_bytes());
         out.extend_from_slice(&total32.to_le_bytes());
-        chunk(&mut out, CHUNK_JSON, &json);
+        chunk(&mut out, CHUNK_JSON, &json, json.len());
         if !self.bin.is_empty() {
-            let mut bin = self.bin.clone();
-            bin.resize(bin_len, 0);
-            chunk(&mut out, CHUNK_BIN, &bin);
+            chunk(&mut out, CHUNK_BIN, &self.bin, bin_len);
         }
         Ok(out)
     }
 
-    /// The `.gltf` text, its buffer pointing at the file `bin_name` next
-    /// to it (percent-encoded, as glTF wants a URI). Write
+    /// The `.gltf` text, its buffer pointing at `bin_name`, a path
+    /// relative to it with `/` separators (percent-encoded, as glTF wants a URI). Write
     /// [`Document::bin`] there.
     pub fn gltf(&self, bin_name: &str) -> String {
         let mut json = self.json.clone();
@@ -48,11 +48,12 @@ impl Document {
     }
 }
 
-/// RFC 3986 percent-encoding of everything but unreserved characters.
+/// RFC 3986 percent-encoding of everything but unreserved characters and
+/// `/`, so a relative path into a subfolder still works.
 fn encode(name: &str) -> String {
     let mut out = String::with_capacity(name.len());
     for b in name.bytes() {
-        if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+        if b.is_ascii_alphanumeric() || b"-._~/".contains(&b) {
             out.push(char::from(b));
         } else {
             out.push_str(&format!("%{b:02X}"));
@@ -61,9 +62,11 @@ fn encode(name: &str) -> String {
     out
 }
 
-fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
-    // Callers already checked that the whole file fits in u32.
-    out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+/// Writes `data` zero-padded to `len` (already a multiple of 4), without
+/// copying the buffer first. Callers checked that the file fits in u32.
+fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8], len: usize) {
+    out.extend_from_slice(&(len as u32).to_le_bytes());
     out.extend_from_slice(kind);
     out.extend_from_slice(data);
+    out.resize(out.len() + len - data.len(), 0);
 }

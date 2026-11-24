@@ -17,10 +17,15 @@ struct State {
     nodes: Vec<Value>,
     meshes: Vec<Value>,
     mats: Materials,
+    notes: Vec<String>,
+    /// Vertex accessors of the choice being written, shared by its LODs.
+    attrs: Option<Value>,
 }
 
 /// Writes `ir` as glTF. Never fails: broken values are cleaned or
-/// skipped, and a model without meshes still gives its skeleton.
+/// skipped, a model without meshes still gives its skeleton, and past
+/// [`crate::buffer::MAX_BIN`] the remaining choices are left out with a
+/// note in [`Document::notes`].
 pub fn export(ir: &ModelIr, opts: &Options) -> Document {
     let mut st = State::default();
     let name = stem(&ir.name);
@@ -37,6 +42,7 @@ pub fn export(ir: &ModelIr, opts: &Options) -> Document {
     Document {
         json,
         bin: st.buf.bin,
+        notes: st.notes,
     }
 }
 
