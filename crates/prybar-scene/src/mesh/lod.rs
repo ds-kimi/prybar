@@ -20,11 +20,12 @@ pub fn add(
         }
         let count = scene.indices.len() as u32 - first;
         if count > 0 {
-            let material = material(ir, model, mi, skin);
+            let (slot, material) = material(ir, model, mi, skin);
             scene.parts.push(Part {
                 first,
                 count,
                 material,
+                slot,
             });
         }
     }
@@ -45,14 +46,17 @@ pub fn single_indices(ir: &ModelIr, at: (usize, usize), pick: &Pick) -> Scene {
     scene
 }
 
-/// The mesh's material slot, remapped by the skin family when it has one.
-fn material(ir: &ModelIr, model: &SubModel, mesh: usize, skin: usize) -> usize {
+/// The mesh's material slot, and the material it maps to in the skin
+/// family (the slot itself when the family has no entry for it).
+fn material(ir: &ModelIr, model: &SubModel, mesh: usize, skin: usize) -> (usize, usize) {
     let slot = model
         .meshes
         .get(mesh)
         .map_or(0, |m| m.material.max(0) as usize);
-    ir.skins
+    let material = ir
+        .skins
         .get(skin)
         .and_then(|row| row.get(slot))
-        .map_or(slot, |&m| usize::from(m))
+        .map_or(slot, |&m| usize::from(m));
+    (slot, material)
 }

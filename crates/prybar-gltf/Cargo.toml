@@ -10,10 +10,13 @@ description = "glTF 2.0 writer for Source models, built on prybar-scene"
 prybar-mdl = { path = "../prybar-mdl" }
 prybar-scene = { path = "../prybar-scene" }
 glam = "0.30"
+png = "0.18"
+prybar-vtf = { path = "../prybar-vtf" }
 serde_json.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+png = "0.18"
 insta = { version = "1", features = ["json"] }
 tempfile.workspace = true
 

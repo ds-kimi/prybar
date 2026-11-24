@@ -5,12 +5,15 @@
 //! is what the game would draw.
 
 mod export;
+mod gltf;
 mod lookup;
+mod patch;
 mod roots;
 mod sources;
 mod vmt;
 
 pub use export::{export_file, export_material, TextureReport};
+pub use gltf::GltfTextures;
 pub use lookup::{materials, MaterialReport};
 pub use sources::{Found, Sources};
 pub use vmt::base_texture;
@@ -51,11 +54,19 @@ pub fn texture(sources: &Sources, name: &str, level: u8) -> Result<Texture> {
 pub(crate) fn normalize(name: &str) -> String {
     let p = name.trim().replace('\\', "/").to_ascii_lowercase();
     // `$cdmaterials` ends with a slash and names are joined after it.
-    let p = p
-        .split('/')
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join("/");
+    // `..` pops a folder but never past the root, and drive letters are
+    // dropped: names come from files and must not reach outside the
+    // search roots.
+    let mut parts: Vec<&str> = Vec::new();
+    for seg in p.split('/') {
+        match seg {
+            ".." => _ = parts.pop(),
+            "" | "." => {}
+            s if s.contains(':') => {}
+            s => parts.push(s),
+        }
+    }
+    let p = parts.join("/");
     let p = p.as_str();
     p.strip_suffix(".vtf")
         .or(p.strip_suffix(".vmt"))

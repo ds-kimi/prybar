@@ -13,6 +13,9 @@ pub const UNSIGNED_INT: u32 = 5125;
 /// huge body groups would otherwise exhaust memory before the 4 GiB GLB
 /// limit is even checked.
 pub const MAX_BIN: usize = 1 << 30;
+/// Embedded images may use half of [`MAX_BIN`], so many skins of large
+/// textures cannot crowd the geometry out of the export.
+pub const MAX_IMAGES: usize = MAX_BIN / 2;
 
 #[derive(Debug, Default)]
 pub struct Builder {

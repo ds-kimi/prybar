@@ -1,6 +1,6 @@
 //! Material name -> VMT -> base texture, with where each was looked for.
 
-use super::{normalize, vmt, Found, Sources};
+use super::{normalize, patch, vmt, Found, Sources};
 use prybar_mdl::ir::ModelIr;
 use serde::Serialize;
 
@@ -33,8 +33,7 @@ fn material(ir: &ModelIr, name: &str, sources: &Sources) -> MaterialReport {
     let text = vmt
         .as_ref()
         .map(|(_, f)| String::from_utf8_lossy(&f.bytes).into_owned());
-    let base = text.as_deref().and_then(|t| follow(t, sources));
-    let cutout = text.is_some_and(|t| vmt::flag(&t, &["$alphatest", "$translucent"]));
+    let (base, cutout) = text.map_or((None, false), |t| keys(t, sources));
     let texture_location = base
         .as_ref()
         .and_then(|b| sources.locate(&format!("materials/{b}.vtf")));
@@ -49,7 +48,11 @@ fn material(ir: &ModelIr, name: &str, sources: &Sources) -> MaterialReport {
 }
 
 /// Tries the name under every `$cdmaterials` folder, in model order.
-fn find_vmt(ir: &ModelIr, name: &str, sources: &Sources) -> (Vec<String>, Option<(String, Found)>) {
+pub(super) fn find_vmt(
+    ir: &ModelIr,
+    name: &str,
+    sources: &Sources,
+) -> (Vec<String>, Option<(String, Found)>) {
     let dirs = if ir.material_dirs.is_empty() {
         vec![String::new()]
     } else {
@@ -65,22 +68,14 @@ fn find_vmt(ir: &ModelIr, name: &str, sources: &Sources) -> (Vec<String>, Option
     (tried, vmt)
 }
 
-/// `$basetexture`, following one patch `include` when the VMT has none.
-fn follow(text: &str, sources: &Sources) -> Option<String> {
-    match vmt::base_texture(text)? {
-        Ok(base) => Some(normalize(&base)),
-        Err(include) => {
-            let found = sources
-                .read(&format!(
-                    "materials/{}.vmt",
-                    normalize(&include).trim_start_matches("materials/")
-                ))
-                .ok()
-                .flatten()?;
-            match vmt::base_texture(&String::from_utf8_lossy(&found.bytes))? {
-                Ok(base) => Some(normalize(&base)),
-                Err(_) => None,
-            }
-        }
-    }
+/// Base texture and cutout, read through the patch chain the same way
+/// the glTF export reads them.
+fn keys(text: String, sources: &Sources) -> (Option<String>, bool) {
+    let (chain, _) = patch::chain(text, sources);
+    let get = |k: &str| patch::get(&chain, k);
+    // `$iris` stands in for eyes, as in the glTF export.
+    let tex = |k: &str| get(k).map(|b| normalize(&b)).filter(|b| !b.is_empty());
+    let base = tex("$basetexture").or_else(|| tex("$iris"));
+    let on = |k: &str| get(k).is_some_and(|v| vmt::truthy(&v));
+    (base, on("$alphatest") || on("$translucent"))
 }

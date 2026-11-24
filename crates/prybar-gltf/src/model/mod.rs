@@ -2,34 +2,23 @@
 //! and the top-level glTF JSON.
 
 mod choice;
+mod shared;
+mod state;
 
 use prybar_mdl::ir::ModelIr;
 use serde_json::{json, Map, Value};
 
-use crate::buffer::Builder;
-use crate::material::Materials;
+use crate::material::{self, Textures};
 use crate::{skeleton, Document, Options, Units};
+use state::State;
 
-/// Everything gathered while walking the model.
-#[derive(Debug, Default)]
-struct State {
-    buf: Builder,
-    nodes: Vec<Value>,
-    meshes: Vec<Value>,
-    mats: Materials,
-    notes: Vec<String>,
-    /// Vertex accessors of the choice being written, shared by its LODs.
-    attrs: Option<Value>,
-    /// Set once the size cap was hit, so it is noted only once.
-    skipped: bool,
-}
-
-/// Writes `ir` as glTF. Never fails: broken values are cleaned or
-/// skipped, a model without meshes still gives its skeleton, and past
-/// [`crate::buffer::MAX_BIN`] the remaining choices are left out with a
-/// note in [`Document::notes`].
-pub fn export(ir: &ModelIr, opts: &Options) -> Document {
-    let mut st = State::default();
+/// Writes `ir` as glTF with materials and textures from `textures`.
+/// Never fails: broken values are cleaned or skipped, a model without
+/// meshes still gives its skeleton, missing textures become a checker,
+/// and past [`crate::buffer::MAX_BIN`] the remaining choices are left out;
+/// each with a note in [`Document::notes`].
+pub fn export_with(ir: &ModelIr, opts: &Options, textures: &mut dyn Textures) -> Document {
+    let mut st = State::new(textures);
     let name = stem(&ir.name);
     let root = conversion(opts.units, json!({ "name": name }));
     let skel = skeleton::build(ir, root, &mut st.nodes, &mut st.buf);
@@ -40,16 +29,18 @@ pub fn export(ir: &ModelIr, opts: &Options) -> Document {
         }
     }
     let skins: Vec<Value> = skel.into_iter().map(|s| s.skin).collect();
-    let json = assemble(&name, roots, skins, &mut st);
+    let mut json = assemble(&name, roots, skins, &mut st);
+    material::extend(&mut json, ir, &mut st.notes);
+    let notes = st.notes();
     Document {
         json,
         bin: st.buf.bin,
-        notes: st.notes,
+        notes,
     }
 }
 
 /// The top-level JSON. Empty arrays are left out: glTF forbids them.
-fn assemble(name: &str, roots: Vec<usize>, skins: Vec<Value>, st: &mut State) -> Value {
+fn assemble(name: &str, roots: Vec<usize>, skins: Vec<Value>, st: &mut State<'_>) -> Value {
     let generator = concat!("prybar ", env!("CARGO_PKG_VERSION"));
     let mut scene = json!({ "name": name });
     if !roots.is_empty() {
@@ -62,20 +53,9 @@ fn assemble(name: &str, roots: Vec<usize>, skins: Vec<Value>, st: &mut State) ->
     );
     doc.insert("scene".into(), 0.into());
     doc.insert("scenes".into(), json!([scene]));
-    let lists = [
-        ("nodes", std::mem::take(&mut st.nodes)),
-        ("meshes", std::mem::take(&mut st.meshes)),
-        ("materials", std::mem::take(&mut st.mats.list)),
-        ("skins", skins),
-        ("accessors", std::mem::take(&mut st.buf.accessors)),
-        ("bufferViews", std::mem::take(&mut st.buf.views)),
-    ];
+    let lists = st.lists(skins);
     for (key, list) in lists.into_iter().filter(|(_, l)| !l.is_empty()) {
         doc.insert(key.into(), Value::Array(list));
-    }
-    let len = st.buf.bin.len();
-    if len > 0 {
-        doc.insert("buffers".into(), json!([{ "byteLength": len }]));
     }
     Value::Object(doc)
 }

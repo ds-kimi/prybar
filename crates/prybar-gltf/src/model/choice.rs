@@ -15,7 +15,7 @@ pub fn nodes(
     at: (usize, usize),
     opts: &Options,
     skel: Option<&Skeleton>,
-    st: &mut State,
+    st: &mut State<'_>,
 ) -> Vec<usize> {
     let lods = ir.body_parts[at.0].models[at.1].lods.len().max(1);
     let lods = if opts.lods { lods } else { 1 };
@@ -32,7 +32,8 @@ pub fn nodes(
             }
             break;
         }
-        let prims = primitives(ir, (at, lod), skel.map_or(0, |s| s.bones.len()), st);
+        let bones = skel.map_or(0, |s| s.bones.len());
+        let prims = primitives(ir, (at, lod), (lods, bones), st);
         let node = node(ir, at, lod, opts.units, skel.is_some());
         out.push(push(node, prims, skel.is_some(), st));
     }
@@ -40,14 +41,14 @@ pub fn nodes(
 }
 
 /// LOD `lod`'s primitives over the choice's shared vertex accessors
-/// (`st.attrs`, with `bones` joints). They are written by the first LOD
+/// (`st.attrs`, with `bones` joints, over the `lods` exported LODs). They are written by the first LOD
 /// that has triangles, so a choice without any adds no unused data, and
 /// later LODs only add their own indices.
 fn primitives(
     ir: &ModelIr,
     (at, lod): ((usize, usize), usize),
-    bones: usize,
-    st: &mut State,
+    (lods, bones): (usize, usize),
+    st: &mut State<'_>,
 ) -> Vec<Value> {
     if lod == 0 {
         st.attrs = None;
@@ -64,8 +65,7 @@ fn primitives(
         return Vec::new();
     }
     if st.attrs.is_none() {
-        let base = mesh::single(ir, at, &Pick::default());
-        st.attrs = geometry::attributes(&base, bones, &mut st.buf);
+        st.attrs = super::shared::attributes(ir, at, (lods, bones), st);
     }
     let Some(attrs) = &st.attrs else {
         return Vec::new();

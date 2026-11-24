@@ -21,6 +21,10 @@ fn vmt_keys_and_patches() {
         Some(Err("materials/models/a.vmt".into()))
     );
     assert_eq!(base_texture("\"unterminated"), None);
+    // Conditions, stuck braces and proxies naming the key as a value.
+    let tricky = "VertexLitGeneric{\n $surfaceprop metal [$WIN32]\n Proxies{ AnimatedTexture{ \
+        animatedtexturevar $basetexture } }\n $basetexture models/b}";
+    assert_eq!(base_texture(tricky), Some(Ok("models/b".into())));
 }
 
 /// `root/models/props/crate.mdl`'s material `Crate` with a DXT1 texture.

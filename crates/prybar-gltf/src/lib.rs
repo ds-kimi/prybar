@@ -14,6 +14,12 @@
 //! `extras.visible` marks the default choice (the first). With
 //! [`Options::lods`] every LOD of every choice is a sibling node with a
 //! `/lodN` suffix (N >= 1) and `extras.lod`.
+//!
+//! Materials: `$basetexture` is the base color, `$bumpmap` the normal
+//! map (green flipped, DirectX to OpenGL), `$alphatest` / `$translucent`
+//! the alpha mode, `$nocull` double-sided; textures are embedded as PNG.
+//! Skin families become `KHR_materials_variants` (`skin0`, `skin1`, ...).
+//! Anything missing is drawn with a pink and black checker and noted.
 
 mod buffer;
 mod doc;
@@ -23,7 +29,14 @@ mod model;
 mod skeleton;
 
 pub use doc::Document;
-pub use model::export;
+pub use material::{Alpha, MaterialInfo, NoTextures, Textures};
+pub use model::export_with;
+
+/// [`export_with`] without a texture lookup: every material is the
+/// missing checker. For tests and callers that only want geometry.
+pub fn export(ir: &prybar_mdl::ir::ModelIr, opts: &Options) -> Document {
+    export_with(ir, opts, &mut NoTextures)
+}
 
 /// Unit scale of the root node.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
