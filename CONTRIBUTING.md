@@ -183,6 +183,24 @@ pwsh scripts/roundtrip/roundtrip.ps1 -Count 25
 Writes `target/roundtrip/roundtrip.{json,md}`; exits 1 below 90% pass.
 Not in CI: it needs game files.
 
+## Optional tools (glTF verification)
+
+Not runtime dependencies; only needed to check glTF export on real models. macOS:
+
+```sh
+brew install --cask blender   # headless import check, `blender` on PATH
+npm install -g gltf-validator # Khronos validator (library; scripts/verify/validate.js wraps it)
+```
+
+```sh
+scripts/verify/gltf.sh model.glb   # one JSON: validator errors/warnings + Blender counts
+scripts/verify/corpus.sh           # real models by MDL version -> docs/evidence/corpus.json (local only)
+```
+
+`gltf.sh` reports vertices, triangles, bones, vertex groups, shape keys, actions with frame ranges, and images that
+failed to load. `corpus.sh` needs a built `prybar` (default `target/debug/prybar`) and the games from `prybar games`.
+`scripts/verify/make_sample.py` writes a Blender cube glb to sanity-check the scripts.
+
 ## Structure
 
 - One crate per format under `crates/`; `src/` split into nested module
