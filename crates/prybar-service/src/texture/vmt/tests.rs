@@ -38,6 +38,8 @@ fn patch_blocks_are_told_apart() {
         Proxies { p { $b m/proxy } } }";
     assert_eq!(value(ranked, "$b").as_deref(), Some("m/high"));
     assert_eq!(value("x { Proxies { $b 1 } }", "$b"), None);
+    let gpu = "x { $b m/low \"GPU >= 2\" { $b m/high } }";
+    assert_eq!(value(gpu, "$b").as_deref(), Some("m/high"));
     let deep = "patch { include m/a replace { \"GPU<2\" { $c 1 } } }";
     assert_eq!(value_in(deep, "$c", replace), None);
     assert!(super::is_patch("\u{feff}patch { }"));
@@ -53,7 +55,7 @@ fn stray_braces_conditions_and_flag_values() {
     );
     let stuck = "x { $basetexture m/a_360[$X360] $basetexture m/a }";
     assert_eq!(value(stuck, "$basetexture").as_deref(), Some("m/a"));
-    assert!(super::truthy(" 1 ") && super::truthy("0.5"));
+    assert!(super::truthy(" 1 ") && super::truthy("1.5") && !super::truthy("0.5"));
     assert!(!super::truthy("0.0") && !super::truthy("") && !super::truthy("yes"));
     assert_eq!(super::super::normalize("../../x/./c:/y.vtf"), "x/y");
     assert_eq!(super::super::normalize("a/b/../c"), "a/c");

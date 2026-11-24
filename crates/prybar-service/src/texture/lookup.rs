@@ -74,9 +74,8 @@ fn keys(text: String, sources: &Sources) -> (Option<String>, bool) {
     let (chain, _) = patch::chain(text, sources);
     let get = |k: &str| patch::get(&chain, k);
     // `$iris` stands in for eyes, as in the glTF export.
-    let base = get("$basetexture")
-        .or_else(|| get("$iris"))
-        .map(|b| normalize(&b));
+    let tex = |k: &str| get(k).map(|b| normalize(&b)).filter(|b| !b.is_empty());
+    let base = tex("$basetexture").or_else(|| tex("$iris"));
     let on = |k: &str| get(k).is_some_and(|v| vmt::truthy(&v));
     (base, on("$alphatest") || on("$translucent"))
 }

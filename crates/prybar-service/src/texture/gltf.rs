@@ -54,7 +54,12 @@ impl Textures for GltfTextures<'_> {
 fn info(name: &str, chain: &[String]) -> MaterialInfo {
     let get = |k: &str| patch::get(chain, k);
     let on = |k: &str| get(k).is_some_and(|v| vmt::truthy(&v));
-    let tex = |keys: &[&str]| keys.iter().find_map(|&k| get(k)).map(|v| normalize(&v));
+    // An empty value (`$basetexture ""`) is unset, so the next key counts.
+    let tex = |keys: &[&str]| {
+        keys.iter()
+            .filter_map(|&k| get(k).map(|v| normalize(&v)))
+            .find(|v| !v.is_empty())
+    };
     let mut notes = Vec::new();
     let mut bump = tex(&["$bumpmap", "$normalmap"]);
     if bump.is_some() && on("$ssbump") {

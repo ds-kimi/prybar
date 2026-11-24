@@ -85,6 +85,7 @@ fn applies(name: &str, head: Option<&str>) -> Option<bool> {
         None if n.contains("dx") => (95, n.replacen("dx", "", 1)),
         None => return None,
     };
+    let expr = expr.trim();
     let op = ["<=", ">=", "==", "<", ">"]
         .into_iter()
         .find(|o| expr.starts_with(o))?;

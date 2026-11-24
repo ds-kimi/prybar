@@ -57,10 +57,11 @@ fn word(rest: &str) -> (Tok<'_>, &str) {
     (Tok::Word(w), tail)
 }
 
-/// A flag value as Source reads it: a number other than 0. Text, an
-/// empty value or `0.0` leave the flag off.
+/// A flag value as Source reads it: a number whose integer part is not
+/// 0 (material flags are ints, `0.5` truncates to 0). Text, an empty
+/// value or `0.0` leave the flag off.
 pub fn truthy(value: &str) -> bool {
-    value.trim().parse::<f32>().is_ok_and(|x| x != 0.0)
+    value.trim().parse::<f32>().is_ok_and(|x| x.trunc() != 0.0)
 }
 
 /// Evaluates a condition for the PC build: `||` of `&&` of possibly

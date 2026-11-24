@@ -15,6 +15,12 @@ pub fn get(chain: &[String], key: &str) -> Option<String> {
     let [patch, below @ ..] = chain else {
         return None;
     };
+    if below.is_empty() && vmt::is_patch(patch) {
+        // The chain broke before a real material: its own blocks are all
+        // there is, so both set keys.
+        let block = |b| vmt::value_in(patch, key, Block::Named(b));
+        return block("replace").or_else(|| block("insert"));
+    }
     if below.is_empty() {
         return vmt::value(patch, key);
     }

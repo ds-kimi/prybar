@@ -36,7 +36,7 @@ const VMTS: [(&str, &str); 6] = [
     ),
     (
         "props/broken",
-        "patch { include materials/models/shared/lost.vmt }",
+        "patch { include materials/models/shared/lost.vmt insert { $basetexture m/own } }",
     ),
 ];
 
@@ -114,6 +114,7 @@ fn reports_missing_materials_and_textures() {
     assert!(looped.notes[0].contains("cyclic"), "{:?}", looped.notes);
     assert_eq!(src.material(&ir, 5).unwrap().alpha, Alpha::Mask(0.5));
     let broken = src.material(&ir, 3).unwrap();
+    assert_eq!(broken.base.as_deref(), Some("m/own"));
     assert_eq!(
         broken.notes,
         vec!["Material Broken: patched material materials/models/shared/lost.vmt not found"]
