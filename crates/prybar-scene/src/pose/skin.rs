@@ -1,6 +1,7 @@
 use glam::{Mat4, Vec3};
+use prybar_mdl::ir::Mat3x4;
 
-use crate::viewport::mesh::{Scene, STRIDE};
+use crate::mesh::{Scene, STRIDE};
 
 /// Writes the bind vertices of `bind` posed by `mats` into `out`. A
 /// vertex without usable weights keeps its bind position.
@@ -40,4 +41,11 @@ pub fn joints(world: &[Mat4], parents: &[Option<usize>]) -> Vec<[[f32; 3]; 2]> {
         .filter_map(|(i, p)| p.filter(|&p| p < world.len()).map(|p| [at(p), at(i)]))
         .filter(|s| s.iter().flatten().all(|c| c.is_finite()))
         .collect()
+}
+
+/// `pose_to_bone` is stored as three rows of a 3x4 matrix; as a 4x4 it
+/// takes a model-space point into bone space.
+pub fn inverse_bind(m: &Mat3x4) -> Mat4 {
+    let col = |c: usize| [m[0][c], m[1][c], m[2][c], if c == 3 { 1.0 } else { 0.0 }];
+    Mat4::from_cols_array_2d(&[col(0), col(1), col(2), col(3)])
 }

@@ -5,7 +5,13 @@ pub(super) fn sample_scene() -> Scene {
     let dir = tempfile::tempdir().unwrap();
     let sample = crate::sample::write(dir.path()).unwrap();
     let ir = prybar_service::model::open(&sample.model.to_string_lossy()).unwrap();
-    mesh::build(&ir, &mesh::Pick::default()).unwrap()
+    let scene = mesh::build(&ir, &mesh::Pick::default()).unwrap();
+    // The sample is what the GUI shows first; its buffers must be sound.
+    let verts = (scene.vertices.len() / mesh::STRIDE) as u32;
+    assert!(scene.triangles() > 0);
+    assert!(scene.indices.iter().all(|&i| i < verts));
+    assert!(scene.bounds.radius().is_finite());
+    scene
 }
 
 pub(super) fn request(scene: &Scene, width: u32, height: u32) -> Request {

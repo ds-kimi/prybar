@@ -1,7 +1,7 @@
 use glam::Mat4;
 use prybar_mdl::ir::ModelIr;
 
-use super::world::{inverse_bind, parent, world};
+use super::{animation, inverse_bind, parent, world};
 
 /// `STUDIO_LOOPING` on a sequence.
 const LOOPING: i32 = 0x0001;
@@ -24,8 +24,7 @@ impl Clip {
     /// `.ani`, or no bones), so the caller can say so instead of playing.
     pub fn new(ir: &ModelIr, seq: usize) -> Option<Self> {
         let s = ir.sequences.get(seq)?;
-        let anim = usize::try_from(*s.anims.first()?).ok()?;
-        let a = ir.animations.get(anim)?;
+        let a = animation(ir, seq)?;
         if a.frames.is_empty() || ir.bones.is_empty() {
             return None;
         }
