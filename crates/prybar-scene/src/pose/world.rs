@@ -10,11 +10,15 @@ pub fn world(bones: &[Bone], frame: &[Pose]) -> Vec<Mat4> {
 
 /// Bone-to-model matrices from parent-space poses. Only an earlier bone
 /// counts as a parent, so a hostile parent chain cannot loop or index
-/// out of range; a bone without a pose keeps identity.
+/// out of range; a bone without a pose keeps its bind pose.
 pub fn compose(bones: &[Bone], locals: &[Pose]) -> Vec<Mat4> {
     let mut out: Vec<Mat4> = Vec::with_capacity(bones.len());
     for (i, b) in bones.iter().enumerate() {
-        let local = locals.get(i).map_or(Mat4::IDENTITY, |p| local(*p));
+        let bind = Pose {
+            position: b.position,
+            quat: b.quat,
+        };
+        let local = local(locals.get(i).copied().unwrap_or(bind));
         out.push(parent(b, i).map_or(local, |p| out[p] * local));
     }
     out

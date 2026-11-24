@@ -3,5 +3,7 @@
 mod apply;
 #[cfg(test)]
 mod tests;
+mod weight;
 
-pub use apply::{apply, weight};
+pub use apply::apply;
+pub use weight::{ramp, weight};

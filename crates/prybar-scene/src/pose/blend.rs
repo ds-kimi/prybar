@@ -1,0 +1,35 @@
+use glam::{Quat, Vec3};
+use prybar_mdl::ir::Pose;
+
+/// A hostile file can claim any frame count; past this a clip would only
+/// eat memory, so sampling and playback both stop here.
+pub const MAX_FRAMES: usize = 4096;
+
+/// The two stored frames around fractional `frame` and how far between
+/// them it sits, clamped to `0..len`; NaN reads as the first frame.
+/// `None` when there are no frames.
+pub fn span(frame: f32, len: usize) -> Option<(usize, usize, f32)> {
+    let last = len.checked_sub(1)?;
+    let f = if frame.is_finite() { frame } else { 0.0 };
+    let f = f.clamp(0.0, last as f32);
+    let i = (f.floor() as usize).min(last);
+    Some((i, (i + 1).min(last), f - i as f32))
+}
+
+/// Linear position, shortest-arc rotation; a broken quaternion falls back
+/// to the other side so one bad key cannot poison the pose.
+pub fn blend(a: Pose, b: Pose, k: f32) -> Pose {
+    let (qa, qb) = (Quat::from_array(a.quat), Quat::from_array(b.quat));
+    let ok = |q: Quat| q.is_finite() && q.length_squared() > 1e-8;
+    let quat = match (ok(qa), ok(qb)) {
+        (true, true) => qa.normalize().slerp(qb.normalize(), k),
+        (true, false) => qa.normalize(),
+        (false, true) => qb.normalize(),
+        (false, false) => Quat::IDENTITY,
+    };
+    let (pa, pb) = (Vec3::from_array(a.position), Vec3::from_array(b.position));
+    Pose {
+        position: pa.lerp(pb, k).to_array(),
+        quat: quat.to_array(),
+    }
+}

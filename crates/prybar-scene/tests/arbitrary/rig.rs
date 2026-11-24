@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 use prybar_mdl::ir::{Animation, Bone, ModelIr, Pose, Sequence};
 
-use super::geometry::float;
+use super::float;
 
 fn pose() -> impl Strategy<Value = Pose> + Clone {
     (

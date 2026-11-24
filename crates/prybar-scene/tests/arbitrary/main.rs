@@ -8,6 +8,15 @@ use proptest::prelude::*;
 use prybar_mdl::ir::ModelIr;
 use prybar_scene::{flex, mesh, pose};
 
+fn float() -> impl Strategy<Value = f32> + Clone {
+    prop_oneof![
+        -10.0f32..10.0,
+        Just(f32::NAN),
+        Just(f32::INFINITY),
+        Just(0.0)
+    ]
+}
+
 fn ir() -> impl Strategy<Value = ModelIr> {
     let parts = prop::collection::vec(geometry::part(), 0..3);
     let skins = prop::collection::vec(prop::collection::vec(any::<u16>(), 0..3), 0..3);
@@ -19,7 +28,10 @@ fn ir() -> impl Strategy<Value = ModelIr> {
 
 /// Every pose of every sequence, skinned onto the flexed scene.
 fn exercise(ir: &ModelIr, scene: &mut mesh::Scene, t: f32, w: &[f32]) -> Result<(), TestCaseError> {
-    flex::apply(scene, ir, w);
+    let mut flexed = Vec::new();
+    flex::apply(scene, ir, w, &mut flexed);
+    prop_assert_eq!(flexed.len(), scene.vertices.len());
+    scene.vertices = flexed;
     for seq in 0..=ir.sequences.len() {
         if let Some(locals) = pose::sample(ir, seq, t) {
             prop_assert_eq!(locals.len(), ir.bones.len());
@@ -41,8 +53,8 @@ proptest! {
         ir in ir(),
         body in prop::collection::vec(0usize..4, 0..3),
         (skin, lod) in (0usize..4, 0usize..4),
-        t in geometry::float(),
-        w in prop::collection::vec(geometry::float(), 0..4),
+        t in float(),
+        w in prop::collection::vec(float(), 0..4),
     ) {
         let pick = mesh::Pick { body, skin, lod };
         if let Ok(mut scene) = mesh::build(&ir, &pick) {

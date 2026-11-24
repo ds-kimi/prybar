@@ -1,14 +1,7 @@
 use proptest::prelude::*;
-use prybar_mdl::ir::{BodyPart, Flex, Lod, LodMesh, Mesh, SubModel, Vertex, VertexDelta};
 
-pub fn float() -> impl Strategy<Value = f32> + Clone {
-    prop_oneof![
-        -10.0f32..10.0,
-        Just(f32::NAN),
-        Just(f32::INFINITY),
-        Just(0.0)
-    ]
-}
+use super::float;
+use prybar_mdl::ir::{BodyPart, Flex, Lod, LodMesh, Mesh, SubModel, Vertex, VertexDelta};
 
 fn vertex() -> impl Strategy<Value = Vertex> {
     let parts = (prop::array::uniform3(float()), any::<u8>(), float());
@@ -49,30 +42,35 @@ pub fn part() -> impl Strategy<Value = BodyPart> {
 /// Material slots, vertex offsets and flex descs all straddle the valid
 /// range so out-of-range lookups get exercised.
 fn mesh() -> impl Strategy<Value = Mesh> {
-    let delta =
-        (0u16..12, any::<u8>(), prop::array::uniform3(float())).prop_map(|(index, side, p)| {
-            VertexDelta {
-                index,
-                side,
-                position: p,
-                normal: p,
-                ..VertexDelta::default()
-            }
-        });
-    let flex = (-2i32..4, -2i32..4, prop::collection::vec(delta, 0..6)).prop_map(
-        |(desc, partner, deltas)| Flex {
+    let deltas = prop::collection::vec(delta(), 0..6);
+    let targets = prop::array::uniform4(float());
+    let flex =
+        (-2i32..4, -2i32..4, deltas, targets).prop_map(|(desc, partner, deltas, targets)| Flex {
             desc,
             partner,
             deltas,
+            targets,
             ..Flex::default()
-        },
-    );
-    (-2i32..4, -2i32..8, prop::collection::vec(flex, 0..3)).prop_map(
-        |(material, vertex_offset, flexes)| Mesh {
+        });
+    let at = (-2i32..4, -2i32..8, -2i32..12);
+    (at, prop::collection::vec(flex, 0..3)).prop_map(
+        |((material, vertex_offset, vertex_count), flexes)| Mesh {
             material,
             vertex_offset,
+            vertex_count,
             flexes,
             ..Mesh::default()
         },
     )
+}
+
+fn delta() -> impl Strategy<Value = VertexDelta> {
+    let parts = (0u16..12, any::<u8>(), prop::array::uniform3(float()));
+    parts.prop_map(|(index, side, p)| VertexDelta {
+        index,
+        side,
+        position: p,
+        normal: p,
+        ..VertexDelta::default()
+    })
 }

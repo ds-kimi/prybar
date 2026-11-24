@@ -1,6 +1,7 @@
 //! Sequence sampling on the CPU: parent-space bone poses for any frame,
 //! bone matrices from them, and the bind vertices skinned by those.
 
+mod blend;
 mod clip;
 #[cfg(test)]
 mod fixtures;
@@ -12,6 +13,7 @@ mod skin;
 mod tests;
 mod world;
 
+pub use blend::{blend, span, MAX_FRAMES};
 pub use clip::Clip;
 pub use sample::{animation, locals, sample};
 pub use skin::{inverse_bind, joints, skin};

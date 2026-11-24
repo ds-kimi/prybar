@@ -29,14 +29,18 @@ the three never disagree.
   are turned from animation space back to model space; root motion is
   left out so the model stays in place.
 - `pose::locals(bones, frame)`, `pose::compose(bones, locals) -> Vec<Mat4>`
-  (bone-to-model), `pose::world(bones, frame)` = both.
-- `pose::Clip`: a sequence pre-sampled into bone matrices for playback;
+  (bone-to-model; bones without a pose keep bind), `pose::world(bones,
+  frame)` = both. Frames past `pose::MAX_FRAMES` (4096) are ignored.
+- `pose::Clip`: a sequence's frames turned into parent-space poses for
+  playback, blended and composed exactly like `sample` + `compose`;
   `skinning(world)` gives model-to-posed matrices, `pose::skin` applies
   them to a scene's bind vertices, `pose::joints` gives skeleton segments.
 - `pose::inverse_bind(pose_to_bone)`: a bone's inverse bind matrix.
-- `flex::apply(scene, ir, weights)`: adds flex deltas scaled by
-  `weights[flex desc]` (stereo flexes blend their partner by vertex side).
-  Apply on bind vertices before skinning, as the engine does.
+- `flex::apply(bind, ir, weights, &mut out)`: writes the bind vertices
+  plus flex deltas into `out`. Each desc weight goes through the flex's
+  target ramp (`flex::ramp`, as the engine's `RampFlexWeight`), stereo
+  flexes blend their partner by vertex side. Skin `out` afterwards, as the
+  engine flexes before skinning.
 
 ## Coordinates
 
@@ -48,10 +52,11 @@ the viewport use their own cameras.
 ## Safety
 
 Input is untrusted. Indices past any table are skipped, a bone's parent
-counts only when it comes earlier (no loops), NaN and infinite values never
-reach outputs (they fall back to bind pose, identity or are skipped), and
-frame and triangle counts are capped. `tests/arbitrary.rs` fuzzes all of it
-with proptest.
+counts only when it comes earlier (no loops), frame and triangle counts are
+capped. NaN and infinite values never reach bounds, bone matrices, skinned
+or flexed output (they fall back to bind pose, identity or are skipped);
+`mesh::build` copies vertex positions as stored, so a writer that emits
+them must still check. `tests/arbitrary/` fuzzes all of it with proptest.
 
 ## Who uses what
 

@@ -29,6 +29,9 @@ fn compose_tolerates_short_or_broken_poses() {
         quat: [0.0; 4],
     }];
     let world = compose(&ir.bones, &broken);
-    assert_eq!(world, vec![Mat4::IDENTITY, Mat4::IDENTITY]);
+    // The broken root falls back to identity, the uncovered child keeps
+    // its bind pose one unit up.
+    let up = Mat4::from_translation(glam::Vec3::Z);
+    assert_eq!(world, vec![Mat4::IDENTITY, up]);
     assert_eq!(animation(&ir, 0).map(|a| a.frames.len()), Some(2));
 }
