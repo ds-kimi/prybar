@@ -52,10 +52,10 @@ pub fn chain(text: String, sources: &Sources) -> (Vec<String>, Option<String>) {
             let why = format!("chain is cyclic or deeper than {MAX_DEPTH} includes");
             return (chain, Some(why));
         }
-        let path = format!(
-            "materials/{}.vmt",
-            normalize(&inc).trim_start_matches("materials/")
-        );
+        let path = format!("materials/{}.vmt", {
+            let n = normalize(&inc);
+            n.strip_prefix("materials/").unwrap_or(&n).to_owned()
+        });
         match sources.read(&path) {
             Ok(Some(f)) => chain.push(String::from_utf8_lossy(&f.bytes).into_owned()),
             Ok(None) => return (chain, Some(format!("{path} not found"))),

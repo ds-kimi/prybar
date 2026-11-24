@@ -1,6 +1,7 @@
 //! Just enough VMT (KeyValues text) to read texture keys and flags.
 
 mod pairs;
+mod stack;
 #[cfg(test)]
 mod tests;
 mod tokens;
@@ -17,25 +18,19 @@ pub fn base_texture(text: &str) -> Option<Result<String, String>> {
     }
 }
 
-/// The value of the first `key` (case-insensitive) anywhere in the file.
+/// The value of root-level `key` (case-insensitive).
 pub fn value(text: &str, key: &str) -> Option<String> {
-    value_in(text, key, Block::Any)
+    value_in(text, key, Block::Root)
 }
 
-/// The value of the first `key` (case-insensitive) in `block`. Pairs
-/// whose platform condition does not hold on PC are skipped. With
-/// [`Block::Any`] a root-level pair wins over one in a nested block, and
-/// a nested block for old hardware (`"<dx90"`, `"GPU<2"`) comes last.
+/// The value of `key` (case-insensitive) in `block`, as the engine sees
+/// it on PC: a hardware block that applies (`">=dx90"`) overrides the
+/// level it sits in, otherwise the first pair wins.
 pub fn value_in(text: &str, key: &str, block: Block) -> Option<String> {
-    let rank = |b: Option<&str>| match b {
-        None => 0,
-        Some(b) if b.contains('<') => 2,
-        Some(_) => 1,
-    };
     pairs::pairs(text)
         .into_iter()
-        .filter(|p| p.key.eq_ignore_ascii_case(key) && block.holds(p.block))
-        .min_by_key(|p| rank(p.block))
+        .filter(|p| p.key.eq_ignore_ascii_case(key) && block.holds(p.at))
+        .min_by_key(|p| !p.at.applies)
         .map(|p| p.value.to_owned())
 }
 

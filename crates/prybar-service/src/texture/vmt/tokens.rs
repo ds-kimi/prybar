@@ -12,7 +12,8 @@ pub enum Tok<'a> {
 /// Every word of `text`; `//` comments outside quotes are dropped.
 pub fn tokens(text: &str) -> Vec<Tok<'_>> {
     let mut out = Vec::new();
-    for line in text.lines() {
+    // Editors on Windows may save a byte order mark before the shader.
+    for line in text.trim_start_matches('\u{feff}').lines() {
         let mut rest = line.trim_start();
         while !rest.is_empty() && !rest.starts_with("//") {
             let (tok, tail) = word(rest);

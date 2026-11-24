@@ -34,8 +34,13 @@ fn patch_blocks_are_told_apart() {
     assert_eq!(value_in(gated, "$a", insert).as_deref(), Some("1"));
     assert_eq!(value_in(gated, "$b", replace), None);
     assert!(super::is_patch(gated) && !super::is_patch("x { include m/a }"));
-    let ranked = "x { \"<dx90\" { $b m/low } \">=dx90\" { $b m/high } }";
+    let ranked = "\u{feff}x { $b m/root \"<dx90\" { $b m/low } \">=dx90\" { $b m/high } \
+        Proxies { p { $b m/proxy } } }";
     assert_eq!(value(ranked, "$b").as_deref(), Some("m/high"));
+    assert_eq!(value("x { Proxies { $b 1 } }", "$b"), None);
+    let deep = "patch { include m/a replace { \"GPU<2\" { $c 1 } } }";
+    assert_eq!(value_in(deep, "$c", replace), None);
+    assert!(super::is_patch("\u{feff}patch { }"));
 }
 
 #[test]
@@ -68,13 +73,13 @@ fn patches_insert_always_and_replace_only_existing_keys() {
     assert_eq!(get("$translucent").as_deref(), Some("0"));
     assert_eq!(get("$nocull").as_deref(), Some("0"));
     assert_eq!(get("$bumpmap"), None);
-    // A key only in a fallback block does not count as present.
+    // A key only in a block for old hardware is not there on PC.
     let chain = [
         "patch { include m/x replace { $detail m/d } }".to_owned(),
         "x { \"<dx90\" { $detail m/low } }".to_owned(),
     ];
     assert_eq!(
         crate::texture::patch::get(&chain, "$detail").as_deref(),
-        Some("m/low")
+        None
     );
 }
