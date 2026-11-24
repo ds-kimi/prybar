@@ -16,5 +16,5 @@ mod world;
 pub use blend::{blend, span, MAX_FRAMES};
 pub use clip::Clip;
 pub use sample::{animation, locals, sample};
-pub use skin::{inverse_bind, joints, skin};
+pub use skin::{inverse_bind, joints, skin, skin_vertices};
 pub use world::{compose, parent, world};

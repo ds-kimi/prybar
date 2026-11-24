@@ -2,9 +2,9 @@
 
 CPU model scene built from a parsed `ModelIr` (`prybar-mdl`). It is the single
 place that decides what a model looks like at a given body group, skin, LOD,
-sequence frame and flex weight. The GUI viewport, the glTF writer
-(`prybar-gltf`) and the headless renderer (`prybar-render`) all read it, so
-the three never disagree.
+sequence frame and flex weight. The GUI viewport reads it today; the
+planned glTF writer (`prybar-gltf`) and headless renderer (`prybar-render`)
+will too, so the three never disagree.
 
 ## Data model
 
@@ -40,7 +40,8 @@ the three never disagree.
   plus flex deltas into `out`. Each desc weight goes through the flex's
   target ramp (`flex::ramp`, as the engine's `RampFlexWeight`), stereo
   flexes blend their partner by vertex side. Skin `out` afterwards, as the
-  engine flexes before skinning.
+  engine flexes before skinning: `pose::skin_vertices(&out, &scene.weights,
+  mats, &mut posed)`. Flexed normals stay unit length.
 
 ## Coordinates
 
@@ -53,12 +54,13 @@ the viewport use their own cameras.
 
 Input is untrusted. Indices past any table are skipped, a bone's parent
 counts only when it comes earlier (no loops), frame and triangle counts are
-capped. NaN and infinite values never reach bounds, bone matrices, skinned
-or flexed output (they fall back to bind pose, identity or are skipped);
-`mesh::build` copies vertex positions as stored, so a writer that emits
-them must still check. `tests/arbitrary/` fuzzes all of it with proptest.
+capped. NaN and infinite values never reach bounds or bone matrices, and
+flex deltas or skinning never add them (they fall back to bind pose,
+identity or are skipped). Vertex values are copied as stored by
+`mesh::build` and pass through flex and skin unchanged, so a writer that
+emits them must still check. `tests/arbitrary/` fuzzes all of it with proptest.
 
-## Who uses what
+## Who uses what (glTF and render planned)
 
 | Consumer | Uses |
 |---|---|

@@ -6,14 +6,20 @@ use crate::mesh::{Scene, STRIDE};
 /// Writes the bind vertices of `bind` posed by `mats` into `out`. A
 /// vertex without usable weights keeps its bind position.
 pub fn skin(bind: &Scene, mats: &[Mat4], out: &mut Vec<f32>) {
+    skin_vertices(&bind.vertices, &bind.weights, mats, out);
+}
+
+/// Same as [`skin`] on any vertex buffer laid out like the scene's, such
+/// as the output of [`crate::flex::apply`] (flex first, then skin).
+pub fn skin_vertices(
+    vertices: &[f32],
+    weights: &[[(u8, f32); 3]],
+    mats: &[Mat4],
+    out: &mut Vec<f32>,
+) {
     out.clear();
-    out.extend_from_slice(&bind.vertices);
-    for (v, w) in out
-        .as_chunks_mut::<STRIDE>()
-        .0
-        .iter_mut()
-        .zip(&bind.weights)
-    {
+    out.extend_from_slice(vertices);
+    for (v, w) in out.as_chunks_mut::<STRIDE>().0.iter_mut().zip(weights) {
         let (mut p, mut n, mut total) = (Vec3::ZERO, Vec3::ZERO, 0.0);
         let (bp, bn) = (Vec3::from_slice(&v[0..3]), Vec3::from_slice(&v[3..6]));
         for &(bone, weight) in w {
