@@ -1,0 +1,57 @@
+//! TANGENT for normal-mapped primitives: glTF viewers would otherwise
+//! make their own, and each makes a different one.
+
+use glam::{Vec2, Vec3};
+
+/// One unit tangent per vertex (xyz, w = bitangent sign), accumulated
+/// from the UV gradients of every triangle using it. `pos` and `nrm`
+/// are 3 floats per vertex, `uv` 2, `nrm` already unit length.
+pub fn all(pos: &[f32], nrm: &[f32], uv: &[f32], indices: &[u32]) -> Vec<f32> {
+    let n = nrm.len() / 3;
+    let mut acc = vec![(Vec3::ZERO, Vec3::ZERO); n];
+    for tri in indices.as_chunks::<3>().0 {
+        let ids = tri.map(|i| i as usize);
+        if ids.iter().any(|&i| i >= n) {
+            continue;
+        }
+        let (t, b) = gradient(pos, uv, ids);
+        for i in ids {
+            acc[i].0 += t;
+            acc[i].1 += b;
+        }
+    }
+    let at = |i: usize| Vec3::new(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]);
+    acc.iter()
+        .enumerate()
+        .flat_map(|(i, &(t, b))| finish(at(i), t, b))
+        .collect()
+}
+
+/// The triangle's position change per unit of U (tangent) and of V
+/// (bitangent). Zero for a triangle with no UV area.
+fn gradient(pos: &[f32], uv: &[f32], [a, b, c]: [usize; 3]) -> (Vec3, Vec3) {
+    let p = |i: usize| Vec3::new(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+    let t = |i: usize| Vec2::new(uv[i * 2], uv[i * 2 + 1]);
+    let (e1, e2) = (p(b) - p(a), p(c) - p(a));
+    let (d1, d2) = (t(b) - t(a), t(c) - t(a));
+    let det = d1.perp_dot(d2);
+    if !det.is_normal() {
+        return (Vec3::ZERO, Vec3::ZERO);
+    }
+    let r = 1.0 / det;
+    let tan = (e1 * d2.y - e2 * d1.y) * r;
+    let bit = (e2 * d1.x - e1 * d2.x) * r;
+    let ok = |v: Vec3| if v.is_finite() { v } else { Vec3::ZERO };
+    (ok(tan), ok(bit))
+}
+
+/// Gram-Schmidt against the normal; a vertex without a usable tangent
+/// gets any direction perpendicular to its normal, as glTF requires unit
+/// length everywhere.
+fn finish(n: Vec3, t: Vec3, b: Vec3) -> [f32; 4] {
+    let t = (t - n * n.dot(t))
+        .try_normalize()
+        .unwrap_or_else(|| n.any_orthonormal_vector());
+    let w = if n.cross(t).dot(b) < 0.0 { -1.0 } else { 1.0 };
+    [t.x, t.y, t.z, w]
+}

@@ -1,6 +1,7 @@
 //! One sub-model's vertices as accessors, and its triangles as one
 //! primitive per material.
 
+mod tangent;
 mod weights;
 
 use prybar_mdl::ir::ModelIr;
@@ -10,30 +11,30 @@ use serde_json::{json, Value};
 use crate::buffer::Builder;
 use crate::material::Materials;
 
-/// POSITION, NORMAL, TEXCOORD_0 and, when the model has `bones`,
-/// JOINTS_0 and WEIGHTS_0. `None` when the scene has no vertex. Values
-/// are cleaned on the way out: glTF rejects NaN, non-unit normals and
-/// weights that do not sum to one.
-pub fn attributes(scene: &Scene, bones: usize, buf: &mut Builder) -> Option<Value> {
+/// POSITION, NORMAL, TEXCOORD_0, TANGENT when `tangents` (a material
+/// has a normal map) and, when the model has `bones`, JOINTS_0 and
+/// WEIGHTS_0. `None` when the scene has no vertex. Values are cleaned on
+/// the way out: glTF rejects NaN, non-unit normals and weights that do
+/// not sum to one.
+pub fn attributes(
+    scene: &Scene,
+    (bones, tangents): (usize, bool),
+    buf: &mut Builder,
+) -> Option<Value> {
     let verts = scene.vertices.as_chunks::<STRIDE>().0;
     if verts.is_empty() {
         return None;
     }
-    let fin = |x: f32| if x.is_finite() { x } else { 0.0 };
-    let pos: Vec<f32> = verts
-        .iter()
-        .flat_map(|v| v[0..3].iter().map(|&x| fin(x)))
-        .collect();
-    let nrm: Vec<f32> = verts.iter().flat_map(|v| unit(&v[3..6])).collect();
-    let uv: Vec<f32> = verts
-        .iter()
-        .flat_map(|v| v[6..8].iter().map(|&x| fin(x)))
-        .collect();
+    let (pos, nrm, uv) = columns(verts);
     let mut attrs = json!({
         "POSITION": buf.floats(&pos, (3, "VEC3"), true),
         "NORMAL": buf.floats(&nrm, (3, "VEC3"), false),
         "TEXCOORD_0": buf.floats(&uv, (2, "VEC2"), false),
     });
+    if tangents {
+        let tan = tangent::all(&pos, &nrm, &uv, &scene.indices);
+        attrs["TANGENT"] = buf.floats(&tan, (4, "VEC4"), false).into();
+    }
     if bones > 0 {
         let (j, w) = weights::all(&scene.weights, verts.len(), bones);
         attrs["JOINTS_0"] = buf.joints(&j).into();
@@ -47,7 +48,7 @@ pub fn primitives(
     ir: &ModelIr,
     scene: &Scene,
     attrs: &Value,
-    mats: &mut Materials,
+    mats: &mut Materials<'_>,
     buf: &mut Builder,
 ) -> Vec<Value> {
     let mut out = Vec::new();
@@ -56,11 +57,15 @@ pub fn primitives(
         let Some(tris) = scene.indices.get(range) else {
             continue;
         };
-        out.push(json!({
+        let mut prim = json!({
             "attributes": attrs,
             "indices": buf.indices(tris),
-            "material": mats.get(ir, part.material),
-        }));
+            "material": mats.get(ir, part.material, buf),
+        });
+        if let Some(ext) = mats.variants(ir, part.slot, buf) {
+            prim["extensions"] = ext;
+        }
+        out.push(prim);
     }
     out
 }
@@ -75,4 +80,18 @@ fn unit(n: &[f32]) -> [f32; 3] {
         return [0.0, 0.0, 1.0];
     }
     (v / big).normalize().to_array()
+}
+
+/// Positions, unit normals and UVs as flat arrays, NaN and infinity
+/// replaced by zero.
+fn columns(verts: &[[f32; STRIDE]]) -> (Vec<f32>, Vec<f32>, Vec<f32>) {
+    let fin = |x: f32| if x.is_finite() { x } else { 0.0 };
+    let pick = |r: std::ops::Range<usize>| -> Vec<f32> {
+        verts
+            .iter()
+            .flat_map(|v| v[r.clone()].iter().map(|&x| fin(x)))
+            .collect()
+    };
+    let nrm = verts.iter().flat_map(|v| unit(&v[3..6])).collect();
+    (pick(0..3), nrm, pick(6..8))
 }

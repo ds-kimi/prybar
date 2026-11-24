@@ -5,12 +5,14 @@
 //! is what the game would draw.
 
 mod export;
+mod gltf;
 mod lookup;
 mod roots;
 mod sources;
 mod vmt;
 
 pub use export::{export_file, export_material, TextureReport};
+pub use gltf::GltfTextures;
 pub use lookup::{materials, MaterialReport};
 pub use sources::{Found, Sources};
 pub use vmt::base_texture;

@@ -3,6 +3,8 @@
 
 mod arbitrary;
 mod fixtures;
+mod materials;
+mod texture_map;
 mod validate;
 
 use proptest::prelude::*;

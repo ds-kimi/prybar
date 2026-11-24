@@ -15,7 +15,7 @@ pub fn nodes(
     at: (usize, usize),
     opts: &Options,
     skel: Option<&Skeleton>,
-    st: &mut State,
+    st: &mut State<'_>,
 ) -> Vec<usize> {
     let lods = ir.body_parts[at.0].models[at.1].lods.len().max(1);
     let lods = if opts.lods { lods } else { 1 };
@@ -47,7 +47,7 @@ fn primitives(
     ir: &ModelIr,
     (at, lod): ((usize, usize), usize),
     bones: usize,
-    st: &mut State,
+    st: &mut State<'_>,
 ) -> Vec<Value> {
     if lod == 0 {
         st.attrs = None;
@@ -65,7 +65,8 @@ fn primitives(
     }
     if st.attrs.is_none() {
         let base = mesh::single(ir, at, &Pick::default());
-        st.attrs = geometry::attributes(&base, bones, &mut st.buf);
+        let tangents = st.mats.normal_mapped(ir, &base.parts, &mut st.buf);
+        st.attrs = geometry::attributes(&base, (bones, tangents), &mut st.buf);
     }
     let Some(attrs) = &st.attrs else {
         return Vec::new();

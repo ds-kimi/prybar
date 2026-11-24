@@ -31,6 +31,9 @@ pub struct Part {
     pub first: u32,
     pub count: u32,
     pub material: usize,
+    /// The mesh's skin slot before the skin remap, so writers can map
+    /// it through every skin family.
+    pub slot: usize,
 }
 
 #[derive(Debug, Clone, Default)]

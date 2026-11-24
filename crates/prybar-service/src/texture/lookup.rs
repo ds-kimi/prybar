@@ -49,7 +49,11 @@ fn material(ir: &ModelIr, name: &str, sources: &Sources) -> MaterialReport {
 }
 
 /// Tries the name under every `$cdmaterials` folder, in model order.
-fn find_vmt(ir: &ModelIr, name: &str, sources: &Sources) -> (Vec<String>, Option<(String, Found)>) {
+pub(super) fn find_vmt(
+    ir: &ModelIr,
+    name: &str,
+    sources: &Sources,
+) -> (Vec<String>, Option<(String, Found)>) {
     let dirs = if ir.material_dirs.is_empty() {
         vec![String::new()]
     } else {

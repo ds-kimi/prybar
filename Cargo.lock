@@ -4652,9 +4652,11 @@ version = "0.3.2"
 dependencies = [
  "glam",
  "insta",
+ "png 0.18.1",
  "proptest",
  "prybar-mdl",
  "prybar-scene",
+ "prybar-vtf",
  "serde_json",
  "tempfile",
 ]
@@ -4776,6 +4778,7 @@ dependencies = [
  "image",
  "prybar-apk",
  "prybar-export",
+ "prybar-gltf",
  "prybar-gma",
  "prybar-hfs",
  "prybar-io",

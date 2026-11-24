@@ -1,38 +1,35 @@
-//! Just enough VMT (KeyValues text) to find the base texture.
+//! Just enough VMT (KeyValues text) to read texture keys and flags.
 
 /// The `$basetexture` value, or the `include` target of a patch material
 /// as `Err` so the caller can follow it once.
 pub fn base_texture(text: &str) -> Option<Result<String, String>> {
-    let mut include = None;
-    let mut tokens = tokens(text);
-    while let Some(key) = tokens.next() {
-        if key.eq_ignore_ascii_case("$basetexture") {
-            return tokens.next().map(|v| Ok(v.to_owned()));
-        }
-        if key.eq_ignore_ascii_case("include") {
-            include = tokens.next().map(str::to_owned);
-        }
+    match value(text, "$basetexture") {
+        Some(v) => Some(Ok(v)),
+        None => value(text, "include").map(Err),
     }
-    include.map(Err)
 }
 
 /// Whether any of `keys` is set to a non-zero value (`$alphatest 1`).
 pub fn flag(text: &str, keys: &[&str]) -> bool {
-    let mut tokens = tokens(text);
-    while let Some(key) = tokens.next() {
-        if keys.iter().any(|k| key.eq_ignore_ascii_case(k)) {
-            return tokens.next().is_some_and(|v| v.trim() != "0");
-        }
-    }
-    false
+    keys.iter()
+        .any(|k| value(text, k).is_some_and(|v| v.trim() != "0"))
 }
 
-/// Quoted or bare words; braces and `//` comments are dropped.
-fn tokens(text: &str) -> impl Iterator<Item = &str> {
-    text.lines()
+/// The value after the first `key` (case-insensitive), from quoted or
+/// bare words with braces and `//` comments dropped. Nested blocks are
+/// flattened: Source models rarely put texture keys in fallback blocks.
+pub fn value(text: &str, key: &str) -> Option<String> {
+    let mut tokens = text
+        .lines()
         .map(|l| l.split("//").next().unwrap_or(""))
         .flat_map(|l| split(l).into_iter())
-        .filter(|t| !matches!(*t, "{" | "}"))
+        .filter(|t| !matches!(*t, "{" | "}"));
+    while let Some(k) = tokens.next() {
+        if k.eq_ignore_ascii_case(key) {
+            return tokens.next().map(str::to_owned);
+        }
+    }
+    None
 }
 
 fn split(line: &str) -> Vec<&str> {
