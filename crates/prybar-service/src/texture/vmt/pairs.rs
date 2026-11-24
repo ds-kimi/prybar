@@ -1,6 +1,6 @@
 //! KeyValues pairs with the block they sit in.
 
-use super::tokens::{tokens, Tok};
+use super::tokens::{on_pc, tokens, Tok};
 
 /// Which pairs a lookup reads, by the block right under the root (the
 /// shader name or `patch`). Patches `replace` keys of the material they
@@ -38,9 +38,7 @@ pub fn pairs(text: &str) -> Vec<Pair<'_>> {
     while let Some(&tok) = toks.get(i) {
         i += 1;
         let Tok::Word(key) = tok else {
-            if tok == Tok::Close {
-                stack.pop();
-            }
+            brace(&mut stack, tok);
             continue;
         };
         match toks.get(i) {
@@ -63,28 +61,20 @@ pub fn pairs(text: &str) -> Vec<Pair<'_>> {
     out
 }
 
+/// A brace without a name still opens a level, so its close does not
+/// pop the block around it.
+fn brace<'a>(stack: &mut Vec<&'a str>, tok: Tok<'a>) {
+    match tok {
+        Tok::Open => stack.push(""),
+        Tok::Close => _ = stack.pop(),
+        _ => {}
+    }
+}
+
 /// The condition at `i`, which applies to the pair just before it.
 fn condition<'a>(toks: &[Tok<'a>], i: usize) -> Option<&'a str> {
     match toks.get(i) {
         Some(&Tok::Cond(c)) => Some(c),
         _ => None,
     }
-}
-
-/// Evaluates a condition for the PC build: `||` of `&&` of possibly
-/// negated symbols, where only `$WIN32` / `$WINDOWS` hold.
-fn on_pc(cond: &str) -> bool {
-    cond.split("||").any(|all| {
-        all.split("&&").all(|term| {
-            let term = term.trim();
-            let (neg, sym) = match term.strip_prefix('!') {
-                Some(s) => (true, s.trim()),
-                None => (false, term),
-            };
-            let set = ["$WIN32", "$WINDOWS"]
-                .iter()
-                .any(|s| sym.eq_ignore_ascii_case(s));
-            set != neg
-        })
-    })
 }

@@ -54,9 +54,11 @@ pub fn texture(sources: &Sources, name: &str, level: u8) -> Result<Texture> {
 pub(crate) fn normalize(name: &str) -> String {
     let p = name.trim().replace('\\', "/").to_ascii_lowercase();
     // `$cdmaterials` ends with a slash and names are joined after it.
+    // `..`, `.` and drive letters are dropped: names come from files and
+    // must not reach outside the search roots.
     let p = p
         .split('/')
-        .filter(|s| !s.is_empty())
+        .filter(|s| !s.is_empty() && *s != "." && *s != ".." && !s.contains(':'))
         .collect::<Vec<_>>()
         .join("/");
     let p = p.as_str();

@@ -52,8 +52,8 @@ impl Textures for GltfTextures<'_> {
 /// Self-shadowed bump maps and additive blending have no glTF form:
 /// they are left out with a note rather than shown wrong.
 fn info(name: &str, layers: &[(String, Block)]) -> MaterialInfo {
-    let get = |k: &str| layers.iter().find_map(|(t, b)| vmt::value_in(t, k, *b));
-    let on = |k: &str| get(k).is_some_and(|v| v.trim() != "0");
+    let get = |k: &str| patch::get(layers, k);
+    let on = |k: &str| get(k).is_some_and(|v| vmt::truthy(&v));
     let tex = |keys: &[&str]| keys.iter().find_map(|&k| get(k)).map(|v| normalize(&v));
     let mut notes = Vec::new();
     let mut bump = tex(&["$bumpmap", "$normalmap"]);
@@ -78,12 +78,13 @@ fn info(name: &str, layers: &[(String, Block)]) -> MaterialInfo {
 }
 
 fn alpha(get: &dyn Fn(&str) -> Option<String>) -> Alpha {
-    let on = |k: &str| get(k).is_some_and(|v| v.trim() != "0");
+    let on = |k: &str| get(k).is_some_and(|v| vmt::truthy(&v));
     if on("$translucent") {
         Alpha::Blend
     } else if on("$alphatest") {
+        // Source ignores a reference of 0 or less and keeps its default.
         let cutoff = get("$alphatestreference").and_then(|v| v.trim().parse().ok());
-        Alpha::Mask(cutoff.unwrap_or(0.5))
+        Alpha::Mask(cutoff.filter(|&c: &f32| c > 0.0).unwrap_or(0.5))
     } else {
         Alpha::Opaque
     }

@@ -6,6 +6,7 @@ mod tests;
 mod tokens;
 
 pub use pairs::Block;
+pub use tokens::truthy;
 
 /// The `$basetexture` value, or the `include` target of a patch material
 /// as `Err` so the caller can follow it once.
@@ -14,12 +15,6 @@ pub fn base_texture(text: &str) -> Option<Result<String, String>> {
         Some(v) => Some(Ok(v)),
         None => value(text, "include").map(Err),
     }
-}
-
-/// Whether any of `keys` is set to a non-zero value (`$alphatest 1`).
-pub fn flag(text: &str, keys: &[&str]) -> bool {
-    keys.iter()
-        .any(|k| value(text, k).is_some_and(|v| v.trim() != "0"))
 }
 
 /// The value of the first `key` (case-insensitive) anywhere in the file.

@@ -9,7 +9,15 @@ use prybar_mdl::ir::{Material, ModelIr};
 use prybar_service::texture::{GltfTextures, Sources};
 use std::path::Path;
 
-const VMTS: [(&str, &str); 4] = [
+const VMTS: [(&str, &str); 6] = [
+    (
+        "props/loop",
+        "patch { include materials/models/props/loop.vmt }",
+    ),
+    (
+        "props/leaf",
+        "LightmappedGeneric { $basetexture x $alphatest 1 $alphatestreference 0 }",
+    ),
     (
         "props/crate",
         "VertexLitGeneric { Proxies { AnimatedTexture { animatedtexturevar \
@@ -53,7 +61,7 @@ fn tree(root: &Path) -> ModelIr {
 
 fn model() -> ModelIr {
     ModelIr {
-        materials: ["Crate", "Glass", "Gone", "Broken"]
+        materials: ["Crate", "Glass", "Gone", "Broken", "Loop", "Leaf"]
             .map(|n| Material {
                 name: n.into(),
                 flags: 0,
@@ -102,6 +110,9 @@ fn reports_missing_materials_and_textures() {
     let gone = src.material(&ir, 2).unwrap_err();
     assert!(gone.contains("materials/models/props/gone.vmt"), "{gone}");
     assert!(src.material(&ir, 9).is_err());
+    let looped = src.material(&ir, 4).unwrap();
+    assert!(looped.notes[0].contains("cyclic"), "{:?}", looped.notes);
+    assert_eq!(src.material(&ir, 5).unwrap().alpha, Alpha::Mask(0.5));
     let broken = src.material(&ir, 3).unwrap();
     assert_eq!(
         broken.notes,

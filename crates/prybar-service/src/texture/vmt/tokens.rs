@@ -49,9 +49,33 @@ fn word(rest: &str) -> (Tok<'_>, &str) {
         };
         return (tok, tail);
     }
-    let end = rest.find(|c: char| c.is_whitespace() || matches!(c, '"' | '{' | '}'));
+    let end = rest.find(|c: char| c.is_whitespace() || matches!(c, '"' | '{' | '}' | '['));
     // A comment can follow a bare word without a space (`1// note`).
     let end = end.into_iter().chain(rest.find("//")).min();
     let (w, tail) = rest.split_at(end.unwrap_or(rest.len()));
     (Tok::Word(w), tail)
+}
+
+/// A flag value as Source reads it: a number other than 0. Text, an
+/// empty value or `0.0` leave the flag off.
+pub fn truthy(value: &str) -> bool {
+    value.trim().parse::<f32>().is_ok_and(|x| x != 0.0)
+}
+
+/// Evaluates a condition for the PC build: `||` of `&&` of possibly
+/// negated symbols, where only `$WIN32` / `$WINDOWS` hold.
+pub fn on_pc(cond: &str) -> bool {
+    cond.split("||").any(|all| {
+        all.split("&&").all(|term| {
+            let term = term.trim();
+            let (neg, sym) = match term.strip_prefix('!') {
+                Some(s) => (true, s.trim()),
+                None => (false, term),
+            };
+            let set = ["$WIN32", "$WINDOWS"]
+                .iter()
+                .any(|s| sym.eq_ignore_ascii_case(s));
+            set != neg
+        })
+    })
 }

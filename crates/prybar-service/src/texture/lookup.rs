@@ -1,6 +1,6 @@
 //! Material name -> VMT -> base texture, with where each was looked for.
 
-use super::{normalize, vmt, Found, Sources};
+use super::{normalize, patch, vmt, Found, Sources};
 use prybar_mdl::ir::ModelIr;
 use serde::Serialize;
 
@@ -33,8 +33,7 @@ fn material(ir: &ModelIr, name: &str, sources: &Sources) -> MaterialReport {
     let text = vmt
         .as_ref()
         .map(|(_, f)| String::from_utf8_lossy(&f.bytes).into_owned());
-    let base = text.as_deref().and_then(|t| follow(t, sources));
-    let cutout = text.is_some_and(|t| vmt::flag(&t, &["$alphatest", "$translucent"]));
+    let (base, cutout) = text.map_or((None, false), |t| keys(t, sources));
     let texture_location = base
         .as_ref()
         .and_then(|b| sources.locate(&format!("materials/{b}.vtf")));
@@ -69,22 +68,11 @@ pub(super) fn find_vmt(
     (tried, vmt)
 }
 
-/// `$basetexture`, following one patch `include` when the VMT has none.
-fn follow(text: &str, sources: &Sources) -> Option<String> {
-    match vmt::base_texture(text)? {
-        Ok(base) => Some(normalize(&base)),
-        Err(include) => {
-            let found = sources
-                .read(&format!(
-                    "materials/{}.vmt",
-                    normalize(&include).trim_start_matches("materials/")
-                ))
-                .ok()
-                .flatten()?;
-            match vmt::base_texture(&String::from_utf8_lossy(&found.bytes))? {
-                Ok(base) => Some(normalize(&base)),
-                Err(_) => None,
-            }
-        }
-    }
+/// Base texture and cutout, read through the patch chain the same way
+/// the glTF export reads them.
+fn keys(text: String, sources: &Sources) -> (Option<String>, bool) {
+    let (layers, _) = patch::layers(text, sources);
+    let base = patch::get(&layers, "$basetexture").map(|b| normalize(&b));
+    let on = |k: &str| patch::get(&layers, k).is_some_and(|v| vmt::truthy(&v));
+    (base, on("$alphatest") || on("$translucent"))
 }

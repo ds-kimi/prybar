@@ -31,3 +31,18 @@ fn patch_blocks_are_told_apart() {
     let replace = Block::Named("replace");
     assert_eq!(value_in(patch, "$nocull", replace).as_deref(), Some("1"));
 }
+
+#[test]
+fn stray_braces_conditions_and_flag_values() {
+    let patch = "patch { include m/base insert { { } $translucent 1 } }";
+    let insert = Block::Named("insert");
+    assert_eq!(
+        value_in(patch, "$translucent", insert).as_deref(),
+        Some("1")
+    );
+    let stuck = "x { $basetexture m/a_360[$X360] $basetexture m/a }";
+    assert_eq!(value(stuck, "$basetexture").as_deref(), Some("m/a"));
+    assert!(super::truthy(" 1 ") && super::truthy("0.5"));
+    assert!(!super::truthy("0.0") && !super::truthy("") && !super::truthy("yes"));
+    assert_eq!(super::super::normalize("../../x/./c:/y.vtf"), "x/y");
+}
