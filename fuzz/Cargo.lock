@@ -164,6 +164,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "glam"
+version = "0.30.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "19fc433e8437a212d1b6f1e68c7824af3aed907da60afa994e7f542d18d12aa9"
+
+[[package]]
 name = "hashbrown"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -337,7 +343,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-apk"
-version = "0.1.0"
+version = "0.3.2"
 dependencies = [
  "prybar-io",
  "thiserror",
@@ -345,7 +351,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-export"
-version = "0.1.0"
+version = "0.3.2"
 dependencies = [
  "prybar-mdl",
 ]
@@ -357,6 +363,7 @@ dependencies = [
  "libfuzzer-sys",
  "prybar-apk",
  "prybar-export",
+ "prybar-gltf",
  "prybar-gma",
  "prybar-hfs",
  "prybar-io",
@@ -369,8 +376,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "prybar-gltf"
+version = "0.3.2"
+dependencies = [
+ "glam",
+ "prybar-mdl",
+ "prybar-scene",
+ "serde_json",
+]
+
+[[package]]
 name = "prybar-gma"
-version = "0.1.0"
+version = "0.3.2"
 dependencies = [
  "crc32fast",
  "prybar-io",
@@ -382,7 +399,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-hfs"
-version = "0.1.0"
+version = "0.3.2"
 dependencies = [
  "prybar-io",
  "thiserror",
@@ -390,14 +407,14 @@ dependencies = [
 
 [[package]]
 name = "prybar-io"
-version = "0.1.0"
+version = "0.3.2"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "prybar-mdl"
-version = "0.1.0"
+version = "0.3.2"
 dependencies = [
  "prybar-io",
  "serde",
@@ -405,10 +422,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "prybar-tools"
-version = "0.1.0"
+name = "prybar-scene"
+version = "0.3.2"
 dependencies = [
- "prybar-io",
+ "glam",
+ "prybar-mdl",
+]
+
+[[package]]
+name = "prybar-tools"
+version = "0.3.2"
+dependencies = [
  "serde",
  "thiserror",
  "toml",
@@ -417,7 +441,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-vpk"
-version = "0.1.0"
+version = "0.3.2"
 dependencies = [
  "crc32fast",
  "prybar-io",
@@ -427,14 +451,14 @@ dependencies = [
 
 [[package]]
 name = "prybar-vtf"
-version = "0.1.0"
+version = "0.3.2"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "prybar-workshop"
-version = "0.1.0"
+version = "0.3.2"
 dependencies = [
  "image",
  "prybar-gma",

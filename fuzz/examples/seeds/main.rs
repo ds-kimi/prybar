@@ -42,7 +42,17 @@ fn main() {
     save("phy", "one.phy", &phy_fixture::build());
     save("vvd", "v49.vvd", &mdl_common::geometry::vvd());
     save("vtx", "v49.vtx", &mdl_common::geometry::vtx());
+    save("gltf_export", "sample.bin", &gltf_seed());
     let dxt1 = vtf_support::dxt1_red_blue();
     save("vtf", "dxt1.vtf", &vtf_support::vtf(5, 13, (4, 4), 1, &dxt1));
     save("vtf", "bgr888_mips.vtf", &vtf_support::vtf(1, 3, (2, 2), 2, &[9; 15]));
+}
+
+/// `gltf_export` input: MDL and VVD lengths (u32 LE), then MDL, VVD, VTX.
+fn gltf_seed() -> Vec<u8> {
+    let (mdl, vvd) = (mdl_common::build(), mdl_common::geometry::vvd());
+    let mut out = (mdl.len() as u32).to_le_bytes().to_vec();
+    out.extend((vvd.len() as u32).to_le_bytes());
+    out.extend(mdl.iter().chain(&vvd).chain(&mdl_common::geometry::vtx()));
+    out
 }

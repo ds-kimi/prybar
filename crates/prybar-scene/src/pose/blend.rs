@@ -22,7 +22,8 @@ pub fn span(frame: f32, len: usize) -> Option<(usize, usize, f32)> {
 /// bad frame cannot poison its neighbors.
 pub fn blend(a: Pose, b: Pose, k: f32) -> Pose {
     let (qa, qb) = (Quat::from_array(a.quat), Quat::from_array(b.quat));
-    let ok = |q: Quat| q.is_finite() && q.length_squared() > 1e-8;
+    // The upper bound rejects a huge quat whose length overflows to inf.
+    let ok = |q: Quat| q.is_finite() && (1e-8..f32::INFINITY).contains(&q.length_squared());
     let quat = match (ok(qa), ok(qb)) {
         (true, true) => qa.normalize().slerp(qb.normalize(), k),
         (true, false) => qa.normalize(),

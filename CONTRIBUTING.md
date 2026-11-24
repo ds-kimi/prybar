@@ -153,7 +153,9 @@ Pass a scratch folder first so new inputs land there and the committed
 corpus stays small. Seeds are regenerated from our own writers with
 `cargo run --example seeds` (in `fuzz/`). The `mdl_ani` target reads a
 model plus its `.ani` file from one input: the first two bytes (u16 LE)
-give the MDL length, the rest is the `.ani`.
+give the MDL length, the rest is the `.ani`. The `gltf_export` target reads
+a model with its geometry: two u32 LE lengths (MDL, VVD), then the MDL, VVD
+and VTX bytes back to back.
 
 On Windows (MSVC), the fuzzer needs the ASan runtime
 `clang_rt.asan_dynamic-x86_64.dll` on `PATH`. It ships with Visual Studio's

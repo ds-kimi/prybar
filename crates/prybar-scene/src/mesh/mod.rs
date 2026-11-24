@@ -7,6 +7,7 @@ mod bones;
 mod bounds;
 #[cfg(test)]
 mod fixtures;
+mod lod;
 mod model;
 #[cfg(test)]
 mod tests;
@@ -15,6 +16,7 @@ use prybar_mdl::ir::ModelIr;
 
 pub use bones::bones;
 pub use bounds::Bounds;
+pub use lod::single_indices;
 pub use model::lods;
 
 /// Floats per vertex: position, normal, uv.
@@ -86,4 +88,18 @@ pub fn build(ir: &ModelIr, pick: &Pick) -> Result<Scene, String> {
     scene.bounds = Bounds::of(&scene.vertices);
     scene.bones = bones(ir);
     Ok(scene)
+}
+
+/// One sub-model alone (`at` is `(body part, sub-model)`), at the pick's
+/// skin and LOD, for writers that keep each body group choice apart.
+/// Empty when the index is out of range; may hold vertices but no
+/// triangles. `bones` is left empty: it does not depend on the choice.
+pub fn single(ir: &ModelIr, at: (usize, usize), pick: &Pick) -> Scene {
+    let mut scene = Scene::default();
+    let found = ir.body_parts.get(at.0).and_then(|p| p.models.get(at.1));
+    if let Some(model) = found {
+        model::add(&mut scene, ir, (at.0, at.1, model), pick);
+    }
+    scene.bounds = Bounds::of(&scene.vertices);
+    scene
 }
