@@ -88,7 +88,10 @@ fn applies(name: &str, head: Option<&str>) -> Option<bool> {
     let op = ["<=", ">=", "==", "<", ">"]
         .into_iter()
         .find(|o| expr.starts_with(o))?;
-    let want: u32 = expr[op.len()..].trim().parse().ok()?;
+    // `dx90_20b` names a shader model past DX 9.0; the level is enough.
+    let num = expr[op.len()..].trim();
+    let digits = num.find(|c: char| !c.is_ascii_digit()).unwrap_or(num.len());
+    let want: u32 = num[..digits].parse().ok()?;
     Some(match op {
         "<=" => have <= want,
         ">=" => have >= want,

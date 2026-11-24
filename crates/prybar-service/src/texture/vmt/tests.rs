@@ -34,7 +34,7 @@ fn patch_blocks_are_told_apart() {
     assert_eq!(value_in(gated, "$a", insert).as_deref(), Some("1"));
     assert_eq!(value_in(gated, "$b", replace), None);
     assert!(super::is_patch(gated) && !super::is_patch("x { include m/a }"));
-    let ranked = "\u{feff}x { $b m/root \"<dx90\" { $b m/low } \">=dx90\" { $b m/high } \
+    let ranked = "\u{feff}x { $b m/root \"<dx90\" { $b m/low } \">=dx90_20b\" { $b m/high } \
         Proxies { p { $b m/proxy } } }";
     assert_eq!(value(ranked, "$b").as_deref(), Some("m/high"));
     assert_eq!(value("x { Proxies { $b 1 } }", "$b"), None);
