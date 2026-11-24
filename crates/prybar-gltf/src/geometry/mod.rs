@@ -68,14 +68,11 @@ pub fn primitives(
 /// A stored normal made unit length; a zero or broken one points up.
 fn unit(n: &[f32]) -> [f32; 3] {
     let v = glam::Vec3::new(n[0], n[1], n[2]);
-    let v = if v.is_finite() {
-        v.normalize_or_zero()
-    } else {
-        glam::Vec3::ZERO
-    };
-    if v == glam::Vec3::ZERO {
-        [0.0, 0.0, 1.0]
-    } else {
-        v.to_array()
+    // Dividing by the largest component first keeps a huge normal from
+    // overflowing its length to inf and collapsing to zero.
+    let big = v.abs().max_element();
+    if !(v.is_finite() && big > 0.0) {
+        return [0.0, 0.0, 1.0];
     }
+    (v / big).normalize().to_array()
 }

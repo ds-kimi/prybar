@@ -13,19 +13,20 @@ pub fn all(weights: &[[(u8, f32); 3]], count: usize, bones: usize) -> (Vec<[u8; 
 
 /// Usable `(bone, weight)` pairs: bones past the skeleton and broken
 /// weights dropped, repeated bones merged (glTF forbids a joint twice),
-/// at most four.
+/// the four heaviest kept, heaviest first.
 fn merge(w: &[(u8, f32)], bones: usize) -> Vec<(u8, f32)> {
-    let mut pairs: Vec<(u8, f32)> = Vec::with_capacity(4);
+    let mut pairs: Vec<(u8, f32)> = Vec::with_capacity(w.len().min(8));
     for &(bone, weight) in w {
         if usize::from(bone) >= bones || !(weight.is_finite() && weight > 0.0) {
             continue;
         }
         match pairs.iter().position(|(j, _)| *j == bone) {
             Some(k) => pairs[k].1 = (pairs[k].1 + weight).min(f32::MAX),
-            None if pairs.len() < 4 => pairs.push((bone, weight)),
-            None => {}
+            None => pairs.push((bone, weight)),
         }
     }
+    pairs.sort_by(|a, b| b.1.total_cmp(&a.1));
+    pairs.truncate(4);
     pairs
 }
 
@@ -45,7 +46,6 @@ fn one(w: &[(u8, f32)], bones: usize) -> ([u8; 4], [f32; 4]) {
     if pairs.is_empty() || !top.is_finite() {
         return (joints, [1.0, 0.0, 0.0, 0.0]);
     }
-    pairs.sort_by(|a, b| b.1.total_cmp(&a.1));
     for (k, &(j, x)) in pairs.iter().enumerate() {
         (joints[k], weights[k]) = (j, x / total);
     }

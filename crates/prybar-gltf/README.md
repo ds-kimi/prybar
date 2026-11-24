@@ -19,13 +19,16 @@ std::fs::write("model.glb", doc.glb().map_err(std::io::Error::other)?)?;
   broken.
 - Body groups: `<body part>/<choice>` nodes; `extras` holds `bodygroup`,
   `choice`, `lod` and `visible` (true for the default choice only, glTF
-  has no visibility flag). Blank choices are empty nodes.
+  has no visibility flag). Blank choices are empty nodes. Names are for
+  people (a `/` inside a Source name is kept); match on `extras` indices.
 - LODs: LOD 0 only unless `Options::lods`; then `<part>/<choice>/lodN`
   siblings share LOD 0's vertex accessors with their own indices.
 - Limits: at most 4 million triangles per choice (the `prybar-scene`
-  cap), and once the binary buffer passes 1 GiB the remaining choices and
-  LODs are left out, each with a line in `Document::notes`. Real models
-  never get near either; they keep a hostile file from exhausting memory.
+  cap), and once the binary buffer has passed 1 GiB (checked before each
+  choice and LOD, so the last one written may go over) the rest is left
+  out, with one line in `Document::notes` naming the first part skipped.
+  Real models never get near either; they keep a hostile file from
+  exhausting memory.
 - Meshes: one primitive per material, POSITION / NORMAL / TEXCOORD_0 and,
   with bones, JOINTS_0 (bytes) / WEIGHTS_0 (normalized, duplicates
   merged, unweighted vertices follow bone 0).
