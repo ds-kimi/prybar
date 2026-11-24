@@ -44,3 +44,14 @@ fn empty_model_is_an_error() {
     assert!(build(&ModelIr::default(), &Pick::default()).is_err());
     assert!(build(&ir(vec![SubModel::default()]), &Pick::default()).is_err());
 }
+
+#[test]
+fn single_keeps_one_choice_and_tolerates_bad_indices() {
+    let models = vec![tri_model(vec![[0, 1, 2]], 0), tri_model(vec![[2, 1, 0]], 1)];
+    let scene = single(&ir(models.clone()), (0, 1), &Pick::default());
+    assert_eq!(scene.indices, vec![2, 1, 0]);
+    assert_eq!(scene.spans.len(), 1);
+    assert!(single(&ir(models), (3, 0), &Pick::default())
+        .vertices
+        .is_empty());
+}
