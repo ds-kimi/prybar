@@ -23,7 +23,9 @@ will too, so the three never disagree.
   - `Scene.bounds` (finite vertices only), `Scene.bones` (bind segments).
 - `mesh::single(ir, (part, model), &Pick) -> Scene`: one sub-model alone
   at the pick's skin and LOD (empty when out of range, `bones` left
-  empty), for writers that keep body group choices apart.
+  empty), for writers that keep body group choices apart;
+  `mesh::single_indices` gives only its triangles and parts for another
+  LOD, to share one vertex set across LODs.
 - `pose::animation(ir, seq)`: the animation a sequence plays (first of its
   blend grid). Frames from `.ani` files are already in it when the service
   loaded them; empty frames mean the data is missing.
@@ -68,5 +70,5 @@ emits them must still check. `tests/arbitrary/` fuzzes all of it with proptest.
 | Consumer | Uses |
 |---|---|
 | GUI viewport | `mesh::build`, `Bounds`, `Clip`, `skin`, `joints`, `lods` |
-| `prybar-gltf` | `mesh::single` per body group choice and LOD, `pose::compose`, `pose::parent`, `inverse_bind` (animations and flexes in later lots) |
+| `prybar-gltf` | `mesh::single` per body group choice, `single_indices` per extra LOD, `pose::compose`, `pose::parent`, `inverse_bind` (animations and flexes in later lots) |
 | `prybar-render` | `mesh::build`, `sample` + `compose` + `skin`, `flex::apply`, `Bounds` |

@@ -50,7 +50,7 @@ fn primitives(
     let scene = if lod == 0 {
         base
     } else {
-        other = mesh::single(
+        other = mesh::single_indices(
             ir,
             at,
             &Pick {
@@ -88,13 +88,13 @@ fn node(ir: &ModelIr, (pi, mi): (usize, usize), lod: usize, units: Units, skinne
             s.to_string()
         }
     };
-    let choice = label(&part.models[mi].name, mi);
-    let mut name = format!("{}/{}", label(&part.name, pi), choice);
+    let (group, choice) = (label(&part.name, pi), label(&part.models[mi].name, mi));
+    let mut name = format!("{group}/{choice}");
     if lod > 0 {
         name.push_str(&format!("/lod{lod}"));
     }
     let extras =
-        json!({ "bodygroup": part.name, "choice": mi, "visible": mi == 0 && lod == 0, "lod": lod });
+        json!({ "bodygroup": group, "choice": mi, "visible": mi == 0 && lod == 0, "lod": lod });
     let node = json!({ "name": name, "extras": extras });
     if skinned {
         node

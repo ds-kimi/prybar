@@ -36,15 +36,29 @@ impl Document {
         Ok(out)
     }
 
-    /// The `.gltf` text, its buffer pointing at `bin_uri` (a file name
-    /// next to it). Write [`Document::bin`] there.
-    pub fn gltf(&self, bin_uri: &str) -> String {
+    /// The `.gltf` text, its buffer pointing at the file `bin_name` next
+    /// to it (percent-encoded, as glTF wants a URI). Write
+    /// [`Document::bin`] there.
+    pub fn gltf(&self, bin_name: &str) -> String {
         let mut json = self.json.clone();
         if let Some(Value::Object(buf)) = json.pointer_mut("/buffers/0") {
-            buf.insert("uri".into(), bin_uri.into());
+            buf.insert("uri".into(), encode(bin_name).into());
         }
         serde_json::to_string_pretty(&json).unwrap_or_default()
     }
+}
+
+/// RFC 3986 percent-encoding of everything but unreserved characters.
+fn encode(name: &str) -> String {
+    let mut out = String::with_capacity(name.len());
+    for b in name.bytes() {
+        if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+            out.push(char::from(b));
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {

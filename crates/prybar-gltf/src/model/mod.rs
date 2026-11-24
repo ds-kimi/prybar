@@ -86,7 +86,10 @@ fn conversion(units: Units, mut node: Value) -> Value {
 /// `models/props/crate.mdl` -> `crate`.
 fn stem(name: &str) -> String {
     let file = name.rsplit(['/', '\\']).next().unwrap_or(name);
-    let file = file.strip_suffix(".mdl").unwrap_or(file);
+    let file = match file.rsplit_once('.') {
+        Some((stem, ext)) if ext.eq_ignore_ascii_case("mdl") => stem,
+        _ => file,
+    };
     if file.is_empty() {
         "model".into()
     } else {

@@ -51,6 +51,9 @@ fn single_keeps_one_choice_and_tolerates_bad_indices() {
     let scene = single(&ir(models.clone()), (0, 1), &Pick::default());
     assert_eq!(scene.indices, vec![2, 1, 0]);
     assert_eq!(scene.spans.len(), 1);
+    let only = single_indices(&ir(models.clone()), (0, 1), &Pick::default());
+    assert_eq!((only.indices, only.parts), (scene.indices, scene.parts));
+    assert!(only.vertices.is_empty());
     assert!(single(&ir(models), (3, 0), &Pick::default())
         .vertices
         .is_empty());

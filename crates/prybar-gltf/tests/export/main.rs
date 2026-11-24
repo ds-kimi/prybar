@@ -46,7 +46,7 @@ fn sample_model_passes_the_validator_and_matches_snapshot() {
     let ir = fixtures::sample();
     let doc = export(&ir, &Options::default());
     validate::glb(&doc, "sample");
-    validate::gltf(&doc, "sample");
+    validate::gltf(&doc, "my sample#1");
     let mut json = doc.json.clone();
     json["asset"]["generator"] = "prybar".into();
     // Key order depends on whether another crate turns on serde_json's

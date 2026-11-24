@@ -5,7 +5,7 @@ glTF 2.0 writer for parsed Source models (`prybar-mdl` IR), built on
 
 ```rust
 let doc = prybar_gltf::export(&ir, &prybar_gltf::Options::default());
-std::fs::write("model.glb", doc.glb()?)?;
+std::fs::write("model.glb", doc.glb().map_err(std::io::Error::other)?)?;
 // or: std::fs::write("model.gltf", doc.gltf("model.bin"))?; + doc.bin
 ```
 
@@ -22,6 +22,9 @@ std::fs::write("model.glb", doc.glb()?)?;
   has no visibility flag). Blank choices are empty nodes.
 - LODs: LOD 0 only unless `Options::lods`; then `<part>/<choice>/lodN`
   siblings share LOD 0's vertex accessors with their own indices.
+- Triangles: at most 4 million per choice (the `prybar-scene` cap that
+  keeps a hostile file from exhausting memory); past that they are left
+  out.
 - Meshes: one primitive per material, POSITION / NORMAL / TEXCOORD_0 and,
   with bones, JOINTS_0 (bytes) / WEIGHTS_0 (normalized, duplicates
   merged, unweighted vertices follow bone 0).

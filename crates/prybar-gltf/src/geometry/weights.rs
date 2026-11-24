@@ -15,31 +15,32 @@ pub fn all(weights: &[[(u8, f32); 3]], count: usize, bones: usize) -> (Vec<[u8; 
 /// bones (glTF forbids a joint twice) and normalizes so the sum is one.
 /// A vertex with nothing usable follows bone 0, as Source's own fallback.
 fn one(w: &[(u8, f32)], bones: usize) -> ([u8; 4], [f32; 4]) {
-    let mut joints = [0u8; 4];
-    let mut weights = [0f32; 4];
-    let mut used = 0;
+    let mut pairs: Vec<(u8, f32)> = Vec::with_capacity(4);
     for &(bone, weight) in w {
         if usize::from(bone) >= bones || !(weight.is_finite() && weight > 0.0) {
             continue;
         }
-        match joints[..used].iter().position(|&j| j == bone) {
-            Some(k) => weights[k] += weight,
-            None if used < 4 => {
-                (joints[used], weights[used]) = (bone, weight);
-                used += 1;
-            }
+        match pairs.iter().position(|(j, _)| *j == bone) {
+            Some(k) => pairs[k].1 += weight,
+            None if pairs.len() < 4 => pairs.push((bone, weight)),
             None => {}
         }
     }
-    let total: f32 = weights[..used].iter().sum();
-    if used == 0 || !(total.is_finite() && total > 1e-6) {
-        return ([0; 4], [1.0, 0.0, 0.0, 0.0]);
+    let total: f32 = pairs.iter().map(|p| p.1).sum();
+    // A weight too small to survive normalizing would leave its joint
+    // named with a zero weight, which glTF flags.
+    pairs.retain(|p| p.1 / total > 0.0);
+    let (mut joints, mut weights) = ([0u8; 4], [0f32; 4]);
+    if pairs.is_empty() || !(total.is_finite() && total > 1e-6) {
+        return (joints, [1.0, 0.0, 0.0, 0.0]);
     }
-    for x in &mut weights[..used] {
-        *x /= total;
+    pairs.sort_by(|a, b| b.1.total_cmp(&a.1));
+    for (k, &(j, x)) in pairs.iter().enumerate() {
+        (joints[k], weights[k]) = (j, x / total);
     }
-    // The last weight takes the rounding error so the sum is one exactly.
-    weights[used - 1] = (1.0 - weights[..used - 1].iter().sum::<f32>()).max(0.0);
+    // The largest weight takes the rounding error, so the sum is one and
+    // no weight can go to zero or below.
+    weights[0] = 1.0 - weights[1..].iter().sum::<f32>();
     (joints, weights)
 }
 

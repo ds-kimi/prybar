@@ -7,6 +7,7 @@ mod bones;
 mod bounds;
 #[cfg(test)]
 mod fixtures;
+mod lod;
 mod model;
 #[cfg(test)]
 mod tests;
@@ -15,6 +16,7 @@ use prybar_mdl::ir::ModelIr;
 
 pub use bones::bones;
 pub use bounds::Bounds;
+pub use lod::single_indices;
 pub use model::lods;
 
 /// Floats per vertex: position, normal, uv.
