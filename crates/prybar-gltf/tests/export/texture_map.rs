@@ -21,7 +21,7 @@ impl Textures for Map {
         self.mats
             .get(&index)
             .cloned()
-            .ok_or(format!("{name} not found"))
+            .ok_or(format!("Material {name} not found"))
     }
 
     fn vtf(&mut self, path: &str) -> Option<Vec<u8>> {
@@ -41,6 +41,7 @@ pub fn source(second: Option<Alpha>) -> Map {
         bump: bump.map(Into::into),
         alpha,
         double_sided: false,
+        notes: Vec::new(),
     };
     map.mats.insert(
         0,

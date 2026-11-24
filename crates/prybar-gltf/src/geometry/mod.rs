@@ -2,6 +2,8 @@
 //! primitive per material.
 
 mod tangent;
+#[cfg(test)]
+mod tests;
 mod weights;
 
 use prybar_mdl::ir::ModelIr;

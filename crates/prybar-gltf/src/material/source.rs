@@ -20,14 +20,16 @@ pub struct MaterialInfo {
     pub alpha: Alpha,
     /// `$nocull`: both faces are drawn.
     pub double_sided: bool,
+    /// What the VMT asks for that glTF cannot show, for the export notes.
+    pub notes: Vec<String>,
 }
 
 /// Where materials and textures come from. The writer stays free of file
 /// and package access: `prybar-service` implements this over the same
 /// search the viewport uses, tests over a map.
 pub trait Textures {
-    /// The VMT facts of model material `index`, or why it is missing
-    /// (shown to the user as is).
+    /// The VMT facts of model material `index`, or why it is missing as
+    /// a sentence naming the material (shown to the user as is).
     fn material(&mut self, ir: &ModelIr, index: usize) -> Result<MaterialInfo, String>;
     /// The `.vtf` bytes of `path` (as in [`MaterialInfo::base`]), `None`
     /// when no source holds it.
@@ -39,9 +41,9 @@ pub trait Textures {
 pub struct NoTextures;
 
 impl Textures for NoTextures {
-    fn material(&mut self, ir: &ModelIr, index: usize) -> Result<MaterialInfo, String> {
-        let name = ir.materials.get(index).map_or("?", |m| m.name.as_str());
-        Err(format!("{name}: no texture lookup was given"))
+    fn material(&mut self, _ir: &ModelIr, _index: usize) -> Result<MaterialInfo, String> {
+        // One note for the whole export: the notes are deduplicated.
+        Err("Materials were not looked up".into())
     }
 
     fn vtf(&mut self, _path: &str) -> Option<Vec<u8>> {

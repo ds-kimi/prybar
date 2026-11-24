@@ -380,8 +380,10 @@ name = "prybar-gltf"
 version = "0.3.2"
 dependencies = [
  "glam",
+ "png",
  "prybar-mdl",
  "prybar-scene",
+ "prybar-vtf",
  "serde_json",
 ]
 

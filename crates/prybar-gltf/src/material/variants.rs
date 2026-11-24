@@ -61,10 +61,16 @@ impl Materials<'_> {
 /// Declares `KHR_materials_variants` on the document when the model has
 /// more than one skin family. It is optional: viewers without it show
 /// the first family, which is the primitives' default material.
-pub fn extend(doc: &mut Value, ir: &ModelIr) {
+pub fn extend(doc: &mut Value, ir: &ModelIr, notes: &mut Vec<String>) {
     let (Some(ext), Value::Object(doc)) = (root(ir), doc) else {
         return;
     };
+    if ir.skins.len() > MAX_VARIANTS {
+        notes.push(format!(
+            "Only the first {MAX_VARIANTS} of {} skin families became material variants",
+            ir.skins.len()
+        ));
+    }
     let mut exts = Map::new();
     exts.insert("KHR_materials_variants".into(), ext);
     doc.insert("extensions".into(), Value::Object(exts));

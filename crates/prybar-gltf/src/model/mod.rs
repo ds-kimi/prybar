@@ -2,6 +2,7 @@
 //! and the top-level glTF JSON.
 
 mod choice;
+mod shared;
 mod state;
 
 use prybar_mdl::ir::ModelIr;
@@ -29,12 +30,12 @@ pub fn export_with(ir: &ModelIr, opts: &Options, textures: &mut dyn Textures) ->
     }
     let skins: Vec<Value> = skel.into_iter().map(|s| s.skin).collect();
     let mut json = assemble(&name, roots, skins, &mut st);
-    material::extend(&mut json, ir);
-    st.notes.append(&mut st.mats.notes);
+    material::extend(&mut json, ir, &mut st.notes);
+    let notes = st.notes();
     Document {
         json,
         bin: st.buf.bin,
-        notes: st.notes,
+        notes,
     }
 }
 

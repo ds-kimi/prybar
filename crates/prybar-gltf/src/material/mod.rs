@@ -66,20 +66,19 @@ impl<'a> Materials<'a> {
             .materials
             .get(m)
             .map_or_else(|| format!("missing material slot {m}"), |x| x.name.clone());
-        let info = match self.src.material(ir, m) {
-            Ok(info) if info.base.is_none() => {
-                self.notes.push(format!(
-                    "Material {name} has no base texture; drawn as a checker"
-                ));
-                info
-            }
-            Ok(info) => info,
+        let (mut info, found) = match self.src.material(ir, m) {
+            Ok(info) => (info, true),
             Err(why) => {
-                self.notes
-                    .push(format!("Material {why}; drawn as a checker"));
-                MaterialInfo::default()
+                self.notes.push(format!("{why}; drawn as a checker"));
+                (MaterialInfo::default(), false)
             }
         };
+        self.notes.append(&mut info.notes);
+        if found && info.base.is_none() {
+            self.notes.push(format!(
+                "Material {name} has no base texture; drawn as a checker"
+            ));
+        }
         let base = info
             .base
             .as_deref()

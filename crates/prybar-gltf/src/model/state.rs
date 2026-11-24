@@ -47,4 +47,14 @@ impl<'a> State<'a> {
             ("buffers", buffers.into_iter().collect()),
         ]
     }
+
+    /// Every note once, in the order first seen: one cause (no lookup,
+    /// a shared missing texture) should not repeat per material.
+    pub fn notes(&mut self) -> Vec<String> {
+        let mut all = std::mem::take(&mut self.notes);
+        all.append(&mut self.mats.notes);
+        let mut seen = std::collections::HashSet::new();
+        all.retain(|n| seen.insert(n.clone()));
+        all
+    }
 }

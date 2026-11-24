@@ -69,6 +69,9 @@ fn skin_families_become_material_variants() {
 fn without_a_lookup_every_material_shares_one_checker() {
     let doc = prybar_gltf::export(&fixtures::rig(), &Options::default());
     assert_eq!(doc.json["images"].as_array().unwrap().len(), 1);
-    assert_eq!(doc.notes.len(), 2);
+    assert_eq!(
+        doc.notes,
+        vec!["Materials were not looked up; drawn as a checker"]
+    );
     assert!(doc.json["extensions"].is_null());
 }

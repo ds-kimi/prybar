@@ -25,7 +25,8 @@ fn tree(root: &Path) -> ModelIr {
         "materials/models/props/crate.vmt",
         crate_vmt.as_bytes(),
     );
-    let glass = "VertexLitGeneric { $basetexture models/props/glass $translucent 1 $nocull 1 }";
+    let glass = "VertexLitGeneric { $basetexture models/props/glass $translucent 1 $nocull 1 \
+        $bumpmap models/props/glass_ssbump $ssbump 1 }";
     write(root, "materials/models/shared/glass.vmt", glass.as_bytes());
     let patch =
         "patch { include \"materials/models/shared/glass.vmt\" insert { $envmap env_cubemap } }";
@@ -46,7 +47,7 @@ fn tree(root: &Path) -> ModelIr {
 }
 
 #[test]
-fn reads_texture_keys_patches_and_reports_missing_materials() {
+fn reads_texture_keys_and_patches() {
     let tmp = tempfile::tempdir().unwrap();
     let ir = tree(tmp.path());
     let mdl = tmp.path().join("models/props/crate.mdl");
@@ -60,33 +61,30 @@ fn reads_texture_keys_patches_and_reports_missing_materials() {
             bump: Some("models/props/wood_n".into()),
             alpha: Alpha::Mask(0.25),
             double_sided: false,
+            notes: Vec::new(),
         }
     );
     let glass = src.material(&ir, 1).unwrap();
     assert_eq!(glass.base.as_deref(), Some("models/props/glass"));
     assert_eq!((glass.alpha, glass.double_sided), (Alpha::Blend, true));
+    assert_eq!(glass.bump, None);
+    assert_eq!(
+        glass.notes,
+        vec!["Material Glass: $ssbump is not a normal map; left out"]
+    );
+}
+
+#[test]
+fn reports_missing_materials_and_textures() {
+    let tmp = tempfile::tempdir().unwrap();
+    let ir = tree(tmp.path());
+    let mdl = tmp.path().join("models/props/crate.mdl");
+    let sources = Sources::for_model(&mdl.to_string_lossy(), &[]);
+    let mut src = GltfTextures { sources: &sources };
     let gone = src.material(&ir, 2).unwrap_err();
     assert!(gone.contains("materials/models/props/gone.vmt"), "{gone}");
     assert!(src.material(&ir, 9).is_err());
     assert!(src.vtf("models/props/wood").is_some());
     assert!(src.vtf("Models\\Props\\Wood.vtf").is_some());
     assert!(src.vtf("models/props/wood_n").is_none());
-}
-
-/// Exports a real model with its textures to `PRYBAR_GLB_OUT`; run by
-/// hand with `PRYBAR_GAME_DIR` and `PRYBAR_MDL` (`pak_dir.vpk:models/x.mdl`).
-#[test]
-#[ignore]
-fn real_model_exports_with_textures() {
-    let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("{k}"));
-    let dir = std::path::PathBuf::from(var("PRYBAR_GAME_DIR"));
-    let mdl = var("PRYBAR_MDL");
-    let ir = prybar_service::model::open(&mdl).unwrap();
-    let sources = Sources::for_model(&mdl, std::slice::from_ref(&dir));
-    let mut src = GltfTextures { sources: &sources };
-    let doc = prybar_gltf::export_with(&ir, &prybar_gltf::Options::default(), &mut src);
-    for n in &doc.notes {
-        eprintln!("note: {n}");
-    }
-    std::fs::write(var("PRYBAR_GLB_OUT"), doc.glb().unwrap()).unwrap();
 }

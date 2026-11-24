@@ -47,11 +47,13 @@ fn gradient(pos: &[f32], uv: &[f32], [a, b, c]: [usize; 3]) -> (Vec3, Vec3) {
 
 /// Gram-Schmidt against the normal; a vertex without a usable tangent
 /// gets any direction perpendicular to its normal, as glTF requires unit
-/// length everywhere.
+/// length everywhere. glTF's bitangent, `cross(n, t) * w`, points up the
+/// image (toward smaller v, OpenGL green), while `b` follows growing v,
+/// so `w` is the sign that turns `cross(n, t)` against `b`.
 fn finish(n: Vec3, t: Vec3, b: Vec3) -> [f32; 4] {
     let t = (t - n * n.dot(t))
         .try_normalize()
         .unwrap_or_else(|| n.any_orthonormal_vector());
-    let w = if n.cross(t).dot(b) < 0.0 { -1.0 } else { 1.0 };
+    let w = if n.cross(t).dot(b) > 0.0 { -1.0 } else { 1.0 };
     [t.x, t.y, t.z, w]
 }
