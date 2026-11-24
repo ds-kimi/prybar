@@ -24,7 +24,7 @@ pub fn load(
     if budget == 0 {
         return Err(CAPPED.to_owned());
     }
-    let bytes = src.vtf(path).ok_or_else(|| "not found".to_owned())?;
+    let bytes = src.vtf(path)?;
     let png = from_vtf(bytes, normal)?;
     if png.len() > budget {
         return Err(CAPPED.to_owned());

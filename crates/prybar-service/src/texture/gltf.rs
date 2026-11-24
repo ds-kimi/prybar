@@ -4,7 +4,8 @@
 use prybar_gltf::{Alpha, MaterialInfo, Textures};
 use prybar_mdl::ir::ModelIr;
 
-use super::{lookup, normalize, patch, vmt, Sources};
+use super::vmt::{self, Block};
+use super::{lookup, normalize, patch, Sources};
 
 /// Materials and VTFs from `sources` (the model's tree or package, then
 /// every configured game).
@@ -27,29 +28,31 @@ impl Textures for GltfTextures<'_> {
             ));
         };
         let text = String::from_utf8_lossy(&vmt.bytes).into_owned();
-        let (texts, missing) = patch::texts(text, self.sources);
-        let mut info = info(name, &texts);
-        if let Some(path) = missing {
-            info.notes.push(format!(
-                "Material {name}: patched material {path} not found"
-            ));
+        let (layers, broken) = patch::layers(text, self.sources);
+        let mut info = info(name, &layers);
+        if let Some(why) = broken {
+            info.notes
+                .push(format!("Material {name}: patched material {why}"));
         }
         Ok(info)
     }
 
-    fn vtf(&mut self, path: &str) -> Option<Vec<u8>> {
+    fn vtf(&mut self, path: &str) -> Result<Vec<u8>, String> {
         let file = format!("materials/{}.vtf", normalize(path));
-        self.sources.read(&file).ok().flatten().map(|f| f.bytes)
+        match self.sources.read(&file) {
+            Ok(Some(f)) => Ok(f.bytes),
+            Ok(None) => Err("not found".into()),
+            Err(e) => Err(e.to_string()),
+        }
     }
 }
 
-/// Reads the keys from the material, then from the one it patches.
+/// Reads each key from the first layer holding it (see [`patch::layers`]).
 /// `$iris` stands in for eyes, whose shader has no base texture.
 /// Self-shadowed bump maps and additive blending have no glTF form:
 /// they are left out with a note rather than shown wrong.
-fn info(name: &str, texts: &[String]) -> MaterialInfo {
-    let get = |k: &str| texts.iter().find_map(|t| vmt::value(t, k));
-    // The patch comes first, so its own `$translucent 0` wins.
+fn info(name: &str, layers: &[(String, Block)]) -> MaterialInfo {
+    let get = |k: &str| layers.iter().find_map(|(t, b)| vmt::value_in(t, k, *b));
     let on = |k: &str| get(k).is_some_and(|v| v.trim() != "0");
     let tex = |keys: &[&str]| keys.iter().find_map(|&k| get(k)).map(|v| normalize(&v));
     let mut notes = Vec::new();

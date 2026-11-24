@@ -1,0 +1,33 @@
+use super::{value, value_in, Block};
+
+#[test]
+fn vectors_and_conditions_keep_pairs_aligned() {
+    let vmt = r#""VertexLitGeneric"{
+        "$envmaptint" "[.3 .3 .3]"
+        $color [1 1 1]
+        "$basetexture" "m/a_360" [$X360]
+        "$basetexture" "m/a" [!$X360 && !$PS3]
+        "$bumpmap" "m/a_n" [$WIN32 || $X360]
+        $nocull 1// trailing comment
+        $translucent 0}"#;
+    assert_eq!(value(vmt, "$basetexture").as_deref(), Some("m/a"));
+    assert_eq!(value(vmt, "$bumpmap").as_deref(), Some("m/a_n"));
+    assert_eq!(value(vmt, "$envmaptint").as_deref(), Some("[.3 .3 .3]"));
+    assert_eq!(value(vmt, "$color").as_deref(), Some("[1 1 1]"));
+    assert_eq!(value(vmt, "$nocull").as_deref(), Some("1"));
+    assert_eq!(value(vmt, "$translucent").as_deref(), Some("0"));
+}
+
+#[test]
+fn patch_blocks_are_told_apart() {
+    let patch = "patch { include m/base insert { $translucent 1 } replace { $nocull 1 } }";
+    assert_eq!(value(patch, "include").as_deref(), Some("m/base"));
+    let insert = Block::Named("insert");
+    assert_eq!(
+        value_in(patch, "$translucent", insert).as_deref(),
+        Some("1")
+    );
+    assert_eq!(value_in(patch, "$nocull", insert), None);
+    let replace = Block::Named("replace");
+    assert_eq!(value_in(patch, "$nocull", replace).as_deref(), Some("1"));
+}

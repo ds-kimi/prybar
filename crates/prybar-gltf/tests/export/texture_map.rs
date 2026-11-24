@@ -24,8 +24,8 @@ impl Textures for Map {
             .ok_or(format!("Material {name} not found"))
     }
 
-    fn vtf(&mut self, path: &str) -> Option<Vec<u8>> {
-        self.files.get(path).cloned()
+    fn vtf(&mut self, path: &str) -> Result<Vec<u8>, String> {
+        self.files.get(path).cloned().ok_or("not found".into())
     }
 }
 

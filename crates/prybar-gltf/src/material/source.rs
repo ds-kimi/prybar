@@ -31,9 +31,9 @@ pub trait Textures {
     /// The VMT facts of model material `index`, or why it is missing as
     /// a sentence naming the material (shown to the user as is).
     fn material(&mut self, ir: &ModelIr, index: usize) -> Result<MaterialInfo, String>;
-    /// The `.vtf` bytes of `path` (as in [`MaterialInfo::base`]), `None`
-    /// when no source holds it.
-    fn vtf(&mut self, path: &str) -> Option<Vec<u8>>;
+    /// The `.vtf` bytes of `path` (as in [`MaterialInfo::base`]), or why
+    /// they could not be read (`not found`, a package error).
+    fn vtf(&mut self, path: &str) -> Result<Vec<u8>, String>;
 }
 
 /// No lookup at all: every material is drawn with the missing checker.
@@ -46,7 +46,7 @@ impl Textures for NoTextures {
         Err("Materials were not looked up".into())
     }
 
-    fn vtf(&mut self, _path: &str) -> Option<Vec<u8>> {
-        None
+    fn vtf(&mut self, _path: &str) -> Result<Vec<u8>, String> {
+        Err("not found".into())
     }
 }
