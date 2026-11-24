@@ -4671,6 +4671,7 @@ dependencies = [
  "image",
  "pollster 0.4.0",
  "prybar-mdl",
+ "prybar-scene",
  "prybar-service",
  "prybar-telemetry",
  "prybar-tools",
@@ -4743,6 +4744,15 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "prybar-scene"
+version = "0.3.2"
+dependencies = [
+ "glam",
+ "proptest",
+ "prybar-mdl",
 ]
 
 [[package]]

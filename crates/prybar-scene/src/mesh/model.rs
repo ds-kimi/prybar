@@ -1,13 +1,15 @@
 use prybar_mdl::ir::{ModelIr, SubModel};
 
-use super::{Part, Pick, Scene, MAX_TRIANGLES};
+use super::{Part, Pick, Scene, Span, MAX_TRIANGLES};
 
 /// Appends the picked LOD of one sub-model, one part per mesh.
-pub fn add(scene: &mut Scene, ir: &ModelIr, model: &SubModel, pick: &Pick) {
+/// `at` is `(body part, sub-model, model)`.
+pub fn add(scene: &mut Scene, ir: &ModelIr, at: (usize, usize, &SubModel), pick: &Pick) {
+    let (part, index, model) = at;
     let Some(lod) = model.lods.get(pick.lod).or(model.lods.first()) else {
         return;
     };
-    let base = push_vertices(scene, model);
+    let base = push_vertices(scene, model, (part, index));
     let count = model.vertices.len();
     for (mi, lm) in lod.meshes.iter().enumerate() {
         let first = scene.indices.len() as u32;
@@ -29,8 +31,14 @@ pub fn add(scene: &mut Scene, ir: &ModelIr, model: &SubModel, pick: &Pick) {
 }
 
 /// Returns the index of the first vertex pushed.
-fn push_vertices(scene: &mut Scene, model: &SubModel) -> u32 {
+fn push_vertices(scene: &mut Scene, model: &SubModel, at: (usize, usize)) -> u32 {
     let base = (scene.vertices.len() / super::STRIDE) as u32;
+    scene.spans.push(Span {
+        part: at.0,
+        model: at.1,
+        base,
+        count: model.vertices.len() as u32,
+    });
     for v in &model.vertices {
         scene.vertices.extend(v.position.iter().chain(&v.normal));
         scene.vertices.extend(v.uv);

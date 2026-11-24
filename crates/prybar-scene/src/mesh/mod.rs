@@ -1,5 +1,7 @@
-//! Turns a parsed model into flat GPU-ready buffers: the chosen LOD of the
-//! chosen body group models, materials remapped by the chosen skin.
+//! Turns a parsed model into flat buffers: the chosen LOD of the chosen
+//! body group models, materials remapped by the chosen skin. Every vertex
+//! of a picked sub-model is kept (not only the LOD's) so flex deltas and
+//! skin weights index them directly.
 
 mod bones;
 mod bounds;
@@ -39,6 +41,18 @@ pub struct Scene {
     pub bones: Vec<[[f32; 3]; 2]>,
     /// Up to three `(bone, weight)` per vertex, for posing on the CPU.
     pub weights: Vec<[(u8, f32); 3]>,
+    pub spans: Vec<Span>,
+}
+
+/// Where one picked sub-model's vertices sit in [`Scene::vertices`], so
+/// per-model data (flex deltas) can be mapped back onto the flat buffer.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Span {
+    pub part: usize,
+    pub model: usize,
+    /// First vertex of the sub-model in the scene.
+    pub base: u32,
+    pub count: u32,
 }
 
 /// Which variant of the model to show.
@@ -61,8 +75,9 @@ pub fn build(ir: &ModelIr, pick: &Pick) -> Result<Scene, String> {
     let mut scene = Scene::default();
     for (pi, part) in ir.body_parts.iter().enumerate() {
         let at = pick.body.get(pi).copied().unwrap_or(0);
-        if let Some(model) = part.models.get(at).or(part.models.first()) {
-            model::add(&mut scene, ir, model, pick);
+        let at = if at < part.models.len() { at } else { 0 };
+        if let Some(model) = part.models.get(at) {
+            model::add(&mut scene, ir, (pi, at, model), pick);
         }
     }
     if scene.indices.is_empty() {

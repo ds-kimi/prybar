@@ -20,6 +20,8 @@ gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "d31d1074
 prybar-service = { path = "../prybar-service" }
 prybar-mdl = { path = "../prybar-mdl" }
 prybar-vtf = { path = "../prybar-vtf" }
+# CPU scene (picked meshes, poses, skinning) the viewport uploads.
+prybar-scene = { path = "../prybar-scene" }
 # Release check, verified download and install for the update button.
 prybar-update = { path = "../prybar-update" }
 # Anonymous app_start and crash events, the outbox and the sent log.

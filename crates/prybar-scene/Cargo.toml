@@ -1,0 +1,17 @@
+[package]
+name = "prybar-scene"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+publish.workspace = true
+description = "CPU model scene shared by the viewport, the glTF writer and the renderer"
+
+[dependencies]
+prybar-mdl = { path = "../prybar-mdl" }
+glam = "0.30"
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true
