@@ -27,9 +27,13 @@ Read the returned log. Frequent causes:
 
 `notes` in the report lists companions that were missing or broken (`.vvd`, `.vtx`, `.phy`, `.ani`). Put all companions next to the `.mdl`, or reference the package folder (`pak_dir.vpk:models/props`). Big-endian `.phy` files from console ports (Postal III, Xbox 360, PS3) are detected and read automatically; big-endian `.mdl` (`TSDI` magic) is not supported. Vampire: Bloodlines (MDL 2531) has no `.vvd`: keep the `.dx80.vtx` next to the `.mdl` to get reference meshes, flexes (VTA) and eyeballs; pose parameters, procedural bones (VRD) and physics chains (commented `$physicschain`) are decoded too, and `.phy` solids with their own `origin`/`angles` pose are placed with it; 2531 animations are still listed in `notes` as not decoded. Known small differences: `docs/roundtrip-report.md`.
 
+## Export looks wrong
+
+Read each model's `notes`. A pink/black checker in a viewer means a material or texture was not found: export with the game configured (`games --detect --save`) or from a folder that holds `materials/`. A static model with no animations had no `.ani`/sequence data or was exported with `--no-animations`; a huge file can be shrunk with that flag. glTF has no visibility flag, so every body group choice is present: hide the ones whose node lacks `extras.visible`. Check a file with the Khronos validator or Blender before blaming the model.
+
 ## Limits
 
-- 64 inputs per `decompile_model`; the reply shows the first 50 results, failures and warnings, the rest is on disk.
+- 64 inputs per `decompile_model` or `export_model`; the reply shows the first 50 results, failures and warnings, the rest is on disk.
 - 64 inputs per batch `compile_model`; the reply lists failures first and at most 200 items, the counts stay exact.
 - `list_package` returns 200 entries by default and at most 5000; `total` counts every match.
 - Spec and config files over 1 MiB are refused.

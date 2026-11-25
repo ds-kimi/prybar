@@ -80,6 +80,17 @@ prybar decompile "hl2_misc_dir.vpk:models/humans/group01/male_01.mdl" -o out --j
 
 Included models carry `included_from`; ones that cannot be found are listed in `warnings`. MCP: `decompile_model` does the same (`with_includes: false` to skip).
 
+## Export a model to glTF
+
+For Blender, three.js or Windows 3D Viewer. Textures are embedded, skins are material variants, sequences are animations, flexes are morph targets.
+
+```sh
+prybar --json export "pak01_dir.vpk:models/props/crate.mdl" -o out
+prybar --json export models -r -o out --format gltf --lods
+```
+
+MCP: `export_model {"inputs": ["/abs/pak01_dir.vpk:models/props/crate.mdl"], "out": "/abs/out"}`. Read `models[].notes` for anything drawn as a stand-in (pink/black checker) or left out. Do not commit or redistribute the exported files of game models.
+
 ## Recompile a whole decompiled folder
 
 ```sh

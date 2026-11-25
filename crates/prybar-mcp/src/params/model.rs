@@ -1,3 +1,5 @@
+use prybar_service::model::{ExportFormat, GltfUnits};
+use prybar_service::ServiceError;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -29,4 +31,52 @@ pub struct DecompileArgs {
 
 fn yes() -> bool {
     true
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ExportArgs {
+    /// Models to export. Each item is an absolute path to a `.mdl` file, a folder, a package (`.vpk`, `.gma`, `.apk`, `.hfs`), or `<package>:<inner path>`. `*` and `?` wildcards are allowed in the file name or inner path. At most 64 items.
+    pub inputs: Vec<String>,
+    /// Absolute output folder. Each model gets its own sub-folder at its path relative to its input (the source tree is mirrored) holding `<name>.glb`, or `<name>.gltf` and `<name>.bin`.
+    pub out: String,
+    /// Also search sub-folders of folder or package inputs.
+    #[serde(default)]
+    pub recursive: bool,
+    /// Put every model in `<out>/<model name>/` instead of mirroring the source tree.
+    #[serde(default)]
+    pub flat: bool,
+    /// `glb` (default, one file, textures embedded) or `gltf` (JSON plus a `.bin`).
+    pub format: Option<String>,
+    /// `meters` (default, Y up, for Blender and viewers) or `source` (inches, for re-importing into Source tools).
+    pub units: Option<String>,
+    /// Also write every LOD as sibling nodes named `<choice>/lodN`; default is LOD 0 only.
+    #[serde(default)]
+    pub lods: bool,
+    /// Write sequences as animations. Default true; false gives a static model and a smaller file.
+    #[serde(default = "yes")]
+    pub animations: bool,
+    /// Also write delta (additive) sequences, which are skipped by default with a note.
+    #[serde(default)]
+    pub all_sequences: bool,
+}
+
+impl ExportArgs {
+    /// `format` and `units` as the service's enums; anything else is a
+    /// usage error naming the allowed values.
+    pub fn format_and_units(&self) -> prybar_service::Result<(ExportFormat, GltfUnits)> {
+        let bad = |field: &str, got: &str, want: &str| {
+            ServiceError::Usage(format!("{field}: `{got}` is not valid, use {want}"))
+        };
+        let format = match self.format.as_deref().unwrap_or("glb") {
+            "glb" => ExportFormat::Glb,
+            "gltf" => ExportFormat::Gltf,
+            other => return Err(bad("format", other, "glb or gltf")),
+        };
+        let units = match self.units.as_deref().unwrap_or("meters") {
+            "meters" => GltfUnits::Meters,
+            "source" => GltfUnits::Source,
+            other => return Err(bad("units", other, "meters or source")),
+        };
+        Ok((format, units))
+    }
 }

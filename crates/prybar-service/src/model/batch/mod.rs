@@ -2,6 +2,8 @@ mod include;
 mod run;
 mod target;
 
+pub(super) use target::{key, place, Placed};
+
 use super::{load, write_model, DecompileOptions, DecompileReport, Failure, ModelReport};
 use crate::source::{expand, Batch, Origin};
 use crate::Result;
@@ -75,7 +77,7 @@ fn run_batch(
     }
 }
 
-fn failure(input: &str, e: &crate::ServiceError) -> Failure {
+pub(super) fn failure(input: &str, e: &crate::ServiceError) -> Failure {
     Failure {
         input: input.to_owned(),
         error: e.to_string(),

@@ -2,6 +2,7 @@
 
 mod agent;
 mod batch;
+mod export;
 mod fixture;
 mod model;
 mod package;

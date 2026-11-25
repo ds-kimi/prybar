@@ -2,7 +2,7 @@ use super::pretty;
 use crate::cli::{DecompileArgs, InspectArgs};
 use crate::output::Output;
 use prybar_service::model::{self, DecompileOptions, DecompileReport};
-use prybar_service::{ExitCode, Result};
+use prybar_service::Result;
 use std::fmt::Write;
 
 pub fn inspect(a: &InspectArgs, out: &Output) -> Result<u8> {
@@ -27,20 +27,8 @@ pub fn decompile(a: &DecompileArgs, out: &Output) -> Result<u8> {
     Ok(code(&report))
 }
 
-/// Nothing decompiled: the failures' shared code (not found, invalid...)
-/// or 4 when they differ. Some decompiled: 7, so scripts can tell "some
-/// output is usable" from "none is".
 fn code(r: &DecompileReport) -> u8 {
-    let Some(first) = r.failures.first() else {
-        return ExitCode::Ok as u8;
-    };
-    if !r.models.is_empty() {
-        return ExitCode::Partial as u8;
-    }
-    match r.failures.iter().all(|f| f.code == first.code) {
-        true => first.code,
-        false => ExitCode::InvalidInput as u8,
-    }
+    super::batch_code(r.models.len(), &r.failures)
 }
 
 fn text(r: &DecompileReport) -> String {
