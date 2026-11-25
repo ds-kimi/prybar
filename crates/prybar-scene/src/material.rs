@@ -1,3 +1,6 @@
+//! What a model's materials look like, reduced to what the glTF writer
+//! and the renderer can show, and the lookup that answers it.
+
 use prybar_mdl::ir::ModelIr;
 
 /// How a material's alpha is used, from `$translucent` / `$alphatest`.
@@ -10,7 +13,8 @@ pub enum Alpha {
     Blend,
 }
 
-/// What a material's VMT says, reduced to what glTF can show.
+/// What a material's VMT says, reduced to what glTF and the renderer
+/// can show.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MaterialInfo {
     /// `$basetexture`, an engine path under `materials/` without extension.
@@ -24,7 +28,7 @@ pub struct MaterialInfo {
     pub notes: Vec<String>,
 }
 
-/// Where materials and textures come from. The writer stays free of file
+/// Where materials and textures come from. The writers stay free of file
 /// and package access: `prybar-service` implements this over the same
 /// search the viewport uses, tests over a map.
 pub trait Textures {
