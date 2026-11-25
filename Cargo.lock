@@ -4635,6 +4635,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "prybar-e2e"
+version = "0.3.2"
+dependencies = [
+ "prybar-mdl",
+ "prybar-scene",
+ "prybar-service",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "prybar-export"
 version = "0.3.2"
 dependencies = [

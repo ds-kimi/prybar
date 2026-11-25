@@ -1,0 +1,23 @@
+[package]
+name = "prybar-e2e"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+publish.workspace = true
+description = "End-to-end checks of exports against real game models (ignored unless PRYBAR_E2E_GAME_DIR is set)"
+
+[dependencies]
+prybar-mdl = { path = "../../crates/prybar-mdl" }
+prybar-scene = { path = "../../crates/prybar-scene" }
+serde_json.workspace = true
+
+[dev-dependencies]
+prybar-service = { path = "../../crates/prybar-service" }
+tempfile.workspace = true
+
+[[test]]
+name = "gltf"
+path = "gltf.rs"
+
+[lints]
+workspace = true

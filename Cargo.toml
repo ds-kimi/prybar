@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "services/*", "tests/roundtrip"]
+members = ["crates/*", "services/*", "tests/roundtrip", "tests/e2e"]
 # The Cloudflare Worker is JavaScript, not a crate.
 exclude = ["services/telemetry-worker"]
 

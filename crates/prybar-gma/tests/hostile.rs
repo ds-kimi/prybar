@@ -30,11 +30,14 @@ fn forged_fields_error_instead_of_panicking() {
     assert!(matches!(neg, Err(Error::BadSize(_))));
     let huge = Gma::from_bytes(forged("a.lua", i64::MAX, 0)).unwrap();
     assert!(huge.read(&huge.entries[0]).is_err());
-    let bad_crc = Gma::from_bytes(forged("a.lua", 2, 0)).unwrap();
+    let bad_crc = Gma::from_bytes(forged("a.lua", 2, 1)).unwrap();
     assert!(matches!(
         bad_crc.read(&bad_crc.entries[0]),
         Err(Error::Crc(_))
     ));
+    // fastgmad and other packers write 0 for every CRC; GMod loads those.
+    let no_crc = Gma::from_bytes(forged("a.lua", 2, 0)).unwrap();
+    assert_eq!(no_crc.read(&no_crc.entries[0]).unwrap(), b"hi");
     assert!(matches!(
         Gma::from_bytes(b"GMAD\x09".to_vec()),
         Err(Error::BadVersion(9))
