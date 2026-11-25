@@ -24,6 +24,7 @@
 
 mod camera;
 mod image;
+mod pick;
 mod pose;
 mod raster;
 mod report;
@@ -102,7 +103,7 @@ pub struct Render {
 /// a missing texture is not a failure.
 pub fn render(ir: &ModelIr, opts: &Options, textures: &mut dyn Textures) -> Result<Render, String> {
     report::check(opts)?;
-    report::pick(ir, &opts.pick)?;
+    let lod_notes = pick::check(ir, &opts.pick)?;
     let scene = prybar_scene::mesh::build(ir, &opts.pick)?;
     let pose::Posed {
         vertices,
@@ -119,7 +120,7 @@ pub fn render(ir: &ModelIr, opts: &Options, textures: &mut dyn Textures) -> Resu
         opts,
     )?;
     let mut report = Report::new(ir, (&scene, &vertices), opts, surfaces);
-    report.notes.extend(note);
+    report.notes.extend(lod_notes.into_iter().chain(note));
     report.frame = frame;
     report.views = views;
     (report.width, report.height) = (image.width, image.height);

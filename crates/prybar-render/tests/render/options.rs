@@ -63,7 +63,10 @@ fn picks_the_model_does_not_have_are_refused() {
     };
     let cases = [
         (pick(1, 0, vec![]), "Skin 1 does not exist; the model has 1"),
-        (pick(0, 1, vec![]), "LOD 1 does not exist; the model has 1"),
+        (
+            pick(0, 1, vec![]),
+            "LOD 1 does not exist; the picked body groups have 1",
+        ),
         (
             pick(0, 0, vec![1]),
             "Body part 0 (body) has 1 choices; 1 does not exist",

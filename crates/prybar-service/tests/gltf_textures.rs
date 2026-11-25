@@ -88,6 +88,7 @@ fn reads_texture_keys_and_patches() {
             alpha: Alpha::Mask(0.25),
             double_sided: false,
             notes: Vec::new(),
+            lookup: Vec::new(),
         }
     );
     let glass = src.material(&ir, 1).unwrap();
@@ -111,12 +112,12 @@ fn reports_missing_materials_and_textures() {
     assert!(gone.contains("materials/models/props/gone.vmt"), "{gone}");
     assert!(src.material(&ir, 9).is_err());
     let looped = src.material(&ir, 4).unwrap();
-    assert!(looped.notes[0].contains("cyclic"), "{:?}", looped.notes);
+    assert!(looped.lookup[0].contains("cyclic"), "{:?}", looped.lookup);
     assert_eq!(src.material(&ir, 5).unwrap().alpha, Alpha::Mask(0.5));
     let broken = src.material(&ir, 3).unwrap();
     assert_eq!(broken.base.as_deref(), Some("m/own"));
     assert_eq!(
-        broken.notes,
+        broken.lookup,
         vec!["Material Broken: patched material materials/models/shared/lost.vmt not found"]
     );
     assert!(src.vtf("models/props/wood").is_ok());

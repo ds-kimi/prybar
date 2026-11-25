@@ -2,6 +2,7 @@
 //! the missing checker) and alpha mode, plus the report lines saying
 //! which were found.
 
+mod key;
 mod texture;
 
 use std::collections::{BTreeSet, HashMap};
@@ -72,9 +73,9 @@ impl Loader<'_> {
                 (MaterialStatus::MissingMaterial, None, Surface::default())
             }
             Ok(mut info) => {
-                // Lookup notes (a broken patch chain) say why a material
-                // may look wrong here too.
-                self.out.notes.append(&mut info.notes);
+                // A broken patch chain explains a wrong look here too;
+                // `info.notes` are glTF limits and do not apply.
+                self.out.notes.append(&mut info.lookup);
                 self.base(&name, info.base, info.alpha)
             }
         };
@@ -127,7 +128,7 @@ impl Loader<'_> {
     /// Reads and decodes `path` once (engine paths ignore case and
     /// slash direction), within the memory budget.
     fn texture(&mut self, path: &str) -> Result<Arc<Texture>, String> {
-        let key = path.to_ascii_lowercase().replace('\\', "/");
+        let key = key::of(path);
         if let Some(t) = self.cache.get(&key) {
             return t.clone();
         }

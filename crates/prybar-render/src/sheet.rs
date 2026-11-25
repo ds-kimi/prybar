@@ -18,7 +18,8 @@ pub fn draw(mesh: Mesh, surfaces: &Surfaces, o: &Options) -> Result<(Image, Vec<
     let pitch = o.pitch.clamp(-89.0, 89.0);
     let mut views = Vec::new();
     for i in 0..o.grid {
-        let yaw = wrap(o.yaw + 360.0 * i as f32 / o.grid as f32);
+        // Wrapped first: at a huge yaw the step would be lost to rounding.
+        let yaw = wrap(wrap(o.yaw) + 360.0 * i as f32 / o.grid as f32);
         let (img, drawn) = one(mesh, surfaces, (yaw, pitch), (cell, o.background))?;
         let (x, y) = ((i % cols) * cell, (i / cols) * cell);
         sheet.blit(&img, x, y);

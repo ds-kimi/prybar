@@ -14,7 +14,7 @@ pub struct Posed {
 
 /// The vertices to draw: the bind pose, or the asked frame of the
 /// sequence skinned on the CPU the way the viewport plays it. A sequence
-/// without decoded frames is drawn in bind pose, with a note saying so.
+/// that cannot be sampled is drawn in bind pose, with a note saying why.
 pub fn posed(ir: &ModelIr, scene: &Scene, opts: &Options) -> Result<Posed, String> {
     let bind = |note| Posed {
         vertices: scene.vertices.clone(),
@@ -29,11 +29,10 @@ pub fn posed(ir: &ModelIr, scene: &Scene, opts: &Options) -> Result<Posed, Strin
         return Err(format!("Sequence {seq} does not exist; the model has {n}"));
     };
     let Some(locals) = pose::sample(ir, seq, opts.frame) else {
-        let why = format!(
-            "Sequence {} has no decoded frames (its data may be in a missing .ani file); drawn in bind pose",
-            s.name
-        );
-        return Ok(bind(Some(why)));
+        let (name, why) = (&s.name, cause(ir, seq));
+        return Ok(bind(Some(format!(
+            "Sequence {name} cannot pose the model: {why}; drawn in bind pose"
+        ))));
     };
     let vertices = skinned(ir, scene, &locals);
     // `sample` clamped the same way, so this is the frame shown.
@@ -57,4 +56,16 @@ fn skinned(ir: &ModelIr, scene: &Scene, locals: &[Pose]) -> Vec<f32> {
     let mut vertices = Vec::new();
     pose::skin(scene, &mats, &mut vertices);
     vertices
+}
+
+/// Why sequence `seq` could not be sampled, for the note.
+fn cause(ir: &ModelIr, seq: usize) -> &'static str {
+    match pose::animation(ir, seq) {
+        _ if ir.bones.is_empty() => "the model has no bones",
+        None => "it names no animation",
+        Some(a) if a.frames.is_empty() => {
+            "its frames were not decoded (their data may be in a missing .ani file)"
+        }
+        Some(_) => "a frame could not be decoded",
+    }
 }

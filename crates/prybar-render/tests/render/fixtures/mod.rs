@@ -7,7 +7,7 @@ mod shapes;
 
 use prybar_mdl::ir::{BodyPart, Lod, LodMesh, Material, Mesh, ModelIr, SubModel, Vertex};
 
-pub use map::{with, Map};
+pub use map::{solid, with, Map};
 pub use parsed::sample;
 pub use shapes::{cube_textures, sliding_cube, sphere};
 

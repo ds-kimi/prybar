@@ -3,6 +3,7 @@
 //! grid, reference images within a tolerance, and arbitrary input.
 
 mod arbitrary;
+mod cache;
 mod colors;
 mod fixtures;
 mod layers;

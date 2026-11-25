@@ -66,3 +66,21 @@ fn a_sequence_frame_poses_the_model() {
         .unwrap_err()
         .contains("Sequence 3"));
 }
+
+#[test]
+fn a_sequence_without_frames_draws_the_bind_pose_with_a_note() {
+    let mut ir = fixtures::sliding_cube();
+    ir.animations[0].frames.clear();
+    let opts = Options {
+        sequence: Some(0),
+        ..small()
+    };
+    let out = render(&ir, &opts, &mut NoTextures).unwrap();
+    assert_eq!((out.report.bounds_min[2], out.report.frame), (-10.0, None));
+    let want = "Sequence slide cannot pose the model: its frames were not decoded";
+    assert!(
+        out.report.notes.iter().any(|n| n.starts_with(want)),
+        "{:?}",
+        out.report.notes
+    );
+}

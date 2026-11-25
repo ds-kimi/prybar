@@ -40,8 +40,7 @@ pub fn source(second: Option<Alpha>) -> Map {
         base: Some(base.into()),
         bump: bump.map(Into::into),
         alpha,
-        double_sided: false,
-        notes: Vec::new(),
+        ..MaterialInfo::default()
     };
     map.mats.insert(
         0,

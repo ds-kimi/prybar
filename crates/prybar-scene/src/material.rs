@@ -26,6 +26,9 @@ pub struct MaterialInfo {
     pub double_sided: bool,
     /// What the VMT asks for that glTF cannot show, for the export notes.
     pub notes: Vec<String>,
+    /// Problems finding the material itself (a broken patch chain), worth
+    /// telling whatever it is drawn with.
+    pub lookup: Vec<String>,
 }
 
 /// Where materials and textures come from. The writers stay free of file

@@ -1,7 +1,8 @@
 use prybar_vtf::Vtf;
 
-/// Largest side kept after picking a mip: the render's cells are at
-/// most this wide once supersampled, so more detail would be averaged away.
+/// Largest side kept after picking a mip. Bigger textures are rare and
+/// each would cost up to 64 MB decoded for detail only the largest
+/// renders could show; bilinear sampling covers the rest.
 const MAX_SIDE: u32 = 2048;
 /// Squares of the missing checker across one UV unit.
 const CHECKS: f32 = 8.0;

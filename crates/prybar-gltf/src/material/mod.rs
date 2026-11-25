@@ -81,6 +81,7 @@ impl<'a> Materials<'a> {
                 (MaterialInfo::default(), false)
             }
         };
+        self.notes.append(&mut info.lookup);
         self.notes.append(&mut info.notes);
         if found && info.base.is_none() {
             self.notes.push(format!(

@@ -49,6 +49,9 @@ fn put(
         return false;
     };
     if blend {
+        if px[3] == 0 {
+            return false;
+        }
         pixel::over(&mut t.color[i], px);
     } else {
         (t.color[i], t.depth[i]) = (px, f.z);

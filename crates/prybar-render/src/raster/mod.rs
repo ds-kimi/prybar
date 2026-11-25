@@ -8,6 +8,8 @@ mod pixel;
 mod queue;
 mod triangle;
 
+use std::sync::Mutex;
+
 use prybar_scene::mesh::Scene;
 
 use crate::camera::Camera;
@@ -38,6 +40,9 @@ struct Band<'a> {
     depth: &'a mut [f32],
 }
 
+/// The color and depth rows of one band.
+type Rows<'a> = (&'a mut [[u8; 4]], &'a mut [f32]);
+
 /// Fewer rows per thread would cost more in setup than they save.
 const MIN_BAND_ROWS: usize = 32;
 
@@ -66,36 +71,53 @@ pub fn draw(t: &mut Target, cam: &Camera, mesh: Mesh, surfaces: &Surfaces) -> us
     hit.iter().filter(|&&h| h).count()
 }
 
-/// Runs every band on its own thread; per band, which jobs wrote a pixel.
+/// Fills every band; per band, which jobs wrote a pixel. Helper threads
+/// and this one take bands from a shared queue, so a thread the system
+/// refuses to start only makes the render slower.
 fn bands(t: &mut Target, cam: &Camera, (jobs, late): (&[Job], usize)) -> Vec<Vec<bool>> {
     let side = t.side as usize;
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(16));
     let rows = side.div_ceil(threads).max(MIN_BAND_ROWS);
-    let (color, depth) = (
-        t.color.chunks_mut(rows * side),
-        t.depth.chunks_mut(rows * side),
-    );
+    let split = t
+        .color
+        .chunks_mut(rows * side)
+        .zip(t.depth.chunks_mut(rows * side));
+    let queue = Mutex::new(split.enumerate());
+    let work = || {
+        let mut done = Vec::new();
+        while let Some(item) = queue.lock().ok().and_then(|mut q| q.next()) {
+            done.push(run(item, (rows, side), cam, (jobs, late)));
+        }
+        done
+    };
     std::thread::scope(|s| {
-        let running: Vec<_> = color
-            .zip(depth)
-            .enumerate()
-            .map(|(i, (color, depth))| {
-                let band = Band {
-                    y0: i * rows,
-                    side,
-                    color,
-                    depth,
-                };
-                s.spawn(move || run(band, cam, jobs, late))
-            })
+        let helpers: Vec<_> = (1..threads)
+            .filter_map(|_| std::thread::Builder::new().spawn_scoped(s, work).ok())
             .collect();
-        // A band only fails on a bug; its pixels are then left as they are.
-        running.into_iter().filter_map(|h| h.join().ok()).collect()
+        let mut all = work();
+        // A helper only fails on a bug; its bands are then left as they are.
+        helpers
+            .into_iter()
+            .filter_map(|h| h.join().ok())
+            .for_each(|d| all.extend(d));
+        all
     })
 }
 
-/// Fills every job into one band; which jobs wrote a pixel there.
-fn run(mut band: Band, cam: &Camera, jobs: &[Job], late: usize) -> Vec<bool> {
+/// Fills every job into band `i` of `rows` rows; which jobs wrote a
+/// pixel there.
+fn run(
+    (i, (color, depth)): (usize, Rows),
+    (rows, side): (usize, usize),
+    cam: &Camera,
+    (jobs, late): (&[Job], usize),
+) -> Vec<bool> {
+    let mut band = Band {
+        y0: i * rows,
+        side,
+        color,
+        depth,
+    };
     let each = jobs.iter().enumerate();
     each.map(|(i, &(c, s))| triangle::fill(&mut band, cam, c, (s, i >= late)))
         .collect()

@@ -1,5 +1,5 @@
 use prybar_mdl::ir::ModelIr;
-use prybar_scene::mesh::{Bounds, Pick, Scene};
+use prybar_scene::mesh::{Bounds, Scene};
 use serde::Serialize;
 
 use crate::surface::Surfaces;
@@ -85,26 +85,6 @@ pub fn check(o: &Options) -> Result<(), String> {
     Ok(())
 }
 
-/// Rejects a skin, LOD or body group choice the model does not have,
-/// rather than drawing a fallback the caller did not ask for.
-pub fn pick(ir: &ModelIr, p: &Pick) -> Result<(), String> {
-    let skins = ir.skins.len().max(1);
-    if p.skin >= skins {
-        return Err(format!(
-            "Skin {} does not exist; the model has {skins}",
-            p.skin
-        ));
-    }
-    let lods = prybar_scene::mesh::lods(ir);
-    if p.lod >= lods {
-        return Err(format!(
-            "LOD {} does not exist; the model has {lods}",
-            p.lod
-        ));
-    }
-    bodies(ir, &p.body)
-}
-
 impl Report {
     /// Everything but the image size and views, which the sheet fills in.
     pub fn new(
@@ -136,25 +116,4 @@ impl Report {
             ..Self::default()
         }
     }
-}
-
-/// Each body group choice names a sub-model of its part.
-fn bodies(ir: &ModelIr, body: &[usize]) -> Result<(), String> {
-    if body.len() > ir.body_parts.len() {
-        let n = ir.body_parts.len();
-        return Err(format!(
-            "{} body group choices given; the model has {n} body parts",
-            body.len()
-        ));
-    }
-    for (i, (&c, part)) in body.iter().zip(&ir.body_parts).enumerate() {
-        let n = part.models.len().max(1);
-        if c >= n {
-            return Err(format!(
-                "Body part {i} ({}) has {n} choices; {c} does not exist",
-                part.name
-            ));
-        }
-    }
-    Ok(())
 }
