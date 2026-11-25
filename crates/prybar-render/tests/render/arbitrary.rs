@@ -53,3 +53,23 @@ proptest! {
         let _ = render(&slide, &Options { size: 32, sequence: Some(0), frame: 0.5, ..Options::default() }, &mut NoTextures);
     }
 }
+
+/// Huge texture coordinates on a missing material: the checker's cell
+/// math saturates instead of overflowing.
+#[test]
+fn huge_uvs_draw_the_checker() {
+    let mut ir = fixtures::cube();
+    for v in &mut ir.body_parts[0].models[0].vertices {
+        v.uv = [1e19, -1e19];
+    }
+    let out = render(
+        &ir,
+        &Options {
+            size: 32,
+            ..Options::default()
+        },
+        &mut NoTextures,
+    )
+    .unwrap();
+    assert!(out.report.views[0].drawn > 0);
+}

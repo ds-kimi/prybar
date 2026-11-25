@@ -46,7 +46,7 @@ fn one(
         .ok_or("The model has no vertex with a usable position to draw")?;
     let ss = if cell <= SUPERSAMPLE_UP_TO { 2 } else { 1 };
     let mut t = Target::new(cell * ss, bg);
-    let drawn = raster::draw(&mut t, &cam, mesh, surfaces);
+    let drawn = raster::draw(&mut t, &cam, mesh, surfaces)?;
     Ok((Image::downsample(&t.color, cell * ss, ss), drawn))
 }
 

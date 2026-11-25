@@ -59,11 +59,9 @@ fn lods(ir: &ModelIr, p: &Pick) -> Result<Vec<String>, String> {
         ));
     }
     let short = shown.iter().filter(|(_, _, m)| p.lod >= m.lods.len());
-    let note = |(part, c, m): &(&str, usize, &SubModel)| {
-        format!(
-            "Body part {part} choice {c} has {} LODs; drawn at LOD 0",
-            m.lods.len()
-        )
+    let note = |(part, c, m): &(&str, usize, &SubModel)| match m.lods.len() {
+        0 => format!("Body part {part} choice {c} has no LODs; not drawn"),
+        n => format!("Body part {part} choice {c} has {n} LODs; drawn at LOD 0"),
     };
     Ok(short.map(note).collect())
 }

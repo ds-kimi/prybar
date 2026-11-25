@@ -7,7 +7,9 @@ pub fn of(path: &str) -> String {
     for part in lower.split('/') {
         match part {
             "" | "." => {}
-            ".." => {
+            // Kept when there is nothing to step back from: such a
+            // path names another file than the same path without it.
+            ".." if parts.last().is_some_and(|p| *p != "..") => {
                 parts.pop();
             }
             p => parts.push(p),

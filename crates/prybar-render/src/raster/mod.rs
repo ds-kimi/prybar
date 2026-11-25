@@ -40,6 +40,9 @@ struct Band<'a> {
     depth: &'a mut [f32],
 }
 
+/// Per band, which jobs wrote a pixel there.
+type Hits = Vec<Vec<bool>>;
+
 /// The color and depth rows of one band.
 type Rows<'a> = (&'a mut [[u8; 4]], &'a mut [f32]);
 
@@ -62,27 +65,34 @@ impl Target {
 }
 
 /// Draws every triangle and returns how many covered a pixel.
-pub fn draw(t: &mut Target, cam: &Camera, mesh: Mesh, surfaces: &Surfaces) -> usize {
+/// Fails, rather than return a half-drawn picture, when a helper
+/// thread stopped.
+pub fn draw(
+    t: &mut Target,
+    cam: &Camera,
+    mesh: Mesh,
+    surfaces: &Surfaces,
+) -> Result<usize, String> {
     let (jobs, late) = queue::queue(cam, mesh, surfaces, t.side);
     let mut hit = vec![false; jobs.len()];
-    for band in bands(t, cam, (&jobs, late)) {
+    for band in bands(t, cam, (&jobs, late))? {
         hit.iter_mut().zip(band).for_each(|(a, b)| *a |= b);
     }
-    hit.iter().filter(|&&h| h).count()
+    Ok(hit.iter().filter(|&&h| h).count())
 }
 
 /// Fills every band; per band, which jobs wrote a pixel. Helper threads
 /// and this one take bands from a shared queue, so a thread the system
 /// refuses to start only makes the render slower.
-fn bands(t: &mut Target, cam: &Camera, (jobs, late): (&[Job], usize)) -> Vec<Vec<bool>> {
+fn bands(t: &mut Target, cam: &Camera, (jobs, late): (&[Job], usize)) -> Result<Hits, String> {
     let side = t.side as usize;
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(16));
     let rows = side.div_ceil(threads).max(MIN_BAND_ROWS);
-    let split = t
-        .color
-        .chunks_mut(rows * side)
-        .zip(t.depth.chunks_mut(rows * side));
-    let queue = Mutex::new(split.enumerate());
+    let (color, depth) = (
+        t.color.chunks_mut(rows * side),
+        t.depth.chunks_mut(rows * side),
+    );
+    let queue = Mutex::new(color.zip(depth).enumerate());
     let work = || {
         let mut done = Vec::new();
         while let Some(item) = queue.lock().ok().and_then(|mut q| q.next()) {
@@ -95,12 +105,13 @@ fn bands(t: &mut Target, cam: &Camera, (jobs, late): (&[Job], usize)) -> Vec<Vec
             .filter_map(|_| std::thread::Builder::new().spawn_scoped(s, work).ok())
             .collect();
         let mut all = work();
-        // A helper only fails on a bug; its bands are then left as they are.
-        helpers
-            .into_iter()
-            .filter_map(|h| h.join().ok())
-            .for_each(|d| all.extend(d));
-        all
+        for h in helpers {
+            all.extend(
+                h.join()
+                    .map_err(|_| "A drawing thread stopped; nothing was rendered")?,
+            );
+        }
+        Ok(all)
     })
 }
 

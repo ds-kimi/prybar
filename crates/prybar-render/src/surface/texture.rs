@@ -65,8 +65,9 @@ impl Texture {
 
 /// Source's missing-texture look at `uv`: pink and black squares.
 pub fn checker(uv: [f32; 2]) -> [u8; 4] {
-    let cell = |c: f32| (c * CHECKS).floor() as i64;
-    if (cell(uv[0]) + cell(uv[1])).rem_euclid(2) == 0 {
+    // Parity per axis: a sum of two saturated huge cells would overflow.
+    let odd = |c: f32| ((c * CHECKS).floor() as i64).rem_euclid(2) == 1;
+    if odd(uv[0]) == odd(uv[1]) {
         [255, 0, 255, 255]
     } else {
         [0, 0, 0, 255]
