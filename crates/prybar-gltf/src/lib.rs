@@ -63,6 +63,7 @@ pub struct Options {
     pub lods: bool,
     /// Leave sequences out.
     pub no_animations: bool,
-    /// Keep delta (additive) sequences, shown on the bind pose.
+    /// Keep delta (additive) sequences: their offsets are shown on the
+    /// bind pose (a delta sequence over a plain animation plays as is).
     pub all_sequences: bool,
 }
