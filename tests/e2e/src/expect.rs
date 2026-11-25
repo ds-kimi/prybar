@@ -22,7 +22,11 @@ pub fn choices(ir: &ModelIr) -> Vec<Choice> {
             part.name.clone()
         };
         for (i, m) in part.models.iter().enumerate() {
-            out.push((label.clone(), i, triangles(m), targets(ir, m)));
+            // Morph targets ride on the mesh: a choice without
+            // triangles has no mesh to carry them.
+            let tris = triangles(m);
+            let targets = if tris == 0 { 0 } else { targets(ir, m) };
+            out.push((label.clone(), i, tris, targets));
         }
     }
     out.sort();
@@ -56,8 +60,12 @@ fn targets(ir: &ModelIr, m: &SubModel) -> usize {
 }
 
 /// `(sequence, frames)` of every sequence a default export keeps: not
-/// delta, frames loaded; sorted like [`crate::glb::animations`].
+/// delta, frames loaded; sorted like [`crate::glb::animations`]. None
+/// without bones: nothing to animate.
 pub fn animations(ir: &ModelIr) -> Vec<(String, u64)> {
+    if ir.bones.is_empty() {
+        return Vec::new();
+    }
     let mut out: Vec<(String, u64)> = (0..ir.sequences.len())
         .filter(|&si| pose::layer(ir, si).is_none())
         .filter_map(|si| {

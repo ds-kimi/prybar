@@ -124,8 +124,10 @@ def check_inspect(doc, info, notes, problems):
 
 
 def one(prybar, out, ref, render):
-    name = ref.rsplit("/", 1)[-1].rsplit(":", 1)[-1][:-4]
-    rep = run_json([prybar, "--json", "export", ref, "-o", out, "--flat"])
+    # The whole inner path, so two models named alike do not overwrite.
+    inner = ref.rsplit(":", 1)[-1][:-4]
+    name = inner.replace("\\", "/").removeprefix("models/").replace("/", "_")
+    rep = run_json([prybar, "--json", "export", ref, "-o", os.path.join(out, name), "--flat"])
     models = rep.get("models") or []
     if not models:
         return {"ref": ref, "problems": ["export failed: %s" % json.dumps(rep)[:400]]}

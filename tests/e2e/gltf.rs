@@ -52,7 +52,7 @@ fn check(r: &str, out: &Path) -> Result<(), String> {
 fn same(ir: &prybar_mdl::ir::ModelIr, doc: &Value) -> Result<(), String> {
     let mut diffs = Vec::new();
     let joints = doc["skins"][0]["joints"].as_array().map_or(0, Vec::len);
-    if joints != ir.bones.len() && !(joints == 0 && ir.bones.len() <= 1) {
+    if joints != ir.bones.len() {
         diffs.push(format!("joints {joints} != bones {}", ir.bones.len()));
     }
     let (want, got) = (expect::choices(ir), glb::choices(doc));
