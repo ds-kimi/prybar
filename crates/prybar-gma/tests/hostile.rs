@@ -30,7 +30,7 @@ fn forged_fields_error_instead_of_panicking() {
     assert!(matches!(neg, Err(Error::BadSize(_))));
     let huge = Gma::from_bytes(forged("a.lua", i64::MAX, 0)).unwrap();
     assert!(huge.read(&huge.entries[0]).is_err());
-    let bad_crc = Gma::from_bytes(forged("a.lua", 2, 0)).unwrap();
+    let bad_crc = Gma::from_bytes(forged("a.lua", 2, 1)).unwrap();
     assert!(matches!(
         bad_crc.read(&bad_crc.entries[0]),
         Err(Error::Crc(_))
@@ -48,4 +48,11 @@ fn sizes_past_four_gib_are_kept_exact() {
     let size = 5i64 << 30;
     let gma = Gma::from_bytes(forged("big.vtf", size, 0)).unwrap();
     assert_eq!(gma.entries[0].size, size as u64);
+}
+
+/// Packers such as fastgmad write 0 for every CRC; GMod loads those.
+#[test]
+fn zero_crc_means_unchecked() {
+    let gma = Gma::from_bytes(forged("a.lua", 2, 0)).unwrap();
+    assert_eq!(gma.read(&gma.entries[0]).unwrap(), b"hi");
 }

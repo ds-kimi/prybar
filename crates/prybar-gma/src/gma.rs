@@ -30,14 +30,17 @@ impl Gma {
         })
     }
 
-    /// Returns the entry's bytes, verified against the stored CRC.
+    /// Returns the entry's bytes, verified against the stored CRC. A CRC
+    /// of 0 means none was written (fastgmad, gmpublisher and other
+    /// packers skip it) and Garry's Mod loads such addons, so it is not
+    /// checked.
     pub fn read(&self, e: &Entry) -> Result<&[u8]> {
         let bad = || Error::BadSize(e.path.clone());
         let offset = usize::try_from(e.offset).map_err(|_| bad())?;
         let size = usize::try_from(e.size).map_err(|_| bad())?;
         let start = self.data_start.checked_add(offset).ok_or_else(bad)?;
         let bytes = Reader::new(&self.data).bytes(start, size)?;
-        if crc32fast::hash(bytes) != e.crc {
+        if e.crc != 0 && crc32fast::hash(bytes) != e.crc {
             return Err(Error::Crc(e.path.clone()));
         }
         Ok(bytes)
