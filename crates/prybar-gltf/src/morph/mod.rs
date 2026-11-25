@@ -2,9 +2,12 @@
 //! body group choice that has flexes, named after the descs in
 //! `mesh.extras.targetNames`, all weights 0. A target holds what
 //! `prybar-scene` gives with that desc at 1 and every other at 0, so
-//! stereo pairs come out as their left and right halves. glTF blends
-//! targets linearly; Source's flex ramps (split and combination flexes)
-//! are only exact at 0 and 1.
+//! stereo pairs come out as their left and right halves, minus the rest
+//! pose (every desc at 0). The mesh itself stays in its bind pose, as
+//! the viewport and the reference mesh show it: shapes a flex applies
+//! at 0 already (eyelid rest shapes) are in neither. glTF blends targets
+//! linearly; Source's flex ramps (split and combination flexes) are only
+//! exact at 0 and 1.
 
 mod shape;
 
