@@ -79,7 +79,11 @@ fn push(mut node: Value, prims: Vec<Value>, skinned: bool, st: &mut State) -> us
     if !prims.is_empty() {
         let mut mesh = json!({ "name": node["name"], "primitives": prims });
         if let Some(m) = &st.morph {
-            crate::morph::attach(&mut mesh, m);
+            if !crate::morph::attach(&mut mesh, m, &mut st.refs) {
+                st.notes.push(
+                    "Morph targets left out of some meshes: the export would get too large".into(),
+                );
+            }
         }
         st.meshes.push(mesh);
         node["mesh"] = (st.meshes.len() - 1).into();

@@ -41,10 +41,9 @@ pub fn build(
     notes: &mut Vec<String>,
 ) -> Option<Morph> {
     let ((used, deltas), count) = (used(ir, at), ir.flex_descs.len().min(MAX_TARGETS));
-    // glTF forbids an empty target list.
-    if used.is_empty() || count == 0 {
-        return None;
-    }
+    // glTF forbids an empty target list, and descs past the cap move
+    // nothing.
+    used.range(..count).next()?;
     // Each desc copies every float and walks every delta of the choice
     // once: count those, not the descs.
     let budget = MAX_WORK / base.vertices.len().saturating_add(deltas).max(1);
@@ -109,8 +108,15 @@ fn used(ir: &ModelIr, (pi, mi): (usize, usize)) -> (BTreeSet<usize>, usize) {
 }
 
 /// Adds the targets to every primitive of `mesh`, and its default
-/// weights and target names.
-pub fn attach(mesh: &mut Value, morph: &Morph) {
+/// weights and target names. Each primitive copies the whole target
+/// list into the JSON, so the copies are charged to `room` (accessor
+/// references left); `false`, and nothing added, once it runs out.
+pub fn attach(mesh: &mut Value, morph: &Morph, room: &mut usize) -> bool {
+    let prims = mesh["primitives"].as_array().map_or(0, Vec::len);
+    let Some(left) = room.checked_sub(prims.saturating_mul(morph.names.len())) else {
+        return false;
+    };
+    *room = left;
     if let Some(prims) = mesh["primitives"].as_array_mut() {
         for p in prims {
             p["targets"] = morph.targets.clone();
@@ -118,4 +124,5 @@ pub fn attach(mesh: &mut Value, morph: &Morph) {
     }
     mesh["weights"] = json!(vec![0.0; morph.names.len()]);
     mesh["extras"] = json!({ "targetNames": morph.names });
+    true
 }

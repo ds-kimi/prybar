@@ -36,7 +36,9 @@ pub fn sequence(ir: &ModelIr, seq: usize, bones: &[usize], buf: &mut Builder) ->
         ..Lists::default()
     };
     for (b, &node) in bones.iter().enumerate() {
-        for (path, values, width) in bone(&frames, b) {
+        for (path, values, width) in
+            bone(&frames, b, ir.bones.get(b).map_or([0.0; 3], |x| x.position))
+        {
             channel(&mut lists, (node, path), (&values, width), buf);
         }
     }
@@ -47,11 +49,15 @@ pub fn sequence(ir: &ModelIr, seq: usize, bones: &[usize], buf: &mut Builder) ->
 }
 
 /// Translation and rotation keys of bone `b` over `frames`. glTF
-/// rejects NaN; a broken stored position component stays at 0.
-fn bone(frames: &[Vec<Pose>], b: usize) -> [(&'static str, Vec<f32>, usize); 2] {
+/// rejects NaN; a broken stored position component falls back to the
+/// bind one, as the viewport holds it.
+fn bone(frames: &[Vec<Pose>], b: usize, bind: [f32; 3]) -> [(&'static str, Vec<f32>, usize); 2] {
     let at = |f: &Vec<Pose>| f.get(b).copied().unwrap_or_default();
-    let finite = |x: f32| if x.is_finite() { x } else { 0.0 };
-    let t = frames.iter().flat_map(|f| at(f).position.map(finite));
+    let fix = |c: usize, x: f32| [x, bind[c], 0.0].into_iter().find(|v| v.is_finite());
+    let t = frames
+        .iter()
+        .flat_map(|f| (0..3).map(move |c| fix(c, at(f).position[c])));
+    let t = t.map(Option::unwrap_or_default);
     let r = rotations(frames.iter().map(|f| at(f).quat));
     [("translation", t.collect(), 3), ("rotation", r, 4)]
 }

@@ -16,6 +16,8 @@ pub struct State<'a> {
     /// Morph targets of the choice being written, shared by its LODs.
     pub morph: Option<Morph>,
     pub anims: Vec<Value>,
+    /// Morph target references still allowed in the JSON.
+    pub refs: usize,
     /// Set once the size cap was hit, so it is noted only once.
     pub skipped: bool,
 }
@@ -31,6 +33,7 @@ impl<'a> State<'a> {
             attrs: None,
             morph: None,
             anims: Vec::new(),
+            refs: crate::buffer::MAX_ACCESSORS,
             skipped: false,
         }
     }

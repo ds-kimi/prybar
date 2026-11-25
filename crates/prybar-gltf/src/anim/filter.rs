@@ -80,7 +80,7 @@ fn changed(seq: &Sequence, anim: &Animation, skipped: &mut Skipped) {
 const WHY: [&str; 6] = [
     "delta (additive) sequences left out, --all-sequences keeps them",
     "sequences left out: their frames are in a .ani file that was not loaded",
-    "sequences left out: no frames prybar can read",
+    "sequences left out: no frames, or frames in a layout prybar does not read yet",
     "sequences left out: they point to no animation",
     "sequences blend several animations; only the first of each was exported",
     "sequences have root motion, which was left out: they play in place",
