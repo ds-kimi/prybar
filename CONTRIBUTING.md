@@ -132,6 +132,11 @@ every exemption. Keep the overrun as small as you can.
 - `prybar-mdl` `tests/gmod_anim/` decodes every animation of the GMod VPK
   (with the model's `.ani` when present); run it with `--release`, it is
   slow in debug builds.
+- `tests/e2e` exports real models to glTF and compares each file with its
+  MDL (joints, LOD 0 triangles and morph targets per body group choice,
+  one animation per kept sequence with its frame count). It is ignored by
+  default: `PRYBAR_E2E_GAME_DIR=<GarrysMod>/garrysmod cargo test --release
+  -p prybar-e2e -- --ignored`. Packages it does not find are skipped.
 - QC golden tests (`prybar-export` `tests/qc/`) use `insta` snapshots in
   `tests/qc/snapshots/`. After an intended QC change, regenerate them with
   `INSTA_UPDATE=always cargo test -p prybar-export --test qc` and review
@@ -202,6 +207,14 @@ scripts/verify/corpus.sh           # real models by MDL version -> docs/evidence
 `gltf.sh` reports vertices, triangles, bones, vertex groups, shape keys, actions with frame ranges, and images that
 failed to load. `corpus.sh` needs a built `prybar` (default `target/debug/prybar`) and the games from `prybar games`.
 `scripts/verify/make_sample.py` writes a Blender cube glb to sanity-check the scripts.
+
+```sh
+python3 -I scripts/verify/gltf_e2e.py target/release/prybar docs/evidence/gltf [--render] <model ref>...
+```
+
+exports each model, runs the validator and a Blender import, and checks that every mesh node keeps its vertices,
+triangles and shape keys in Blender, that bones and actions match the glTF, and that joints match `prybar inspect`.
+It prints one line per model and writes `report.json`; `--render` adds a Blender render per model to look at.
 
 ## Structure
 

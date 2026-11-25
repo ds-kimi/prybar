@@ -1,6 +1,8 @@
 """Headless Blender import of a glb/gltf; prints one JSON document.
 
-Run: blender -b --python blender_inspect.py -- <file>
+Run: blender -b --python blender_inspect.py -- <file> [render.png]
+With a PNG path, also renders the visible meshes (nodes whose glTF
+extras say `visible: false` are hidden) from a front-left angle.
 """
 import json
 import os
@@ -8,13 +10,17 @@ import sys
 
 import bpy
 
-path = sys.argv[sys.argv.index("--") + 1]
+args = sys.argv[sys.argv.index("--") + 1:]
+path = args[0]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=path)
 
 meshes, bones, groups, shapes = [], 0, 0, 0
 verts = tris = 0
-for o in bpy.data.objects:
+# The importer adds a bone-display sphere: not part of the model.
+shapes_ = {b.custom_shape for o in bpy.data.objects if o.pose for b in o.pose.bones}
+placed = [o for o in bpy.data.objects if o.users_collection and o not in shapes_]
+for o in placed:
     if o.type == "MESH":
         m = o.data
         m.calc_loop_triangles()
@@ -31,7 +37,7 @@ actions = [{"name": a.name, "frames": [a.frame_range[0], a.frame_range[1]]} for 
 images = [{"name": i.name, "size": list(i.size), "has_data": bool(i.has_data or i.packed_file)} for i in bpy.data.images]
 print("PRYBAR_JSON " + json.dumps({
     "file": os.path.basename(path),
-    "objects": len(bpy.data.objects),
+    "objects": len(placed),
     "meshes": meshes,
     "vertices": verts,
     "triangles": tris,
@@ -42,3 +48,39 @@ print("PRYBAR_JSON " + json.dumps({
     "images": images,
     "missing_images": [i["name"] for i in images if not i["has_data"]],
 }))
+
+
+def render(png):
+    """Workbench render with textures, camera framed on visible meshes."""
+    from mathutils import Vector
+    shown = [o for o in placed if o.type == "MESH" and o.get("visible", True)]
+    for o in placed:
+        if o.type == "MESH" and o not in shown:
+            o.hide_render = True
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    # Posed (armature-deformed) vertices: bound_box ignores the skin.
+    pts = [o.matrix_world @ v.co for o in shown for v in o.evaluated_get(graph).to_mesh().vertices]
+    if not pts:
+        return
+    lo = Vector([min(p[i] for p in pts) for i in range(3)])
+    hi = Vector([max(p[i] for p in pts) for i in range(3)])
+    mid, size = (lo + hi) / 2, max((hi - lo).length, 1e-3)
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    bpy.context.scene.collection.objects.link(cam)
+    cam.location = mid + Vector((-0.8, -1.2, 0.6)).normalized() * size * 1.6
+    cam.rotation_euler = (mid - cam.location).to_track_quat("-Z", "Y").to_euler()
+    cam.data.clip_end = size * 10
+    cam.data.clip_start = size / 1000
+    scene = bpy.context.scene
+    scene.camera = cam
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.display.shading.color_type = "TEXTURE"
+    scene.display.shading.light = "STUDIO"
+    scene.render.resolution_x = scene.render.resolution_y = 640
+    scene.render.filepath = png
+    bpy.ops.render.render(write_still=True)
+
+
+if len(args) > 1:
+    render(args[1])
