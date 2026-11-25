@@ -1,0 +1,27 @@
+[package]
+name = "prybar-render"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+publish.workspace = true
+description = "Headless CPU renderer for Source models, built on prybar-scene"
+
+[dependencies]
+prybar-mdl = { path = "../prybar-mdl" }
+prybar-scene = { path = "../prybar-scene" }
+prybar-vtf = { path = "../prybar-vtf" }
+glam = "0.30"
+png = "0.18"
+serde.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+criterion.workspace = true
+png = "0.18"
+
+[[bench]]
+name = "render"
+harness = false
+
+[lints]
+workspace = true

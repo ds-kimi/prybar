@@ -137,6 +137,13 @@ every exemption. Keep the overrun as small as you can.
   one animation per kept sequence with its frame count). It is ignored by
   default: `PRYBAR_E2E_GAME_DIR=<GarrysMod>/garrysmod cargo test --release
   -p prybar-e2e -- --ignored`. Packages it does not find are skipped.
+  The same crate renders each model headless (`--test render`, four
+  angles plus one posed frame); set `PRYBAR_E2E_OUT=<absolute dir>` to
+  keep the PNGs and look at them.
+- `prybar-render` compares renders of synthetic models with the PNGs in
+  `tests/render/snapshots/` (a few pixels of tolerance). After an intended
+  change, regenerate them with `PRYBAR_BLESS=1 cargo test -p prybar-render`
+  and look at every image before committing.
 - QC golden tests (`prybar-export` `tests/qc/`) use `insta` snapshots in
   `tests/qc/snapshots/`. After an intended QC change, regenerate them with
   `INSTA_UPDATE=always cargo test -p prybar-export --test qc` and review
@@ -160,7 +167,7 @@ corpus stays small. Seeds are regenerated from our own writers with
 model plus its `.ani` file from one input: the first two bytes (u16 LE)
 give the MDL length, the rest is the `.ani`. The `gltf_export` target reads
 a model with its geometry: two u32 LE lengths (MDL, VVD), then the MDL, VVD
-and VTX bytes back to back.
+and VTX bytes back to back; the `render` target reads the same layout.
 
 On Windows (MSVC), the fuzzer needs the ASan runtime
 `clang_rt.asan_dynamic-x86_64.dll` on `PATH`. It ships with Visual Studio's
@@ -170,7 +177,7 @@ On Windows (MSVC), the fuzzer needs the ASan runtime
 ## Benchmarks
 
 ```sh
-cargo bench -p prybar-vpk -p prybar-gma -p prybar-mdl -p prybar-export
+cargo bench -p prybar-vpk -p prybar-gma -p prybar-mdl -p prybar-export -p prybar-render
 ```
 
 ## Round-trip harness

@@ -31,7 +31,7 @@ impl Textures for GltfTextures<'_> {
         let (chain, broken) = patch::chain(text, self.sources);
         let mut info = info(name, &chain);
         if let Some(why) = broken {
-            info.notes
+            info.lookup
                 .push(format!("Material {name}: patched material {why}"));
         }
         Ok(info)
@@ -75,6 +75,7 @@ fn info(name: &str, chain: &[String]) -> MaterialInfo {
         alpha,
         double_sided: on("$nocull"),
         notes,
+        lookup: Vec::new(),
     }
 }
 

@@ -5,7 +5,6 @@
 
 mod declare;
 mod png;
-mod source;
 mod texture;
 mod variants;
 
@@ -15,7 +14,7 @@ use prybar_mdl::ir::ModelIr;
 use serde_json::{json, Value};
 
 pub use declare::extend;
-pub use source::{Alpha, MaterialInfo, NoTextures, Textures};
+pub use prybar_scene::material::{Alpha, MaterialInfo, NoTextures, Textures};
 
 use crate::buffer::Builder;
 
@@ -82,6 +81,7 @@ impl<'a> Materials<'a> {
                 (MaterialInfo::default(), false)
             }
         };
+        self.notes.append(&mut info.lookup);
         self.notes.append(&mut info.notes);
         if found && info.base.is_none() {
             self.notes.push(format!(

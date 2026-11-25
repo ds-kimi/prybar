@@ -4639,6 +4639,7 @@ name = "prybar-e2e"
 version = "0.3.2"
 dependencies = [
  "prybar-mdl",
+ "prybar-render",
  "prybar-scene",
  "prybar-service",
  "serde_json",
@@ -4758,6 +4759,20 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "prybar-render"
+version = "0.3.2"
+dependencies = [
+ "criterion 0.5.1",
+ "glam",
+ "png 0.18.1",
+ "proptest",
+ "prybar-mdl",
+ "prybar-scene",
+ "prybar-vtf",
+ "serde",
 ]
 
 [[package]]
