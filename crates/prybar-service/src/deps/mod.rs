@@ -1,0 +1,142 @@
+//! Every file a model needs in game, and where each one was found.
+//!
+//! The walk follows what the engine loads: the model and its companions,
+//! each material under every `$cdmaterials` folder, the VMT include chain
+//! and every texture parameter, `$includemodel`s (recursively), and the
+//! sounds its animation events play. Lookups go through the same
+//! `texture::Sources` as previews and exports, so a file the preview
+//! finds is a file this list reports.
+
+mod bundle;
+mod companion;
+mod material;
+mod model;
+mod params;
+mod sound;
+mod stage;
+#[cfg(test)]
+mod tests;
+mod walk;
+
+pub use bundle::{bundle, BundleFormat, BundleReport, BundleRequest, Skipped};
+
+use crate::texture::Sources;
+use crate::Result;
+use serde::Serialize;
+use std::path::PathBuf;
+use walk::Walk;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    Model,
+    /// `.vvd`, `.vtx`, `.phy`, `.ani` next to a model.
+    Companion,
+    IncludedModel,
+    Material,
+    Texture,
+    Sound,
+    /// A sound script entry (`Weapon_Pistol.Single`): resolved by the
+    /// game's sound scripts, which this list does not read.
+    SoundScript,
+}
+
+/// Where a dependency was found; `missing` when no root holds it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DepOrigin {
+    /// The model's own folder tree on disk.
+    Loose,
+    /// The package the model was read from.
+    Package,
+    GameFolder,
+    GameVpk,
+    Missing,
+    /// Not a file: a sound script name.
+    NotAFile,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Dep {
+    pub kind: Kind,
+    /// Game path (`materials/models/props/crate.vmt`), lowercase.
+    pub path: String,
+    pub origin: DepOrigin,
+    /// The folder or package it was found in.
+    pub found_in: Option<String>,
+    /// Game paths of the files that need it, in the order met.
+    pub required_by: Vec<String>,
+    /// Paths looked for when the file is missing under several names.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tried: Vec<String>,
+    /// The file on disk, or the package holding it; read by `bundle`.
+    #[serde(skip)]
+    pub file: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DepFailure {
+    pub model: String,
+    pub error: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DepsReport {
+    /// Game paths of the models asked for.
+    pub models: Vec<String>,
+    pub files: Vec<Dep>,
+    /// Game paths of the files no root holds.
+    pub missing: Vec<String>,
+    /// Every folder and package searched, in order.
+    pub searched: Vec<String>,
+    pub failures: Vec<DepFailure>,
+    pub notes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DepsOptions {
+    /// Recurse into subfolders of a folder input.
+    pub recursive: bool,
+    /// Game folders searched after the model's own tree; `None` uses the
+    /// configured games.
+    pub game_dirs: Option<Vec<PathBuf>>,
+}
+
+/// Dependencies of every model the inputs name (files, folders,
+/// wildcards, `pkg.vpk:models/x.mdl`), merged into one list. One model
+/// that cannot be read is an error; in a batch it becomes a failure.
+pub fn deps(inputs: &[String], opts: &DepsOptions) -> Result<DepsReport> {
+    let games = opts.game_dirs.clone().unwrap_or_else(configured_games);
+    let (mut walk, mut searched, mut errors) = (Walk::default(), Vec::new(), Vec::new());
+    for arg in inputs {
+        let batch = crate::source::expand(arg, opts.recursive)?;
+        let model_arg = |stem: &str| match &batch.package {
+            Some(p) => format!("{}:{stem}.mdl", p.path().display()),
+            None => format!("{stem}.mdl"),
+        };
+        let Some(first) = batch.stems.first() else {
+            continue;
+        };
+        let sources = Sources::for_model(&model_arg(first), &games);
+        for label in sources.describe() {
+            if !searched.contains(&label) {
+                searched.push(label);
+            }
+        }
+        for stem in &batch.stems {
+            if let Err(e) = model::root(&mut walk, &sources, &batch, stem) {
+                errors.push((model_arg(stem), e));
+            }
+        }
+    }
+    if walk.models.is_empty() && errors.len() == 1 {
+        return Err(errors.remove(0).1);
+    }
+    Ok(walk.finish(searched, errors))
+}
+
+fn configured_games() -> Vec<PathBuf> {
+    crate::tools::config_get()
+        .map(|c| c.games.into_iter().map(|g| g.game_dir).collect())
+        .unwrap_or_default()
+}

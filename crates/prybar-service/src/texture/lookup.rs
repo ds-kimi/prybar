@@ -36,7 +36,8 @@ fn material(ir: &ModelIr, name: &str, sources: &Sources) -> MaterialReport {
     let (base, cutout) = text.map_or((None, false), |t| keys(t, sources));
     let texture_location = base
         .as_ref()
-        .and_then(|b| sources.locate(&format!("materials/{b}.vtf")));
+        .and_then(|b| sources.locate(&format!("materials/{b}.vtf")))
+        .map(|l| l.location);
     MaterialReport {
         name: name.to_owned(),
         vmt: vmt.map(|(p, f)| (p, f.location)),
@@ -48,7 +49,7 @@ fn material(ir: &ModelIr, name: &str, sources: &Sources) -> MaterialReport {
 }
 
 /// Tries the name under every `$cdmaterials` folder, in model order.
-pub(super) fn find_vmt(
+pub(crate) fn find_vmt(
     ir: &ModelIr,
     name: &str,
     sources: &Sources,

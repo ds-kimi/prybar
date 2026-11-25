@@ -2,6 +2,7 @@
 //! only parse arguments and print; everything here returns serializable
 //! reports so both can hand agents the same JSON.
 
+pub mod deps;
 mod error;
 pub mod model;
 pub mod ops;

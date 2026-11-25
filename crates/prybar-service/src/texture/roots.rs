@@ -28,3 +28,29 @@ pub fn game_vpks(dir: &Path) -> impl Iterator<Item = PathBuf> {
     vpks.sort();
     vpks.into_iter()
 }
+
+/// `dir/path` as a file. Names in models and VMTs are lowercased while
+/// a loose tree keeps the modder's case; on a case-sensitive file system
+/// a miss is retried folder by folder ignoring case, as the engine does.
+pub fn file(dir: &Path, path: &str) -> Option<PathBuf> {
+    let exact = dir.join(path);
+    if exact.is_file() {
+        return Some(exact);
+    }
+    if cfg!(any(windows, target_os = "macos")) {
+        return None;
+    }
+    let mut at = dir.to_path_buf();
+    for seg in path.split('/').filter(|s| !s.is_empty()) {
+        let entry = std::fs::read_dir(&at)
+            .ok()?
+            .filter_map(|e| e.ok())
+            .find(|e| {
+                e.file_name()
+                    .to_str()
+                    .is_some_and(|n| n.eq_ignore_ascii_case(seg))
+            })?;
+        at = entry.path();
+    }
+    at.is_file().then_some(at)
+}
