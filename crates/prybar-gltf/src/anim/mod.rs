@@ -22,13 +22,12 @@ pub fn build(ir: &ModelIr, opts: &Options, bones: &[usize], st: &mut State<'_>) 
         return;
     }
     let mut skipped = Skipped::default();
-    let mut still = None;
     for si in 0..ir.sequences.len() {
         let room = MAX_BIN.saturating_sub(st.buf.bin.len());
         if !filter::wanted(ir, si, (opts, bones.len(), room), &mut skipped) {
             continue;
         }
-        if let Some(a) = track::sequence(ir, si, bones, &mut st.buf, &mut still) {
+        if let Some(a) = track::sequence(ir, si, bones, &mut st.buf) {
             st.anims.push(a);
         }
     }

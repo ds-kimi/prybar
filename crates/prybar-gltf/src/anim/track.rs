@@ -14,24 +14,21 @@ struct Lists {
     /// are all constant leaves no unused accessor.
     times: Vec<f32>,
     input: Option<usize>,
+    /// The first and last key time, for channels that never change:
+    /// two keys keep the clip as long as the sequence.
+    ends: Option<usize>,
 }
 
 /// Sequence `seq` as one glTF animation, keyed at each stored frame
 /// (time = frame / fps) with linear interpolation. A channel that never
-/// changes is one key at time 0, read from `still` (a shared accessor,
-/// created on first use). `None` when the sequence has no frames.
-pub fn sequence(
-    ir: &ModelIr,
-    seq: usize,
-    bones: &[usize],
-    buf: &mut Builder,
-    still: &mut Option<usize>,
-) -> Option<Value> {
+/// changes is keyed at the first and last time only. `None` when the
+/// sequence has no frames.
+pub fn sequence(ir: &ModelIr, seq: usize, bones: &[usize], buf: &mut Builder) -> Option<Value> {
     // `frame` gives every stored frame, so a stored one means a key.
     let anim = pose::animation(ir, seq).filter(|a| !a.frames.is_empty())?;
-    let fps = pose::rate(anim);
+    let (fps, post) = (pose::rate(anim), pose::layer(ir, seq) == Some(true));
     let frames: Vec<Vec<Pose>> = (0..anim.frames.len().min(pose::MAX_FRAMES))
-        .filter_map(|f| pose::frame(&ir.bones, anim, f))
+        .filter_map(|f| pose::frame(&ir.bones, anim, f, post))
         .collect();
     let times = (0..frames.len()).map(|f| f as f32 / fps).collect();
     let mut lists = Lists {
@@ -40,7 +37,7 @@ pub fn sequence(
     };
     for (b, &node) in bones.iter().enumerate() {
         for (path, values, width) in bone(&frames, b) {
-            channel(&mut lists, (node, path), (&values, width), still, buf);
+            channel(&mut lists, (node, path), (&values, width), buf);
         }
     }
     Some(json!({
@@ -89,22 +86,20 @@ fn channel(
     lists: &mut Lists,
     (node, path): (usize, &str),
     (values, width): (&[f32], usize),
-    still: &mut Option<usize>,
     buf: &mut Builder,
 ) {
     let first = values.get(..width).unwrap_or_default();
     let constant = values.chunks_exact(width).all(|k| k == first);
     let kind = if width == 3 { "VEC3" } else { "VEC4" };
-    let (input, output) = if constant {
-        let input = *still.get_or_insert_with(|| buf.keys(&[0.0], (1, "SCALAR"), true));
-        (input, buf.keys(first, (width, kind), false))
+    let ends = [0.0, lists.times.last().copied().unwrap_or_default()];
+    let doubled = [first, first].concat();
+    let (slot, keys, data) = if constant && lists.times.len() > 2 {
+        (&mut lists.ends, &ends[..], &doubled[..])
     } else {
-        let times = &lists.times;
-        let input = *lists
-            .input
-            .get_or_insert_with(|| buf.keys(times, (1, "SCALAR"), true));
-        (input, buf.keys(values, (width, kind), false))
+        (&mut lists.input, &lists.times[..], values)
     };
+    let input = *slot.get_or_insert_with(|| buf.keys(keys, (1, "SCALAR"), true));
+    let output = buf.keys(data, (width, kind), false);
     let sampler = lists.samplers.len();
     lists
         .samplers

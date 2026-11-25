@@ -4,6 +4,7 @@
 use prybar_mdl::ir::{Animation, ModelIr, Sequence};
 use prybar_scene::pose;
 
+use crate::buffer::MAX_BIN;
 use crate::Options;
 
 /// Bytes one bone spends per key: translation and rotation floats,
@@ -46,7 +47,7 @@ pub fn wanted(
         return false;
     };
     let keys = anim.frames.len().min(pose::MAX_FRAMES) + 1;
-    let list = if pose::is_delta(ir, si) && !opts.all_sequences {
+    let list = if pose::layer(ir, si).is_some() && !opts.all_sequences {
         &mut skipped.delta
     } else if anim.frames.is_empty() && anim.frame_count > 0 && anim.flags & FRAME_ANIM == 0 {
         &mut skipped.missing
@@ -76,34 +77,38 @@ fn changed(seq: &Sequence, anim: &Animation, skipped: &mut Skipped) {
     }
 }
 
+/// Why the fixed-text lists of [`Skipped`] are noted.
+const WHY: [&str; 6] = [
+    "delta (additive) sequences left out, use all sequences to keep them",
+    "sequences left out: their frames are in a .ani file that was not loaded",
+    "sequences left out: no frames prybar can read",
+    "sequences left out: they point to no animation",
+    "sequences blend several animations; only the first of each was exported",
+    "sequences have root motion, which was left out: they play in place",
+];
+
 pub fn notes(s: &Skipped, out: &mut Vec<String>) {
-    let lines = [
-        (
-            &s.delta,
-            "delta (additive) sequences left out, use all sequences to keep them",
-        ),
-        (
-            &s.missing,
-            "sequences left out: their frames are in a .ani file that was not loaded",
-        ),
-        (&s.empty, "sequences left out: no frames prybar can read"),
-        (&s.broken, "sequences left out: they point to no animation"),
-        (&s.big, "sequences left out: the export would pass 1024 MiB"),
-        (&s.long, "sequences were cut to their first 4096 frames"),
-        (
-            &s.blended,
-            "sequences blend several animations; only the first of each was exported",
-        ),
-        (
-            &s.moving,
-            "sequences have root motion, which was left out: they play in place",
-        ),
-    ];
-    out.extend(
-        lines
-            .into_iter()
-            .filter_map(|(names, what)| line(names, what)),
+    let big = format!(
+        "sequences left out: the export would pass {} MiB",
+        MAX_BIN >> 20
     );
+    let long = format!(
+        "sequences were cut to their first {} frames",
+        pose::MAX_FRAMES
+    );
+    let lines = [
+        (&s.delta, WHY[0]),
+        (&s.missing, WHY[1]),
+        (&s.empty, WHY[2]),
+        (&s.broken, WHY[3]),
+        (&s.big, &big),
+        (&s.long, &long),
+        (&s.blended, WHY[4]),
+        (&s.moving, WHY[5]),
+    ];
+    for (names, what) in lines {
+        out.extend(line(names, what));
+    }
 }
 
 /// `3 <what> (a, b, c)`, at most 5 names then `and N more`.

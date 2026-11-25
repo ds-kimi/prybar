@@ -1,7 +1,9 @@
 use glam::Mat4;
 use prybar_mdl::ir::{Bone, ModelIr, Pose};
 
-use super::{animation, blend, compose, frame, inverse_bind, parent, rate, span, MAX_FRAMES};
+use super::{
+    animation, blend, compose, frame, inverse_bind, layer, parent, rate, span, MAX_FRAMES,
+};
 
 /// `STUDIO_LOOPING` on a sequence.
 const LOOPING: i32 = 0x0001;
@@ -28,11 +30,13 @@ impl Clip {
         if a.frames.is_empty() || ir.bones.is_empty() {
             return None;
         }
-        let count = a.frames.len().min(MAX_FRAMES);
+        let (count, post) = (a.frames.len().min(MAX_FRAMES), layer(ir, seq) == Some(true));
         Some(Self {
             fps: rate(a),
             looping: s.flags & LOOPING != 0,
-            frames: (0..count).filter_map(|i| frame(&ir.bones, a, i)).collect(),
+            frames: (0..count)
+                .filter_map(|i| frame(&ir.bones, a, i, post))
+                .collect(),
             bones: ir.bones.clone(),
             inverse: ir
                 .bones
