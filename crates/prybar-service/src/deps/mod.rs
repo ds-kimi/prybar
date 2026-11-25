@@ -77,7 +77,8 @@ pub struct Dep {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DepFailure {
-    pub model: String,
+    /// The model, or the input argument when it named no readable model.
+    pub input: String,
     pub error: String,
 }
 
@@ -104,12 +105,17 @@ pub struct DepsOptions {
 }
 
 /// Dependencies of every model the inputs name (files, folders,
-/// wildcards, `pkg.vpk:models/x.mdl`), merged into one list. One model
-/// that cannot be read is an error; in a batch it becomes a failure.
+/// wildcards, `pkg.vpk:models/x.mdl`), merged into one list. A model
+/// that cannot be read is a failure in the report; when no model could
+/// be read at all, the first error is returned instead.
 pub fn deps(inputs: &[String], opts: &DepsOptions) -> Result<DepsReport> {
+    let dirs = opts.game_dirs.clone().unwrap_or_else(configured_games);
     let mut run = Run {
-        games: opts.game_dirs.clone().unwrap_or_else(configured_games),
-        ..Run::default()
+        games: Sources::games(&dirs),
+        walk: Walk::default(),
+        sources: HashMap::new(),
+        searched: Vec::new(),
+        errors: Vec::new(),
     };
     for arg in inputs {
         match crate::source::expand(arg, opts.recursive) {
@@ -117,15 +123,15 @@ pub fn deps(inputs: &[String], opts: &DepsOptions) -> Result<DepsReport> {
             Err(e) => run.errors.push((arg.clone(), e)),
         }
     }
-    if run.walk.models.is_empty() && run.errors.len() == 1 {
+    if run.walk.models.is_empty() && !run.errors.is_empty() {
         return Err(run.errors.remove(0).1);
     }
     Ok(run.walk.finish(run.searched, run.errors))
 }
 
-#[derive(Default)]
 struct Run {
-    games: Vec<PathBuf>,
+    /// Game roots, opened once for every tree.
+    games: Sources,
     walk: Walk,
     /// One `Sources` per model tree or package: models from different
     /// trees in one folder must each find their own materials.
@@ -145,8 +151,9 @@ fn input(run: &mut Run, batch: &crate::source::Batch) {
             Some(p) => p.path().display().to_string(),
             None => tree_root(Path::new(&arg)).map_or(String::new(), |r| r.display().to_string()),
         };
+        run.walk.tree.clone_from(&key);
         let sources = run.sources.entry(key).or_insert_with(|| {
-            let sources = Sources::for_model(&arg, &run.games);
+            let sources = Sources::with_model(&arg, &run.games);
             for label in sources.describe() {
                 if !run.searched.contains(&label) {
                     run.searched.push(label);

@@ -69,40 +69,32 @@ fn texture_params_skip_runtime_names_and_follow_patches() {
 #[test]
 fn a_material_included_by_another_still_walks_its_own_textures() {
     let tmp = tempfile::tempdir().unwrap();
-    let put = |rel: &str, text: &str| {
-        let path = tmp.path().join(rel);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, text).unwrap();
+    std::fs::create_dir_all(tmp.path().join("materials/m")).unwrap();
+    for (name, text) in [
+        ("a", "patch { include m/b replace { $basetexture m/x } }"),
+        ("b", "x { $basetexture m/y $bumpmap m/y_n }"),
+    ] {
+        std::fs::write(tmp.path().join(format!("materials/m/{name}.vmt")), text).unwrap();
+    }
+    let slot = |n: &str| Material {
+        name: n.into(),
+        ..Default::default()
     };
-    put(
-        "materials/m/a.vmt",
-        "patch { include m/b replace { $basetexture m/x } }",
-    );
-    put("materials/m/b.vmt", "x { $basetexture m/y $bumpmap m/y_n }");
     let ir = ModelIr {
-        materials: ["a", "b"]
-            .map(|n| Material {
-                name: n.into(),
-                flags: 0,
-            })
-            .to_vec(),
+        materials: vec![slot("a"), slot("b")],
         material_dirs: vec!["m/".into()],
         ..Default::default()
     };
     let mdl = tmp.path().join("models/x.mdl");
     let sources = Sources::for_model(&mdl.to_string_lossy(), &[]);
     let mut walk = Walk::default();
-    for m in &ir.materials {
-        super::material::material(&mut walk, &sources, &ir, &m.name, "models/x.mdl");
+    for m in ["a", "b"] {
+        super::material::material(&mut walk, &sources, &ir, m, "models/x.mdl");
     }
     let r = walk.finish(Vec::new(), Vec::new());
-    let want = [
-        "materials/m/x.vtf",
-        "materials/m/y.vtf",
-        "materials/m/y_n.vtf",
-    ];
+    let want = ["x", "y", "y_n"].map(|t| format!("materials/m/{t}.vtf"));
     assert!(
-        want.iter().all(|w| r.missing.iter().any(|m| m == w)),
+        want.iter().all(|w| r.missing.contains(w)),
         "{:?}",
         r.missing
     );

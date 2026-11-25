@@ -16,6 +16,12 @@ pub(super) fn root(walk: &mut Walk, sources: &Sources, batch: &Batch, stem: &str
     let ir = crate::model::load(origin, stem)?;
     let path = game_path(batch, stem, &ir);
     let disk = batch.package.is_none().then_some(stem);
+    if walk.models.contains(&path) {
+        walk.notes.push(format!(
+            "{stem}: same game path as an earlier model, {path}; skipped"
+        ));
+        return Ok(());
+    }
     let at = companion::own(sources, &path, disk, ".mdl");
     walk.models.push(path.clone());
     if walk.add(Dep::at(Kind::Model, &path, at, None)) {

@@ -35,3 +35,10 @@ fn every_tree_in_a_folder_searches_its_own_materials() {
     );
     assert_eq!(r.searched.len(), 2, "{:?}", r.searched);
 }
+
+/// Several inputs and none readable: an error, never an empty bundle.
+#[test]
+fn no_readable_model_is_an_error() {
+    let none = ["nothing/", "gone.vpk:models/x.mdl"].map(String::from);
+    assert!(deps(&none, &opts(&[])).is_err());
+}

@@ -10,10 +10,12 @@ pub(super) struct Walk {
     index: HashMap<String, usize>,
     pub models: Vec<String>,
     pub notes: Vec<String>,
-    /// Materials whose own chain was read. Kept apart from the list: a
-    /// VMT first met as another material's include still needs its own
-    /// textures walked when a slot names it.
-    pub walked: std::collections::HashSet<String>,
+    /// `(tree, material)` pairs whose chain was read. Kept apart from
+    /// the list: a VMT first met as another material's include, or in
+    /// another tree that lacked some of its files, is walked again.
+    pub walked: std::collections::HashSet<(String, String)>,
+    /// The model tree or package being walked.
+    pub tree: String,
 }
 
 impl Walk {
@@ -31,7 +33,8 @@ impl Walk {
             }
             let found = old.origin == DepOrigin::Missing && dep.origin != DepOrigin::Missing;
             if found {
-                (old.origin, old.found_in, old.file) = (dep.origin, dep.found_in, dep.file);
+                (old.kind, old.origin) = (dep.kind, dep.origin);
+                (old.found_in, old.file) = (dep.found_in, dep.file);
                 old.tried.clear();
             }
             return found;
@@ -50,8 +53,8 @@ impl Walk {
             .collect();
         let failures = errors
             .into_iter()
-            .map(|(model, e)| DepFailure {
-                model,
+            .map(|(input, e)| DepFailure {
+                input,
                 error: e.to_string(),
             })
             .collect();
