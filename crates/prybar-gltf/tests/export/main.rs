@@ -1,9 +1,12 @@
 //! End-to-end checks of the writer on synthetic models: the Khronos
 //! validator (when installed), a JSON snapshot and arbitrary input.
 
+mod animation;
 mod arbitrary;
 mod fixtures;
 mod materials;
+mod morph;
+mod readback;
 mod texture_map;
 mod validate;
 
@@ -67,7 +70,7 @@ fn static_model_without_bones_converts_on_each_node() {
         &ir,
         &Options {
             units: Units::Source,
-            lods: false,
+            ..Options::default()
         },
     );
     validate::glb(&doc, "static");

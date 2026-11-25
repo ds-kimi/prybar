@@ -1,5 +1,6 @@
 //! The binary buffer and the bufferViews and accessors that slice it.
 
+mod sparse;
 mod typed;
 
 use serde_json::{json, Value};
@@ -62,4 +63,19 @@ impl Builder {
         self.accessors.push(acc);
         self.accessors.len() - 1
     }
+}
+
+/// Written as the exact f64 of each f32 so the validator's comparison
+/// with the buffer contents matches to the bit.
+pub(crate) fn min_max(data: &[f32], width: usize) -> Value {
+    let mut min = vec![f32::MAX; width];
+    let mut max = vec![f32::MIN; width];
+    for v in data.chunks_exact(width.max(1)) {
+        for (c, &x) in v.iter().enumerate() {
+            min[c] = min[c].min(x);
+            max[c] = max[c].max(x);
+        }
+    }
+    let wide = |v: Vec<f32>| v.into_iter().map(f64::from).collect::<Vec<_>>();
+    json!({ "min": wide(min), "max": wide(max) })
 }

@@ -9,4 +9,4 @@ mod root;
 mod rotate;
 
 pub use desc::animations;
-pub use root::{movement_at, root_to_smd};
+pub use root::{movement_at, root_rest, root_to_smd};

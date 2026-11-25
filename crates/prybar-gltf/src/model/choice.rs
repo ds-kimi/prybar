@@ -52,6 +52,7 @@ fn primitives(
 ) -> Vec<Value> {
     if lod == 0 {
         st.attrs = None;
+        st.morph = None;
     }
     let scene = mesh::single_indices(
         ir,
@@ -76,8 +77,11 @@ fn primitives(
 /// Pushes the node, with its mesh when it has primitives.
 fn push(mut node: Value, prims: Vec<Value>, skinned: bool, st: &mut State) -> usize {
     if !prims.is_empty() {
-        st.meshes
-            .push(json!({ "name": node["name"], "primitives": prims }));
+        let mut mesh = json!({ "name": node["name"], "primitives": prims });
+        if let Some(m) = &st.morph {
+            crate::morph::attach(&mut mesh, m);
+        }
+        st.meshes.push(mesh);
         node["mesh"] = (st.meshes.len() - 1).into();
         if skinned {
             node["skin"] = 0.into();

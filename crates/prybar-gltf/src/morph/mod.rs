@@ -1,0 +1,109 @@
+//! Flexes as morph targets: one target per flex desc on every mesh of a
+//! body group choice that has flexes, named after the descs in
+//! `mesh.extras.targetNames`, all weights 0. A target holds what
+//! `prybar-scene` gives with that desc at 1 and every other at 0, so
+//! stereo pairs come out as their left and right halves. glTF blends
+//! targets linearly; Source's flex ramps (split and combination flexes)
+//! are only exact at 0 and 1.
+
+mod shape;
+
+use std::collections::BTreeSet;
+
+use prybar_mdl::ir::ModelIr;
+use prybar_scene::mesh::Scene;
+use serde_json::{json, Value};
+
+use crate::buffer::Builder;
+
+/// glTF has no limit, but importers slow to a crawl well before a
+/// hostile file's desc count; real faces use a few hundred at most.
+const MAX_TARGETS: usize = 1024;
+/// Floats one choice may spend computing shapes (each desc copies the
+/// choice's vertices once); past it the remaining descs stay empty.
+const MAX_WORK: usize = 1 << 26;
+
+/// The targets shared by every primitive of a choice, and their names.
+#[derive(Debug, Clone)]
+pub struct Morph {
+    pub targets: Value,
+    pub names: Vec<String>,
+}
+
+/// Morph targets of choice `at`, over `base` (its full vertex list, as
+/// written to the shared accessors). `None` when no mesh of the choice
+/// has a flex.
+pub fn build(
+    ir: &ModelIr,
+    at: (usize, usize),
+    base: &Scene,
+    buf: &mut Builder,
+    notes: &mut Vec<String>,
+) -> Option<Morph> {
+    let used = used(ir, at);
+    if used.is_empty() {
+        return None;
+    }
+    let count = ir.flex_descs.len().min(MAX_TARGETS);
+    if ir.flex_descs.len() > MAX_TARGETS {
+        notes.push(format!(
+            "Only the first {MAX_TARGETS} of {} flexes were exported as morph targets",
+            ir.flex_descs.len()
+        ));
+    }
+    let targets = targets(ir, base, (&used, count), buf, notes);
+    Some(Morph {
+        targets,
+        names: ir.flex_descs[..count].to_vec(),
+    })
+}
+
+/// One target per desc below `count`; only the `used` ones within the
+/// work budget get data.
+fn targets(
+    ir: &ModelIr,
+    base: &Scene,
+    (used, count): (&BTreeSet<usize>, usize),
+    buf: &mut Builder,
+    notes: &mut Vec<String>,
+) -> Value {
+    let verts = base.vertices.len() / prybar_scene::mesh::STRIDE;
+    // Each desc copies every float once: count them, not the descs.
+    let budget = MAX_WORK / base.vertices.len().max(1);
+    let mut shapes = shape::Shapes::new(ir, base, count);
+    let mut out = Vec::with_capacity(count);
+    for d in 0..count {
+        out.push(shapes.target(d, used.contains(&d) && d < budget, verts, buf));
+    }
+    if used.iter().any(|&d| d >= budget && d < count) {
+        notes.push("Some flexes of a very large mesh were exported as empty morph targets".into());
+    }
+    Value::Array(out)
+}
+
+/// Flex descs moved by the choice's flexes, as left side or partner.
+fn used(ir: &ModelIr, (pi, mi): (usize, usize)) -> BTreeSet<usize> {
+    let model = ir.body_parts.get(pi).and_then(|p| p.models.get(mi));
+    let meshes = model.map_or(&[][..], |m| &m.meshes);
+    let flexes = meshes.iter().flat_map(|m| &m.flexes);
+    let mut out = BTreeSet::new();
+    for f in flexes.filter(|f| !f.deltas.is_empty()) {
+        out.extend(usize::try_from(f.desc).ok());
+        if f.partner > 0 {
+            out.extend(usize::try_from(f.partner).ok());
+        }
+    }
+    out
+}
+
+/// Adds the targets to every primitive of `mesh`, and its default
+/// weights and target names.
+pub fn attach(mesh: &mut Value, morph: &Morph) {
+    if let Some(prims) = mesh["primitives"].as_array_mut() {
+        for p in prims {
+            p["targets"] = morph.targets.clone();
+        }
+    }
+    mesh["weights"] = json!(vec![0.0; morph.names.len()]);
+    mesh["extras"] = json!({ "targetNames": morph.names });
+}

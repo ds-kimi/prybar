@@ -2,6 +2,7 @@ use serde_json::{json, Value};
 
 use crate::buffer::Builder;
 use crate::material::{Materials, Textures};
+use crate::morph::Morph;
 
 /// Everything gathered while walking the model.
 pub struct State<'a> {
@@ -12,6 +13,9 @@ pub struct State<'a> {
     pub notes: Vec<String>,
     /// Vertex accessors of the choice being written, shared by its LODs.
     pub attrs: Option<Value>,
+    /// Morph targets of the choice being written, shared by its LODs.
+    pub morph: Option<Morph>,
+    pub anims: Vec<Value>,
     /// Set once the size cap was hit, so it is noted only once.
     pub skipped: bool,
 }
@@ -25,13 +29,15 @@ impl<'a> State<'a> {
             mats: Materials::new(textures),
             notes: Vec::new(),
             attrs: None,
+            morph: None,
+            anims: Vec::new(),
             skipped: false,
         }
     }
 
     /// The top-level arrays, taken out in glTF order. The buffer is only
     /// declared when it holds bytes.
-    pub fn lists(&mut self, skins: Vec<Value>) -> [(&'static str, Vec<Value>); 10] {
+    pub fn lists(&mut self, skins: Vec<Value>) -> [(&'static str, Vec<Value>); 11] {
         let len = self.buf.bin.len();
         let buffers = (len > 0).then(|| json!({ "byteLength": len }));
         [
@@ -39,6 +45,7 @@ impl<'a> State<'a> {
             ("meshes", std::mem::take(&mut self.meshes)),
             ("materials", std::mem::take(&mut self.mats.list)),
             ("skins", skins),
+            ("animations", std::mem::take(&mut self.anims)),
             ("textures", std::mem::take(&mut self.mats.textures)),
             ("images", std::mem::take(&mut self.mats.images)),
             ("samplers", std::mem::take(&mut self.mats.samplers)),
