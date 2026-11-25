@@ -14,8 +14,11 @@ mod vmt;
 
 pub use export::{export_file, export_material, TextureReport};
 pub use gltf::GltfTextures;
+pub(crate) use lookup::find_vmt;
 pub use lookup::{materials, MaterialReport};
-pub use sources::{Found, Sources};
+pub(crate) use patch::{chain_with_paths, get as patch_get, Broken};
+pub(crate) use roots::tree_root;
+pub use sources::{Found, Located, Place, Sources};
 pub use vmt::base_texture;
 
 use crate::{Result, ServiceError};
