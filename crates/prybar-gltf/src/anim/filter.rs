@@ -4,7 +4,7 @@
 use prybar_mdl::ir::{Animation, ModelIr, Sequence};
 use prybar_scene::pose;
 
-use crate::buffer::MAX_BIN;
+use crate::buffer::{MAX_ACCESSORS, MAX_BIN};
 use crate::Options;
 
 /// Bytes one bone spends per key: translation and rotation floats,
@@ -28,22 +28,21 @@ pub struct Skipped {
 }
 
 /// Whether sequence `si` is exported with `bones` bones while `room`
-/// bytes are left in the buffer; files it under its reason when it is
+/// bytes and accessors are left; files it under its reason when it is
 /// left out or changed. Checked before sampling: the sampled frames
 /// take as much memory as the keys they become. One more key than
 /// stored covers the one-key constant channels.
 pub fn wanted(
     ir: &ModelIr,
     si: usize,
-    (opts, bones, room): (&Options, usize, usize),
+    (opts, bones, room): (&Options, usize, (usize, usize)),
     skipped: &mut Skipped,
 ) -> bool {
     let Some(seq) = ir.sequences.get(si) else {
         return false;
     };
-    let name = seq.name.clone();
     let Some(anim) = pose::animation(ir, si) else {
-        skipped.broken.push(name);
+        skipped.broken.push(seq.name.clone());
         return false;
     };
     let keys = anim.frames.len().min(pose::MAX_FRAMES) + 1;
@@ -53,13 +52,13 @@ pub fn wanted(
         &mut skipped.missing
     } else if anim.frames.is_empty() {
         &mut skipped.empty
-    } else if keys.saturating_mul(bones.saturating_mul(KEY_BYTES) + 4) > room {
+    } else if keys.saturating_mul(bones * KEY_BYTES + 4) > room.0 || bones * 4 + 2 > room.1 {
         &mut skipped.big
     } else {
         changed(seq, anim, skipped);
         return true;
     };
-    list.push(name);
+    list.push(seq.name.clone());
     false
 }
 
@@ -79,7 +78,7 @@ fn changed(seq: &Sequence, anim: &Animation, skipped: &mut Skipped) {
 
 /// Why the fixed-text lists of [`Skipped`] are noted.
 const WHY: [&str; 6] = [
-    "delta (additive) sequences left out, use all sequences to keep them",
+    "delta (additive) sequences left out, --all-sequences keeps them",
     "sequences left out: their frames are in a .ani file that was not loaded",
     "sequences left out: no frames prybar can read",
     "sequences left out: they point to no animation",
@@ -89,7 +88,7 @@ const WHY: [&str; 6] = [
 
 pub fn notes(s: &Skipped, out: &mut Vec<String>) {
     let big = format!(
-        "sequences left out: the export would pass {} MiB",
+        "sequences left out: the export would pass {} MiB or {MAX_ACCESSORS} accessors",
         MAX_BIN >> 20
     );
     let long = format!(

@@ -14,7 +14,7 @@ use prybar_mdl::ir::ModelIr;
 use prybar_scene::mesh::{Scene, STRIDE};
 use serde_json::{json, Value};
 
-use crate::buffer::{Builder, MAX_BIN};
+use crate::buffer::{Builder, MAX_ACCESSORS, MAX_BIN};
 
 /// glTF has no limit, but importers slow to a crawl well before a
 /// hostile file's desc count; real faces use a few hundred at most.
@@ -45,16 +45,17 @@ pub fn build(
     if used.is_empty() || count == 0 {
         return None;
     }
-    // Worst case every moved desc touches every vertex: index + 6 floats.
-    let cost = used.len().saturating_mul(base.vertices.len() / STRIDE * 28);
-    if cost > MAX_BIN.saturating_sub(buf.bin.len()) {
-        notes.push(format!(
-            "Morph targets left out: the export would pass {} MiB",
-            MAX_BIN >> 20
-        ));
+    // Each desc copies every float and walks every delta of the choice
+    // once: count those, not the descs.
+    let budget = MAX_WORK / base.vertices.len().saturating_add(deltas).max(1);
+    // Worst case a moved desc touches every vertex: 2 index lists + 6 floats.
+    let bytes = used.range(..count).count().min(budget) * (base.vertices.len() / STRIDE * 32);
+    let json = buf.accessors.len().saturating_add(2 * count);
+    if bytes > MAX_BIN.saturating_sub(buf.bin.len()) || json > MAX_ACCESSORS {
+        notes.push("Morph targets left out: the export would get too large".into());
         return None;
     }
-    let targets = targets(ir, base, (&used, count, deltas), buf, notes);
+    let targets = targets(ir, base, (&used, count, budget), buf, notes);
     Some(Morph {
         targets,
         names: ir.flex_descs[..count].to_vec(),
@@ -62,18 +63,15 @@ pub fn build(
 }
 
 /// One target per desc below `count`; only the `used` ones get data,
-/// as many as the work budget allows.
+/// the first `budget` of them.
 fn targets(
     ir: &ModelIr,
     base: &Scene,
-    (used, count, deltas): (&BTreeSet<usize>, usize, usize),
+    (used, count, budget): (&BTreeSet<usize>, usize, usize),
     buf: &mut Builder,
     notes: &mut Vec<String>,
 ) -> Value {
     let verts = base.vertices.len() / STRIDE;
-    // Each desc copies every float and walks every delta of the choice
-    // once: count those, not the descs.
-    let budget = MAX_WORK / base.vertices.len().saturating_add(deltas).max(1);
     let mut shapes = shape::Shapes::new(ir, base, count);
     let (mut out, mut spent) = (Vec::with_capacity(count), 0);
     for d in 0..count {

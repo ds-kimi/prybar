@@ -7,7 +7,7 @@ mod track;
 
 use prybar_mdl::ir::ModelIr;
 
-use crate::buffer::MAX_BIN;
+use crate::buffer::{MAX_ACCESSORS, MAX_BIN};
 use crate::model::State;
 use crate::Options;
 use filter::Skipped;
@@ -16,14 +16,17 @@ use filter::Skipped;
 /// node of bone `i`. Delta sequences are left out unless
 /// [`Options::all_sequences`]; sequences whose frames are in a `.ani`
 /// that was not loaded, or that would take the export past
-/// [`MAX_BIN`], are left out; each with a note.
+/// [`MAX_BIN`] or [`MAX_ACCESSORS`], are left out; each with a note.
 pub fn build(ir: &ModelIr, opts: &Options, bones: &[usize], st: &mut State<'_>) {
     if opts.no_animations || bones.is_empty() {
         return;
     }
     let mut skipped = Skipped::default();
     for si in 0..ir.sequences.len() {
-        let room = MAX_BIN.saturating_sub(st.buf.bin.len());
+        let room = (
+            MAX_BIN.saturating_sub(st.buf.bin.len()),
+            MAX_ACCESSORS.saturating_sub(st.buf.accessors.len()),
+        );
         if !filter::wanted(ir, si, (opts, bones.len(), room), &mut skipped) {
             continue;
         }

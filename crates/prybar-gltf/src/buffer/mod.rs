@@ -17,6 +17,11 @@ pub const MAX_BIN: usize = 1 << 30;
 /// Embedded images may use half of [`MAX_BIN`], so many skins of large
 /// textures cannot crowd the geometry out of the export.
 pub const MAX_IMAGES: usize = MAX_BIN / 2;
+/// Accessors stand for the JSON the export builds (each comes with a
+/// sampler, channel or target entry); data-less ones cost no buffer
+/// bytes, so a hostile file with endless sequences or flexes is capped
+/// here instead. Real models use a few hundred thousand at most.
+pub const MAX_ACCESSORS: usize = 1 << 20;
 
 #[derive(Debug, Default)]
 pub struct Builder {
