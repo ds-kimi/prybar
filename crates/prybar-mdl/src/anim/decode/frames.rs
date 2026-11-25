@@ -66,9 +66,23 @@ pub fn rest(bone: &Bone) -> Pose {
     }
 }
 
-/// Bind pose for every frame, used by anims flagged as all-zero.
-pub fn rest_frames(d: &AnimData, frame_count: usize, bones: &[Bone]) -> Result<Vec<Vec<Pose>>> {
+/// Every frame of an anim flagged as all-zero: the bind pose, or no
+/// offset at all for a delta anim (which the engine adds onto the pose
+/// under it, so a bind pose there would apply it twice).
+pub fn rest_frames(
+    d: &AnimData,
+    frame_count: usize,
+    bones: &[Bone],
+    delta: bool,
+) -> Result<Vec<Vec<Pose>>> {
     d.charge(frame_count.saturating_mul(bones.len().max(1)))?;
-    let pose: Vec<Pose> = bones.iter().map(rest).collect();
+    let none = Pose {
+        position: [0.0; 3],
+        quat: IDENTITY,
+    };
+    let pose: Vec<Pose> = bones
+        .iter()
+        .map(|b| if delta { none } else { rest(b) })
+        .collect();
     Ok(vec![pose; frame_count])
 }
