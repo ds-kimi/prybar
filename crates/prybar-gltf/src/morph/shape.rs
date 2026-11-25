@@ -3,7 +3,7 @@ use prybar_scene::flex;
 use prybar_scene::mesh::{Scene, STRIDE};
 use serde_json::{json, Value};
 
-use crate::buffer::Builder;
+use crate::buffer::{Builder, MAX_ACCESSORS, MAX_BIN};
 use crate::geometry::unit;
 
 /// Reused buffers for computing one desc's shape at a time.
@@ -74,4 +74,27 @@ fn diff(base: &[f32], moved: &[f32]) -> (Vec<u32>, Vec<f32>, Vec<f32>) {
         }
     }
     (at, pos, nrm)
+}
+
+/// Whether `moved` of `count` targets over `verts` vertices, copied into
+/// `prims` primitives, fit what is left of the buffer, the accessors and
+/// `refs`; takes the references from `refs` when they do. Worst case a
+/// moved target touches every vertex: 2 index lists + 6 floats each.
+pub fn fits(
+    buf: &Builder,
+    (moved, count, prims): (usize, usize, usize),
+    verts: usize,
+    refs: &mut usize,
+) -> bool {
+    let bytes = moved.saturating_mul(verts.saturating_mul(32));
+    let accessors = buf.accessors.len().saturating_add(2 * count);
+    // Each primitive names POSITION and NORMAL of every target.
+    let copies = prims.saturating_mul(2 * count);
+    let ok = bytes <= MAX_BIN.saturating_sub(buf.bin.len())
+        && accessors <= MAX_ACCESSORS
+        && copies <= *refs;
+    if ok {
+        *refs -= copies;
+    }
+    ok
 }

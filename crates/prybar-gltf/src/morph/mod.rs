@@ -14,7 +14,7 @@ use prybar_mdl::ir::ModelIr;
 use prybar_scene::mesh::{Scene, STRIDE};
 use serde_json::{json, Value};
 
-use crate::buffer::{Builder, MAX_ACCESSORS, MAX_BIN};
+use crate::buffer::Builder;
 
 /// glTF has no limit, but importers slow to a crawl well before a
 /// hostile file's desc count; real faces use a few hundred at most.
@@ -30,15 +30,17 @@ pub struct Morph {
     pub names: Vec<String>,
 }
 
-/// Morph targets of choice `at`, over `base` (its full vertex list, as
-/// written to the shared accessors). `None` when no mesh of the choice
-/// has a flex.
+/// Morph targets of choice `at` and its `prims` primitives, over `base`
+/// (its full vertex list, as written to the shared accessors), charged
+/// to `refs` (target references the JSON may still hold). `None` when
+/// no mesh of the choice has a flex, or with a note when it would not
+/// fit.
 pub fn build(
     ir: &ModelIr,
-    at: (usize, usize),
+    (at, prims): ((usize, usize), usize),
     base: &Scene,
     buf: &mut Builder,
-    notes: &mut Vec<String>,
+    (notes, refs): (&mut Vec<String>, &mut usize),
 ) -> Option<Morph> {
     let ((used, deltas), count) = (used(ir, at), ir.flex_descs.len().min(MAX_TARGETS));
     // glTF forbids an empty target list, and descs past the cap move
@@ -47,10 +49,13 @@ pub fn build(
     // Each desc copies every float and walks every delta of the choice
     // once: count those, not the descs.
     let budget = MAX_WORK / base.vertices.len().saturating_add(deltas).max(1);
-    // Worst case a moved desc touches every vertex: 2 index lists + 6 floats.
-    let bytes = used.range(..count).count().min(budget) * (base.vertices.len() / STRIDE * 32);
-    let json = buf.accessors.len().saturating_add(2 * count);
-    if bytes > MAX_BIN.saturating_sub(buf.bin.len()) || json > MAX_ACCESSORS {
+    let moved = used.range(..count).count().min(budget);
+    if !shape::fits(
+        buf,
+        (moved, count, prims),
+        base.vertices.len() / STRIDE,
+        refs,
+    ) {
         notes.push("Morph targets left out: the export would get too large".into());
         return None;
     }
@@ -108,15 +113,8 @@ fn used(ir: &ModelIr, (pi, mi): (usize, usize)) -> (BTreeSet<usize>, usize) {
 }
 
 /// Adds the targets to every primitive of `mesh`, and its default
-/// weights and target names. Each primitive copies the whole target
-/// list into the JSON, so the copies are charged to `room` (accessor
-/// references left); `false`, and nothing added, once it runs out.
-pub fn attach(mesh: &mut Value, morph: &Morph, room: &mut usize) -> bool {
-    let prims = mesh["primitives"].as_array().map_or(0, Vec::len);
-    let Some(left) = room.checked_sub(prims.saturating_mul(morph.names.len())) else {
-        return false;
-    };
-    *room = left;
+/// weights and target names.
+pub fn attach(mesh: &mut Value, morph: &Morph) {
     if let Some(prims) = mesh["primitives"].as_array_mut() {
         for p in prims {
             p["targets"] = morph.targets.clone();
@@ -124,5 +122,4 @@ pub fn attach(mesh: &mut Value, morph: &Morph, room: &mut usize) -> bool {
     }
     mesh["weights"] = json!(vec![0.0; morph.names.len()]);
     mesh["extras"] = json!({ "targetNames": morph.names });
-    true
 }
