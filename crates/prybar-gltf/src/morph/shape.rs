@@ -13,15 +13,23 @@ pub struct Shapes<'a> {
     base: &'a Scene,
     weights: Vec<f32>,
     out: Vec<f32>,
+    /// The vertices with every desc at 0. A flex whose ramp is not 0
+    /// there moves them already; diffing against this keeps that
+    /// offset out of every other target.
+    rest: Vec<f32>,
 }
 
 impl<'a> Shapes<'a> {
     pub fn new(ir: &'a ModelIr, base: &'a Scene, count: usize) -> Self {
+        let weights = vec![0.0; count];
+        let mut rest = Vec::new();
+        flex::apply(base, ir, &weights, &mut rest);
         Shapes {
             ir,
             base,
-            weights: vec![0.0; count],
+            weights,
             out: Vec::new(),
+            rest,
         }
     }
 
@@ -34,7 +42,7 @@ impl<'a> Shapes<'a> {
             self.weights[d] = 1.0;
             flex::apply(self.base, self.ir, &self.weights, &mut self.out);
             self.weights[d] = 0.0;
-            changed = diff(&self.base.vertices, &self.out);
+            changed = diff(&self.rest, &self.out);
         }
         let (at, pos, nrm) = changed;
         if at.is_empty() {

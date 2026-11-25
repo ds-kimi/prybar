@@ -67,7 +67,8 @@ pub fn build(
 }
 
 /// One target per desc below `count`; only the `used` ones get data,
-/// the first `budget` of them, until they wrote `limit` bytes.
+/// the first `budget` of them, while a whole target (at most 32 bytes
+/// per vertex) still fits in `limit` bytes.
 fn targets(
     ir: &ModelIr,
     base: &Scene,
@@ -79,7 +80,8 @@ fn targets(
     let mut shapes = shape::Shapes::new(ir, base, count);
     let (mut out, mut spent, start) = (Vec::with_capacity(count), 0, buf.bin.len());
     for d in 0..count {
-        let moved = used.contains(&d) && spent < budget && buf.bin.len() - start < limit;
+        let room = buf.bin.len() - start + verts * 32 <= limit;
+        let moved = used.contains(&d) && spent < budget && room;
         spent += usize::from(moved);
         out.push(shapes.target(d, moved, verts, buf));
     }
