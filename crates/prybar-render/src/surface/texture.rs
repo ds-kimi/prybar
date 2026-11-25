@@ -35,7 +35,8 @@ impl Texture {
         Ok(Texture { w, h, rgba })
     }
 
-    pub fn texels(&self) -> usize {
+    /// Size of the decoded pixels in memory.
+    pub fn bytes(&self) -> usize {
         self.rgba.len()
     }
 

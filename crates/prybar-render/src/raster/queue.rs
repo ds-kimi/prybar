@@ -71,6 +71,11 @@ fn project(cam: &Camera, vertices: &[f32], side: u32) -> Vec<Option<Corner>> {
     let s = side as f32;
     let each = vertices.as_chunks::<STRIDE>().0.iter();
     each.map(|v| {
+        // The camera ignored these when framing (see `camera::fit`); one
+        // such vertex would streak its triangles across the picture.
+        if !v[..3].iter().all(|p| p.is_finite() && p.abs() < 1e7) {
+            return None;
+        }
         let c = cam.view_proj * Vec4::new(v[0], v[1], v[2], 1.0);
         if !(c.w > 1e-6 && c.is_finite()) {
             return None;

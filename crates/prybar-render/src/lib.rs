@@ -52,7 +52,10 @@ pub enum Background {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Options {
-    /// Width of the image in pixels; a grid splits it into cells.
+    /// Width and height of the image in pixels. A grid splits it into
+    /// square cells of `size / columns` (columns = ceil(sqrt(grid))), so
+    /// the sheet can come out a few pixels narrower, and shorter when
+    /// the last row is not needed.
     pub size: u32,
     /// Degrees; see the crate docs for the convention.
     pub yaw: f32,
@@ -94,12 +97,18 @@ pub struct Render {
 }
 
 /// Renders `ir` as `opts` asks, materials and textures from `textures`.
-/// Fails on options out of range, a sequence index past the model's,
-/// or a model with nothing to draw; a missing texture is not a failure.
+/// Fails on options out of range, a skin, LOD, body group choice or
+/// sequence the model does not have, or a model with nothing to draw;
+/// a missing texture is not a failure.
 pub fn render(ir: &ModelIr, opts: &Options, textures: &mut dyn Textures) -> Result<Render, String> {
     report::check(opts)?;
+    report::pick(ir, &opts.pick)?;
     let scene = prybar_scene::mesh::build(ir, &opts.pick)?;
-    let (vertices, note) = pose::posed(ir, &scene, opts)?;
+    let pose::Posed {
+        vertices,
+        note,
+        frame,
+    } = pose::posed(ir, &scene, opts)?;
     let surfaces = surface::load(ir, &scene, textures);
     let (image, views) = sheet::draw(
         raster::Mesh {
@@ -111,6 +120,7 @@ pub fn render(ir: &ModelIr, opts: &Options, textures: &mut dyn Textures) -> Resu
     )?;
     let mut report = Report::new(ir, (&scene, &vertices), opts, surfaces);
     report.notes.extend(note);
+    report.frame = frame;
     report.views = views;
     (report.width, report.height) = (image.width, image.height);
     Ok(Render { image, report })

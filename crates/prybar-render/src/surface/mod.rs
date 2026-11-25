@@ -15,9 +15,10 @@ pub use texture::{checker, Texture};
 
 use crate::report::{MaterialReport, MaterialStatus};
 
-/// Decoded texels kept at once; past it textures fall back to the
-/// checker so a model naming thousands of materials cannot exhaust memory.
-const MAX_TEXELS: usize = 256 << 20;
+/// Bytes of decoded textures kept at once; past it textures fall back
+/// to the checker so a model naming thousands of materials cannot
+/// exhaust memory.
+const MAX_TEXTURE_BYTES: usize = 256 << 20;
 
 #[derive(Debug, Clone, Default)]
 pub struct Surface {
@@ -70,7 +71,12 @@ impl Loader<'_> {
                 self.out.notes.push(format!("{why}; drawn as a checker"));
                 (MaterialStatus::MissingMaterial, None, Surface::default())
             }
-            Ok(info) => self.base(&name, info.base, info.alpha),
+            Ok(mut info) => {
+                // Lookup notes (a broken patch chain) say why a material
+                // may look wrong here too.
+                self.out.notes.append(&mut info.notes);
+                self.base(&name, info.base, info.alpha)
+            }
         };
         let index = m;
         self.out.by_material.insert(m, surface);
@@ -118,20 +124,22 @@ impl Loader<'_> {
         }
     }
 
-    /// Reads and decodes `path` once, within the texel budget.
+    /// Reads and decodes `path` once (engine paths ignore case and
+    /// slash direction), within the memory budget.
     fn texture(&mut self, path: &str) -> Result<Arc<Texture>, String> {
-        if let Some(t) = self.cache.get(path) {
+        let key = path.to_ascii_lowercase().replace('\\', "/");
+        if let Some(t) = self.cache.get(&key) {
             return t.clone();
         }
-        let t = match self.src.vtf(path) {
-            Ok(bytes) if self.bytes < MAX_TEXELS => Texture::decode(bytes).map(Arc::new),
-            Ok(_) => Err("skipped, the render's textures passed their memory cap".into()),
-            Err(why) => Err(why),
+        let t = if self.bytes >= MAX_TEXTURE_BYTES {
+            Err("skipped, the render's textures passed their memory cap".into())
+        } else {
+            self.src.vtf(path).and_then(Texture::decode).map(Arc::new)
         };
         if let Ok(t) = &t {
-            self.bytes += t.texels();
+            self.bytes += t.bytes();
         }
-        self.cache.insert(path.to_owned(), t.clone());
+        self.cache.insert(key, t.clone());
         t
     }
 }

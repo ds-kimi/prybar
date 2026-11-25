@@ -51,11 +51,12 @@ fn a_sequence_frame_poses_the_model() {
     let ir = fixtures::sliding_cube();
     let opts = Options {
         sequence: Some(0),
-        frame: 1.0,
+        frame: 7.0,
         ..small()
     };
     let out = render(&ir, &opts, &mut NoTextures).unwrap();
     assert_eq!(out.report.bounds_min[2], 90.0);
+    assert_eq!(out.report.frame, Some(1.0), "clamped to the last frame");
     assert_eq!(out.report.sequence.as_deref(), Some("slide"));
     let bad = Options {
         sequence: Some(3),

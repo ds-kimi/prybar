@@ -1,12 +1,12 @@
 use prybar_mdl::ir::ModelIr;
-use prybar_scene::mesh::{Bounds, Scene};
+use prybar_scene::mesh::{Bounds, Pick, Scene};
 use serde::Serialize;
 
 use crate::surface::Surfaces;
 use crate::{Options, MAX_GRID, MAX_SIZE, MIN_SIZE};
 
 /// What a render drew and what it could not find, for people and agents.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Report {
     pub width: u32,
     pub height: u32,
@@ -19,8 +19,9 @@ pub struct Report {
     pub body: Vec<usize>,
     pub skin: usize,
     pub lod: usize,
-    /// Name of the sequence the model is posed with.
+    /// Name of the sequence asked for.
     pub sequence: Option<String>,
+    /// The frame drawn, clamped to the sequence; `None` in bind pose.
     pub frame: Option<f32>,
     /// Every material the drawn triangles use, by model material index.
     pub materials: Vec<MaterialReport>,
@@ -75,7 +76,33 @@ pub fn check(o: &Options) -> Result<(), String> {
     if ![o.yaw, o.pitch, o.frame].iter().all(|v| v.is_finite()) {
         return Err("Yaw, pitch and frame must be finite numbers".into());
     }
+    if o.size / crate::sheet::columns(o.grid) < MIN_SIZE {
+        return Err(format!(
+            "Size {} is too small for {} views: each needs {MIN_SIZE} pixels",
+            o.size, o.grid
+        ));
+    }
     Ok(())
+}
+
+/// Rejects a skin, LOD or body group choice the model does not have,
+/// rather than drawing a fallback the caller did not ask for.
+pub fn pick(ir: &ModelIr, p: &Pick) -> Result<(), String> {
+    let skins = ir.skins.len().max(1);
+    if p.skin >= skins {
+        return Err(format!(
+            "Skin {} does not exist; the model has {skins}",
+            p.skin
+        ));
+    }
+    let lods = prybar_scene::mesh::lods(ir);
+    if p.lod >= lods {
+        return Err(format!(
+            "LOD {} does not exist; the model has {lods}",
+            p.lod
+        ));
+    }
+    bodies(ir, &p.body)
 }
 
 impl Report {
@@ -86,35 +113,48 @@ impl Report {
         o: &Options,
         s: Surfaces,
     ) -> Self {
-        let b = Bounds::of(vertices);
-        let seq = o.sequence.and_then(|i| ir.sequences.get(i));
+        let (b, seq) = (
+            Bounds::of(vertices),
+            o.sequence.and_then(|i| ir.sequences.get(i)),
+        );
         let missing = s
             .materials
             .iter()
             .filter(|m| m.status != MaterialStatus::Found);
+        let body = (0..ir.body_parts.len()).map(|i| o.pick.body.get(i).copied().unwrap_or(0));
         Self {
-            width: 0,
-            height: 0,
             triangles: scene.triangles(),
-            views: Vec::new(),
             bounds_min: b.min,
             bounds_max: b.max,
-            body: body(ir, &o.pick.body),
+            body: body.collect(),
             skin: o.pick.skin,
             lod: o.pick.lod,
             sequence: seq.map(|s| s.name.clone()),
-            frame: seq.map(|_| o.frame),
             missing: missing.map(|m| m.name.clone()).collect(),
             materials: s.materials,
             notes: s.notes,
+            ..Self::default()
         }
     }
 }
 
-/// The choice each body part is drawn with: the scene falls back to
-/// the first when the pick is missing or past the part's choices.
-fn body(ir: &ModelIr, pick: &[usize]) -> Vec<usize> {
-    let each = ir.body_parts.iter().enumerate();
-    let shown = |i: usize, n: usize| pick.get(i).copied().filter(|&c| c < n).unwrap_or(0);
-    each.map(|(i, p)| shown(i, p.models.len())).collect()
+/// Each body group choice names a sub-model of its part.
+fn bodies(ir: &ModelIr, body: &[usize]) -> Result<(), String> {
+    if body.len() > ir.body_parts.len() {
+        let n = ir.body_parts.len();
+        return Err(format!(
+            "{} body group choices given; the model has {n} body parts",
+            body.len()
+        ));
+    }
+    for (i, (&c, part)) in body.iter().zip(&ir.body_parts).enumerate() {
+        let n = part.models.len().max(1);
+        if c >= n {
+            return Err(format!(
+                "Body part {i} ({}) has {n} choices; {c} does not exist",
+                part.name
+            ));
+        }
+    }
+    Ok(())
 }

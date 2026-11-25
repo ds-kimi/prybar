@@ -66,3 +66,19 @@ fn background_is_transparent_or_the_given_color() {
     let solid = render(&ir, &solid, &mut NoTextures).unwrap();
     assert_eq!(pixel(&solid.image, 0, 0), [10, 20, 30, 255]);
 }
+
+/// A vertex far past any real model is left out of the framing and of
+/// the drawing, instead of streaking its triangle across the picture.
+#[test]
+fn a_far_away_vertex_is_left_out() {
+    let mut ir = fixtures::cube();
+    let clean = render(&ir, &small(), &mut fixtures::cube_textures()).unwrap();
+    let sub = &mut ir.body_parts[0].models[0];
+    let mut far = sub.vertices[0].clone();
+    far.position = [5e7, 0.0, 0.0];
+    sub.vertices.push(far);
+    let n = sub.vertices.len() as u32 - 1;
+    sub.lods[0].meshes[0].triangles.push([0, 1, n]);
+    let out = render(&ir, &small(), &mut fixtures::cube_textures()).unwrap();
+    assert!(out.image == clean.image);
+}

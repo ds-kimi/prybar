@@ -11,10 +11,7 @@ const SUPERSAMPLE_UP_TO: u32 = 2048;
 /// Every view of the grid, the camera turning around the model, laid
 /// out left to right and top to bottom in a near-square sheet.
 pub fn draw(mesh: Mesh, surfaces: &Surfaces, o: &Options) -> Result<(Image, Vec<View>), String> {
-    let mut cols = 1;
-    while cols * cols < o.grid {
-        cols += 1;
-    }
+    let cols = columns(o.grid);
     let rows = o.grid.div_ceil(cols);
     let cell = (o.size / cols).max(MIN_SIZE);
     let mut sheet = Image::filled(cols * cell, rows * cell, o.background);
@@ -50,6 +47,15 @@ fn one(
     let mut t = Target::new(cell * ss, bg);
     let drawn = raster::draw(&mut t, &cam, mesh, surfaces);
     Ok((Image::downsample(&t.color, cell * ss, ss), drawn))
+}
+
+/// Columns of the sheet: the smallest square that holds every view.
+pub fn columns(grid: u32) -> u32 {
+    let mut cols = 1;
+    while cols * cols < grid {
+        cols += 1;
+    }
+    cols
 }
 
 /// Degrees into (-180, 180].
