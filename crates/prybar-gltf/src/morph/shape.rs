@@ -4,6 +4,7 @@ use prybar_scene::mesh::{Scene, STRIDE};
 use serde_json::{json, Value};
 
 use crate::buffer::Builder;
+use crate::geometry::unit;
 
 /// Reused buffers for computing one desc's shape at a time.
 pub struct Shapes<'a> {
@@ -57,7 +58,10 @@ fn diff(base: &[f32], moved: &[f32]) -> (Vec<u32>, Vec<f32>, Vec<f32>) {
         .zip(moved.as_chunks::<STRIDE>().0);
     for (i, (a, b)) in pairs.enumerate() {
         let dp = [0, 1, 2].map(|c| b[c] - a[c]);
-        let dn = [3, 4, 5].map(|c| b[c] - a[c]);
+        // Against the normals the base accessor holds (cleaned to unit
+        // length), so base + delta is the flexed normal.
+        let (na, nb) = (unit(&a[3..6]), unit(&b[3..6]));
+        let dn = [0, 1, 2].map(|c| nb[c] - na[c]);
         let ok = dp.iter().chain(&dn).all(|x| x.is_finite());
         let moves = dp.iter().chain(&dn).any(|&x| x != 0.0);
         let Ok(index) = u32::try_from(i) else {

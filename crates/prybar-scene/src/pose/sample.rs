@@ -1,7 +1,7 @@
 use prybar_mdl::anim::root_to_smd;
 use prybar_mdl::ir::{Animation, Bone, ModelIr, Pose};
 
-use super::{blend, frame as stored, parent, span, MAX_FRAMES};
+use super::{blend, frame as stored, is_delta, parent, span, MAX_FRAMES};
 
 /// Parent-space pose of every bone for one stored frame. Root frames are
 /// stored in the engine's animation space while the bind pose is in model
@@ -37,7 +37,8 @@ pub fn sample(ir: &ModelIr, seq: usize, frame: f32) -> Option<Vec<Pose>> {
         return None;
     }
     let (i, j, k) = span(frame, anim.frames.len().min(MAX_FRAMES))?;
-    let a = stored(&ir.bones, anim, i)?;
-    let b = stored(&ir.bones, anim, j)?;
+    let delta = is_delta(ir, seq);
+    let a = stored(&ir.bones, anim, i, delta)?;
+    let b = stored(&ir.bones, anim, j, delta)?;
     Some(a.into_iter().zip(b).map(|(a, b)| blend(a, b, k)).collect())
 }

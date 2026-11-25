@@ -74,7 +74,7 @@ pub fn primitives(
 }
 
 /// A stored normal made unit length; a zero or broken one points up.
-fn unit(n: &[f32]) -> [f32; 3] {
+pub(crate) fn unit(n: &[f32]) -> [f32; 3] {
     let v = glam::Vec3::new(n[0], n[1], n[2]);
     // Dividing by the largest component first keeps a huge normal from
     // overflowing its length to inf and collapsing to zero.

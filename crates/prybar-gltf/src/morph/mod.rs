@@ -11,10 +11,10 @@ mod shape;
 use std::collections::BTreeSet;
 
 use prybar_mdl::ir::ModelIr;
-use prybar_scene::mesh::Scene;
+use prybar_scene::mesh::{Scene, STRIDE};
 use serde_json::{json, Value};
 
-use crate::buffer::Builder;
+use crate::buffer::{Builder, MAX_BIN};
 
 /// glTF has no limit, but importers slow to a crawl well before a
 /// hostile file's desc count; real faces use a few hundred at most.
@@ -40,16 +40,19 @@ pub fn build(
     buf: &mut Builder,
     notes: &mut Vec<String>,
 ) -> Option<Morph> {
-    let used = used(ir, at);
-    if used.is_empty() {
+    let (used, count) = (used(ir, at), ir.flex_descs.len().min(MAX_TARGETS));
+    // glTF forbids an empty target list.
+    if used.is_empty() || count == 0 {
         return None;
     }
-    let count = ir.flex_descs.len().min(MAX_TARGETS);
-    if ir.flex_descs.len() > MAX_TARGETS {
+    // Worst case every moved desc touches every vertex: index + 6 floats.
+    let cost = used.len().saturating_mul(base.vertices.len() / STRIDE * 28);
+    if cost > MAX_BIN.saturating_sub(buf.bin.len()) {
         notes.push(format!(
-            "Only the first {MAX_TARGETS} of {} flexes were exported as morph targets",
-            ir.flex_descs.len()
+            "Morph targets left out: the export would pass {} MiB",
+            MAX_BIN >> 20
         ));
+        return None;
     }
     let targets = targets(ir, base, (&used, count), buf, notes);
     Some(Morph {
@@ -58,8 +61,8 @@ pub fn build(
     })
 }
 
-/// One target per desc below `count`; only the `used` ones within the
-/// work budget get data.
+/// One target per desc below `count`; only the `used` ones get data,
+/// as many as the work budget allows.
 fn targets(
     ir: &ModelIr,
     base: &Scene,
@@ -67,15 +70,23 @@ fn targets(
     buf: &mut Builder,
     notes: &mut Vec<String>,
 ) -> Value {
-    let verts = base.vertices.len() / prybar_scene::mesh::STRIDE;
+    let verts = base.vertices.len() / STRIDE;
     // Each desc copies every float once: count them, not the descs.
     let budget = MAX_WORK / base.vertices.len().max(1);
     let mut shapes = shape::Shapes::new(ir, base, count);
-    let mut out = Vec::with_capacity(count);
+    let (mut out, mut spent) = (Vec::with_capacity(count), 0);
     for d in 0..count {
-        out.push(shapes.target(d, used.contains(&d) && d < budget, verts, buf));
+        let moved = used.contains(&d) && spent < budget;
+        spent += usize::from(moved);
+        out.push(shapes.target(d, moved, verts, buf));
     }
-    if used.iter().any(|&d| d >= budget && d < count) {
+    if ir.flex_descs.len() > count {
+        let all = ir.flex_descs.len();
+        notes.push(format!(
+            "Only the first {count} of {all} flexes were exported as morph targets"
+        ));
+    }
+    if used.iter().filter(|&&d| d < count).count() > spent {
         notes.push("Some flexes of a very large mesh were exported as empty morph targets".into());
     }
     Value::Array(out)
