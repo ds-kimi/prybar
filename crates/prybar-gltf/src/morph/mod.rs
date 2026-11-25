@@ -14,7 +14,7 @@ use prybar_mdl::ir::ModelIr;
 use prybar_scene::mesh::{Scene, STRIDE};
 use serde_json::{json, Value};
 
-use crate::buffer::Builder;
+use crate::buffer::{Builder, MAX_BIN};
 use crate::model::Room;
 
 /// glTF has no limit, but importers slow to a crawl well before a
@@ -50,17 +50,16 @@ pub fn build(
     // Each desc copies every float and walks every delta of the choice
     // once: count those, not the descs.
     let budget = MAX_WORK / base.vertices.len().saturating_add(deltas).max(1);
-    let moved = used.range(..count).count().min(budget);
-    if !shape::fits(
-        buf,
-        (moved, count, prims),
-        base.vertices.len() / STRIDE,
-        room,
-    ) {
+    if !shape::fits(buf, (count, prims), room) {
         notes.push("Morph targets left out: the export would get too large".into());
         return None;
     }
-    let targets = targets(ir, base, (&used, count, budget), buf, notes);
+    let (start, limit) = (
+        buf.bin.len(),
+        room.bytes.min(MAX_BIN.saturating_sub(buf.bin.len())),
+    );
+    let targets = targets(ir, base, (&used, count, (budget, limit)), buf, notes);
+    room.bytes = room.bytes.saturating_sub(buf.bin.len() - start);
     Some(Morph {
         targets,
         names: ir.flex_descs[..count].to_vec(),
@@ -68,19 +67,19 @@ pub fn build(
 }
 
 /// One target per desc below `count`; only the `used` ones get data,
-/// the first `budget` of them.
+/// the first `budget` of them, until they wrote `limit` bytes.
 fn targets(
     ir: &ModelIr,
     base: &Scene,
-    (used, count, budget): (&BTreeSet<usize>, usize, usize),
+    (used, count, (budget, limit)): (&BTreeSet<usize>, usize, (usize, usize)),
     buf: &mut Builder,
     notes: &mut Vec<String>,
 ) -> Value {
     let verts = base.vertices.len() / STRIDE;
     let mut shapes = shape::Shapes::new(ir, base, count);
-    let (mut out, mut spent) = (Vec::with_capacity(count), 0);
+    let (mut out, mut spent, start) = (Vec::with_capacity(count), 0, buf.bin.len());
     for d in 0..count {
-        let moved = used.contains(&d) && spent < budget;
+        let moved = used.contains(&d) && spent < budget && buf.bin.len() - start < limit;
         spent += usize::from(moved);
         out.push(shapes.target(d, moved, verts, buf));
     }
@@ -91,7 +90,10 @@ fn targets(
         ));
     }
     if used.iter().filter(|&&d| d < count).count() > spent {
-        notes.push("Some flexes of a very large mesh were exported as empty morph targets".into());
+        notes.push(
+            "Some flexes were exported as empty morph targets: the export would get too large"
+                .into(),
+        );
     }
     Value::Array(out)
 }

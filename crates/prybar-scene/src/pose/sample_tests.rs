@@ -51,6 +51,7 @@ fn delta_frames_add_onto_bind_in_the_engine_order() {
     );
     ir.bones[1].quat = [0.0, 0.0, h, h];
     ir.animations[0].flags = 0x0004;
+    ir.sequences[0].flags |= 0x0004;
     for f in &mut ir.animations[0].frames {
         f[1].quat = turn.to_array();
     }

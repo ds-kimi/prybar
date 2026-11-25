@@ -34,10 +34,12 @@ pub fn frame(bones: &[Bone], anim: &Animation, i: usize, post: bool) -> Option<V
 /// `Some(post)` when sequence `seq` is a delta (additive) layer: the
 /// flag is on the sequence or on its first animation (studiomdl sets
 /// both; a file with only one is still played as a layer). `post` is
-/// `STUDIO_POST` on either, for the same reason.
+/// the sequence's `STUDIO_POST`, where the engine reads it (`predelta`
+/// is a sequence option), or the anim's when only the anim is delta.
 pub fn layer(ir: &ModelIr, seq: usize) -> Option<bool> {
     let on_seq = ir.sequences.get(seq).map_or(0, |s| s.flags);
-    let flags = on_seq | super::animation(ir, seq).map_or(0, |a| a.flags);
+    let on_anim = super::animation(ir, seq).map_or(0, |a| a.flags);
+    let flags = if on_seq & DELTA != 0 { on_seq } else { on_anim };
     (flags & DELTA != 0).then_some(flags & POST != 0)
 }
 

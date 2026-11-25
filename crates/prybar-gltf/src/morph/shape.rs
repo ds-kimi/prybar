@@ -3,7 +3,7 @@ use prybar_scene::flex;
 use prybar_scene::mesh::{Scene, STRIDE};
 use serde_json::{json, Value};
 
-use crate::buffer::{Builder, MAX_ACCESSORS, MAX_BIN};
+use crate::buffer::{Builder, MAX_ACCESSORS};
 use crate::geometry::unit;
 use crate::model::Room;
 
@@ -77,27 +77,17 @@ fn diff(base: &[f32], moved: &[f32]) -> (Vec<u32>, Vec<f32>, Vec<f32>) {
     (at, pos, nrm)
 }
 
-/// Whether `moved` of `count` targets over `verts` vertices, copied into
-/// `prims` primitives, fit what is left of the buffer, the accessors and
-/// `room`; takes their share of `room` when they do. Worst case a moved
-/// target touches every vertex: 2 index lists + 6 floats each.
-pub fn fits(
-    buf: &Builder,
-    (moved, count, prims): (usize, usize, usize),
-    verts: usize,
-    room: &mut Room,
-) -> bool {
-    let bytes = moved.saturating_mul(verts.saturating_mul(32));
+/// Whether `count` targets copied into `prims` primitives fit what is
+/// left of the accessors and of `room.refs`; takes their references
+/// when they do. Buffer bytes are charged as the targets are written.
+pub fn fits(buf: &Builder, (count, prims): (usize, usize), room: &mut Room) -> bool {
     let accessors = buf.accessors.len().saturating_add(2 * count);
     // Each primitive names POSITION and NORMAL of every target, and its
     // mesh (at most one per primitive) a weight and a name.
     let copies = prims.saturating_mul(4 * count);
-    let ok = bytes <= MAX_BIN.saturating_sub(buf.bin.len()).min(room.bytes)
-        && accessors <= MAX_ACCESSORS
-        && copies <= room.refs;
+    let ok = accessors <= MAX_ACCESSORS && copies <= room.refs;
     if ok {
         room.refs -= copies;
-        room.bytes -= bytes;
     }
     ok
 }
