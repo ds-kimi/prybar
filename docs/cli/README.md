@@ -9,6 +9,7 @@ prybar [--json] [--quiet] <command> [args]
 | `inspect <model>` | Version, bones, meshes, materials, sequences of one model |
 | `decompile <inputs>... -o <dir> [-r] [--split-qc] [--flat] [--no-includes]` | QC + SMD + VTA + VRD (+ GoldSrc BMP textures), one subfolder per model mirroring the source tree, `$includemodel` models too, models in parallel |
 | `export <inputs>... -o <dir> [-r] [--flat] [--format glb\|gltf] [--units meters\|source] [--lods] [--no-animations] [--all-sequences]` | glTF 2.0: meshes, skeleton and weights, body groups, embedded textures, skins as `KHR_materials_variants`, sequences as animations, flexes as morph targets; same inputs and output tree as `decompile` |
+| `render <model> -o <png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice]... [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background transparent\|#rrggbb[aa]]` | One model to a PNG with the CPU renderer (no GPU, no window); same materials as `export` |
 | `list <package> [--filter <wildcard>] [--limit <n>]` | Entries of a VPK, GMA, APK or HFS |
 | `unpack <package> -o <dir>` | Extract every entry |
 | `pack <dir> -o <out.vpk\|out.gma> [--vpk-version 1\|2] [--chunk-size <bytes>]` | Build a VPK or GMA |

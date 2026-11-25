@@ -4734,6 +4734,7 @@ dependencies = [
 name = "prybar-mcp"
 version = "0.3.2"
 dependencies = [
+ "base64 0.23.1",
  "prybar-gma",
  "prybar-service",
  "prybar-update",
@@ -4809,6 +4810,7 @@ dependencies = [
  "prybar-hfs",
  "prybar-io",
  "prybar-mdl",
+ "prybar-render",
  "prybar-telemetry",
  "prybar-tools",
  "prybar-vpk",

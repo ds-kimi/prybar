@@ -2,10 +2,11 @@ use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-const TOOLS: [&str; 20] = [
+const TOOLS: [&str; 21] = [
     "inspect_model",
     "decompile_model",
     "export_model",
+    "render_model",
     "list_package",
     "unpack_package",
     "pack_package",

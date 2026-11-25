@@ -1,4 +1,4 @@
-use super::fixture::{json, model, prybar};
+use crate::fixture::{json, model, prybar};
 use std::path::Path;
 use tempfile::tempdir;
 

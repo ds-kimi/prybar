@@ -158,3 +158,14 @@ MCP: `privacy {}` to read; `privacy {"set": false, "confirm": true}` after the u
 ## File a bug found while working
 
 See `reporting-bugs.md`: ask, check `gh auth status`, search duplicates, draft redacted, ask again, `gh issue create`.
+
+## Look at a model without a viewer
+
+Renders a PNG on the CPU: no GPU, no window.
+
+```sh
+prybar --json render "pak01_dir.vpk:models/props/crate.mdl" -o crate.png
+prybar --json render zombie.mdl -o sheet.png --grid 4 --sequence idle01 --bodygroup head=headcrab
+```
+
+MCP: `render_model {"model": "/abs/crate.mdl", "out": "/abs/crate.png", "inline": true}` returns the image so you can look at it. Check `report.missing` (drawn as pink/black checker) before trusting colors. Do not commit or share renders of game models.
