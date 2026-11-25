@@ -368,6 +368,7 @@ dependencies = [
  "prybar-hfs",
  "prybar-io",
  "prybar-mdl",
+ "prybar-render",
  "prybar-tools",
  "prybar-vpk",
  "prybar-vtf",
@@ -421,6 +422,18 @@ dependencies = [
  "prybar-io",
  "serde",
  "thiserror",
+]
+
+[[package]]
+name = "prybar-render"
+version = "0.3.2"
+dependencies = [
+ "glam",
+ "png",
+ "prybar-mdl",
+ "prybar-scene",
+ "prybar-vtf",
+ "serde",
 ]
 
 [[package]]
