@@ -77,7 +77,11 @@ fn delta_sequences_are_kept_when_asked_and_none_without_flag() {
         ..Options::default()
     };
     assert!(export(&ir, &none).json["animations"].is_null());
+    // The flag on the sequence alone still makes it a layer.
+    let mut ir = ir;
+    (ir.animations[1].flags, ir.sequences[1].flags) = (0, 4);
     let doc = export(&ir, &Options::default());
+    assert_eq!(doc.json["animations"].as_array().unwrap().len(), 1);
     assert!(
         doc.notes.iter().any(|n| n.contains("delta")),
         "{:?}",
