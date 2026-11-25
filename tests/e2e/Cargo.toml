@@ -13,11 +13,16 @@ serde_json.workspace = true
 
 [dev-dependencies]
 prybar-service = { path = "../../crates/prybar-service" }
+prybar-render = { path = "../../crates/prybar-render" }
 tempfile.workspace = true
 
 [[test]]
 name = "gltf"
 path = "gltf.rs"
+
+[[test]]
+name = "render"
+path = "render.rs"
 
 [lints]
 workspace = true
