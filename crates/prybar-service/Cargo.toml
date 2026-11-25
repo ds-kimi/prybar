@@ -15,6 +15,7 @@ prybar-hfs = { path = "../prybar-hfs" }
 prybar-mdl = { path = "../prybar-mdl" }
 prybar-vtf = { path = "../prybar-vtf" }
 prybar-gltf = { path = "../prybar-gltf" }
+prybar-render = { path = "../prybar-render" }
 prybar-export = { path = "../prybar-export" }
 prybar-tools = { path = "../prybar-tools" }
 prybar-workshop = { path = "../prybar-workshop" }

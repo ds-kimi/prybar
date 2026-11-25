@@ -4,12 +4,14 @@
 mod export;
 mod model;
 mod package;
+mod render;
 mod tools;
 mod workshop;
 
 pub use export::{ExportArgs, FormatArg, UnitsArg};
 pub use model::{DecompileArgs, InspectArgs};
 pub use package::{ListArgs, PackArgs, UnpackArgs};
+pub use render::RenderArgs;
 pub use tools::{CompileArgs, GamesArgs, PublishArgs, VersionArgs, ViewArgs};
 pub use workshop::{PrivacyArgs, TextureArgs, WorkshopArgs, WorkshopCommand};
 
@@ -49,6 +51,8 @@ pub enum Command {
     Decompile(DecompileArgs),
     /// Export models to glTF (.glb) with skeleton, textures, skins, animations and flexes.
     Export(ExportArgs),
+    /// Render one model to a PNG without a GPU or window; missing materials show as a pink/black checker and are listed.
+    Render(RenderArgs),
     /// List the files in a VPK, GMA, APK or HFS package.
     List(ListArgs),
     /// Extract every file of a package.

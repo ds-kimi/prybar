@@ -1,5 +1,5 @@
-use super::client::{call, connect};
-use super::model::model;
+use crate::client::{call, connect};
+use crate::model::model;
 use serde_json::json;
 
 #[tokio::test]
