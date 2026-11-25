@@ -13,7 +13,7 @@ Every failure carries a `code`, the same number as the CLI exit code. In the CLI
 | 6 | `tool` | studiomdl, hlmv or Steam failed or did not start | see `troubleshooting.md` |
 | 7 | `partial` | batch where some models were written and some failed | read `failures`; fix or skip them |
 
-When nothing was decompiled the run exits with the failures' shared code (4 if they differ). Code 7 means at least one model was written.
+When nothing was decompiled or exported the run exits with the failures' shared code (4 if they differ). Code 7 means at least one model was written.
 
 ## Messages by kind
 
@@ -25,7 +25,11 @@ When nothing was decompiled the run exits with the failures' shared code (4 if t
 | ``game `X` has no studiomdl path configured`` (or `hlmv`) | edit the config file by hand or run `games --detect --save`; MCP `config_set` cannot set tool paths |
 | `<field>: `V` is not an absolute local path` | MCP paths must be absolute; UNC and device paths are refused |
 | `<field>: expected a path of 1 to N bytes` | empty or oversized path |
-| `inputs: expected 1 to 64 items` | send at most 64 inputs per `decompile_model` call |
+| `inputs: expected 1 to 64 items` | send at most 64 inputs per `decompile_model` or `export_model` call |
+| `format: `V` is not valid, use glb or gltf` / `units: ... use meters or source` | `export_model` takes only those values |
+| warning `<model>.mdl: already exported in this run, skipped` | the model was named twice; its first file stands |
+| note `Material <name> not found (tried ...)` or `texture ... not found` | the export drew the pink/black checker; put the game's materials where the model's tree or a configured game can see them (`games --detect --save`) |
+| note `delta (additive) sequences left out, --all-sequences keeps them` | pass `--all-sequences` (MCP `all_sequences`) to keep them |
 | warning `<model>.mdl: $includemodel <name> not found` | the shared model is not in the package or under the game folder; decompile it separately or add its folder as an input. The including model is still complete |
 | warning `<model>.mdl: included <name>.mdl failed: ...` | the shared model exists but cannot be decompiled; the including model is still written and the exit code is not changed |
 | warning `<model>.mdl: already decompiled in this run, skipped` | the model was named twice or already pulled in as an include; its first output folder holds it |

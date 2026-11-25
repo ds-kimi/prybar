@@ -20,7 +20,7 @@
 
 <br>
 
-Prybar is a from-scratch Rust toolkit for Source engine modding, with no UI. It decompiles models (MDL, versions 04 to 53) to QC, SMD, VTA and VRD, lists, unpacks and packs VPK and GMA packages, wraps `studiomdl` and `hlmv`, and publishes to the Steam Workshop. It ships as a CLI (`prybar`) and an MCP server (`prybar-mcp`) so Claude, Codex, Cursor and scripts can drive it.
+Prybar is a from-scratch Rust toolkit for Source engine modding, with no UI. It decompiles models (MDL, versions 04 to 53) to QC, SMD, VTA and VRD, exports them to glTF (.glb), lists, unpacks and packs VPK and GMA packages, wraps `studiomdl` and `hlmv`, and publishes to the Steam Workshop. It ships as a CLI (`prybar`) and an MCP server (`prybar-mcp`) so Claude, Codex, Cursor and scripts can drive it.
 
 ---
 
@@ -48,6 +48,7 @@ Binaries land in `target/release/` (`prybar`, `prybar-mcp`, `prybar-gui`). Setup
 ```sh
 prybar inspect models/props/crate.mdl                       # what is in this model
 prybar decompile crate.mdl -o out                           # QC + SMD (+ VTA, VRD)
+prybar export crate.mdl -o out                              # glTF (.glb) for Blender
 prybar list pak01_dir.vpk --filter "models/*.mdl" --limit 20
 prybar unpack addon.gma -o addon_src
 prybar games --detect --save                                # find Steam games once
@@ -71,7 +72,7 @@ About **30× faster** than Crowbar on a multi-core machine and about **8× faste
 
 ## MCP server
 
-`prybar-mcp` speaks MCP over stdio and exposes the same operations as tools (`inspect_model`, `decompile_model`, `list_package`, `unpack_package`, `pack_package`, `compile_model`, `view_model`, `publish_workshop`, `games_list`, `config_get`, `config_set`). Client snippets for Claude Desktop, Claude Code, Cursor, Codex and VS Code: [docs/agents/mcp-config.md](docs/agents/mcp-config.md).
+`prybar-mcp` speaks MCP over stdio and exposes the same operations as tools (`inspect_model`, `decompile_model`, `export_model`, `list_package`, `unpack_package`, `pack_package`, `compile_model`, `view_model`, `publish_workshop`, `games_list`, `config_get`, `config_set`). Client snippets for Claude Desktop, Claude Code, Cursor, Codex and VS Code: [docs/agents/mcp-config.md](docs/agents/mcp-config.md).
 
 ## For AI agents
 

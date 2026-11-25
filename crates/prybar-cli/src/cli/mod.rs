@@ -1,11 +1,13 @@
 //! Argument definitions. Help text is written for agents too: every flag
 //! says what it expects and what comes back.
 
+mod export;
 mod model;
 mod package;
 mod tools;
 mod workshop;
 
+pub use export::{ExportArgs, FormatArg, UnitsArg};
 pub use model::{DecompileArgs, InspectArgs};
 pub use package::{ListArgs, PackArgs, UnpackArgs};
 pub use tools::{CompileArgs, GamesArgs, PublishArgs, VersionArgs, ViewArgs};
@@ -45,6 +47,8 @@ pub enum Command {
     Inspect(InspectArgs),
     /// Decompile models to QC, SMD, VTA and VRD.
     Decompile(DecompileArgs),
+    /// Export models to glTF (.glb) with skeleton, textures, skins, animations and flexes.
+    Export(ExportArgs),
     /// List the files in a VPK, GMA, APK or HFS package.
     List(ListArgs),
     /// Extract every file of a package.

@@ -1,6 +1,7 @@
 //! One handler per command; each returns the exit code.
 
 mod compile;
+mod export;
 mod model;
 mod package;
 mod publish;
@@ -15,6 +16,7 @@ pub fn run(cmd: Command, out: &Output) -> u8 {
     let result: Result<u8> = match cmd {
         Command::Inspect(a) => model::inspect(&a, out),
         Command::Decompile(a) => model::decompile(&a, out),
+        Command::Export(a) => export::export(&a, out),
         Command::List(a) => package::list(&a, out),
         Command::Unpack(a) => package::unpack(&a, out),
         Command::Pack(a) => package::pack(&a, out),
@@ -34,4 +36,21 @@ pub fn run(cmd: Command, out: &Output) -> u8 {
 /// Human output for reports that have no dedicated layout.
 fn pretty<T: serde::Serialize>(value: &T) -> String {
     serde_json::to_string_pretty(value).map_or_else(|e| format!("{e}\n"), |s| s + "\n")
+}
+
+/// Nothing done: the failures' shared code (not found, invalid...) or 4
+/// when they differ. Some done: 7, so scripts can tell "some output is
+/// usable" from "none is".
+fn batch_code(done: usize, failures: &[prybar_service::model::Failure]) -> u8 {
+    use prybar_service::ExitCode;
+    let Some(first) = failures.first() else {
+        return ExitCode::Ok as u8;
+    };
+    if done > 0 {
+        return ExitCode::Partial as u8;
+    }
+    match failures.iter().all(|f| f.code == first.code) {
+        true => first.code,
+        false => ExitCode::InvalidInput as u8,
+    }
 }

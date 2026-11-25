@@ -8,6 +8,7 @@ prybar [--json] [--quiet] <command> [args]
 |---|---|
 | `inspect <model>` | Version, bones, meshes, materials, sequences of one model |
 | `decompile <inputs>... -o <dir> [-r] [--split-qc] [--flat] [--no-includes]` | QC + SMD + VTA + VRD (+ GoldSrc BMP textures), one subfolder per model mirroring the source tree, `$includemodel` models too, models in parallel |
+| `export <inputs>... -o <dir> [-r] [--flat] [--format glb\|gltf] [--units meters\|source] [--lods] [--no-animations] [--all-sequences]` | glTF 2.0: meshes, skeleton and weights, body groups, embedded textures, skins as `KHR_materials_variants`, sequences as animations, flexes as morph targets; same inputs and output tree as `decompile` |
 | `list <package> [--filter <wildcard>] [--limit <n>]` | Entries of a VPK, GMA, APK or HFS |
 | `unpack <package> -o <dir>` | Extract every entry |
 | `pack <dir> -o <out.vpk\|out.gma> [--vpk-version 1\|2] [--chunk-size <bytes>]` | Build a VPK or GMA |
@@ -57,6 +58,22 @@ under every folder above the model (the game folder), the input folder,
 and next to the model. One that is not found is a `warnings` entry, not
 a failure. `--no-includes` turns this off.
 
+## Export
+
+`export` takes the inputs of `decompile` and writes `<name>.glb` (or
+`<name>.gltf` + `<name>.bin` with `--format gltf`) into the model's
+folder of the same tree (`--flat` for `<out>/<name>/`). Existing files
+are overwritten. Textures are found like the viewer does: the model's
+tree or package, then every configured game; each one is embedded as
+PNG. A material or texture that is not found is drawn with the pink and
+black checker and listed in the model's `notes`. Default units are
+meters (Y up); `--units source` keeps inches. LOD 0 only unless
+`--lods`; `--no-animations` leaves sequences out; delta sequences need
+`--all-sequences`. Body group choices are nodes named `<body
+part>/<choice>`; the default choice carries `extras.visible`. The report
+has `models` (`input`, `file`, `bytes`, `notes`), `failures` and
+`warnings`; exit codes follow `decompile` (7 when some models failed).
+
 ## Output
 
 `--json` prints exactly one JSON document on stdout; progress goes to
@@ -89,7 +106,7 @@ an unsigned release gives the download link only.
 | 6 | external tool failed (studiomdl, hlmv, Steam) |
 | 7 | batch partly failed |
 
-When nothing was decompiled the run exits with the failures' shared
+When nothing was decompiled or exported the run exits with the failures' shared
 code (4 if they differ); 7 means some models were written. Batch
 compile follows the same rule: 7 when some QCs compiled, 6 when every
 one failed in studiomdl, 3 when the inputs named no .qc.
