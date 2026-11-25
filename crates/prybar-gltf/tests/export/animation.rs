@@ -84,3 +84,35 @@ fn delta_sequences_are_kept_when_asked_and_none_without_flag() {
         doc.notes
     );
 }
+
+proptest::proptest! {
+    /// Broken frames (NaN, short, extra), rates, anim indices and flex
+    /// deltas never panic, and the GLB still builds.
+    #[test]
+    fn hostile_animations_and_flexes_never_panic(
+        poses in proptest::collection::vec(
+            proptest::collection::vec((proptest::array::uniform3(super::float()), proptest::array::uniform4(super::float())), 0..4), 0..4),
+        fps in super::float(),
+        flags in 0i32..8,
+        anims in proptest::collection::vec(-2i16..4, 0..3),
+        delta in (0u16..8, proptest::array::uniform3(super::float()), -1i32..5, -1i32..5),
+    ) {
+        let mut ir = animated();
+        let frames = poses.into_iter().map(|f| f.into_iter().map(|(position, quat)| Pose { position, quat }).collect()).collect();
+        ir.animations.push(Animation { fps, flags, frames, ..Animation::default() });
+        ir.sequences.push(Sequence { name: "bad".into(), anims, flags, ..Sequence::default() });
+        ir.flex_descs = vec!["a".into(), "b".into()];
+        let mesh = &mut ir.body_parts[0].models[0].meshes[0];
+        mesh.vertex_count = 4;
+        mesh.flexes = vec![prybar_mdl::ir::Flex {
+            desc: delta.2,
+            partner: delta.3,
+            targets: [0.0, 1.0, 1.0, 2.0],
+            deltas: vec![prybar_mdl::ir::VertexDelta { index: delta.0, position: delta.1, normal: delta.1, side: 128, ..Default::default() }],
+            ..Default::default()
+        }];
+        let all = Options { all_sequences: true, ..Options::default() };
+        let doc = export(&ir, &all);
+        proptest::prop_assert!(doc.glb().is_ok());
+    }
+}
