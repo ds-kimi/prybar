@@ -41,3 +41,27 @@ fn compose_tolerates_short_or_broken_poses() {
     let at = sample(&ir, 0, 0.0).unwrap();
     assert_eq!(at[1].position, [0.0, 0.0, 1.0]);
 }
+
+#[test]
+fn delta_frames_add_onto_bind_in_the_engine_order() {
+    let mut ir = rig(0);
+    let (h, turn) = (
+        std::f32::consts::FRAC_1_SQRT_2,
+        glam::Quat::from_rotation_x(0.5),
+    );
+    ir.bones[1].quat = [0.0, 0.0, h, h];
+    ir.animations[0].flags = 0x0004;
+    ir.sequences[0].flags |= 0x0004;
+    for f in &mut ir.animations[0].frames {
+        f[1].quat = turn.to_array();
+    }
+    let bind = glam::Quat::from_array(ir.bones[1].quat);
+    let at =
+        |ir: &prybar_mdl::ir::ModelIr| glam::Quat::from_array(sample(ir, 0, 0.0).unwrap()[1].quat);
+    // predelta (no STUDIO_POST): delta first, as QuaternionSM.
+    assert!(at(&ir).abs_diff_eq(turn * bind, 1e-5));
+    ir.sequences[0].flags |= 0x0010;
+    assert!(at(&ir).abs_diff_eq(bind * turn, 1e-5));
+    // Position offsets add onto the bind position (1 + 1).
+    assert!((sample(&ir, 0, 0.0).unwrap()[1].position[2] - 2.0).abs() < 1e-5);
+}

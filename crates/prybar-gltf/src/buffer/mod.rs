@@ -1,5 +1,6 @@
 //! The binary buffer and the bufferViews and accessors that slice it.
 
+mod sparse;
 mod typed;
 
 use serde_json::{json, Value};
@@ -16,6 +17,11 @@ pub const MAX_BIN: usize = 1 << 30;
 /// Embedded images may use half of [`MAX_BIN`], so many skins of large
 /// textures cannot crowd the geometry out of the export.
 pub const MAX_IMAGES: usize = MAX_BIN / 2;
+/// Accessors stand for the JSON the export builds (each comes with a
+/// sampler, channel or target entry); data-less ones cost no buffer
+/// bytes, so a hostile file with endless sequences or flexes is capped
+/// here instead. Real models use a few hundred thousand at most.
+pub const MAX_ACCESSORS: usize = 1 << 20;
 
 #[derive(Debug, Default)]
 pub struct Builder {
@@ -62,4 +68,19 @@ impl Builder {
         self.accessors.push(acc);
         self.accessors.len() - 1
     }
+}
+
+/// Written as the exact f64 of each f32 so the validator's comparison
+/// with the buffer contents matches to the bit.
+pub(crate) fn min_max(data: &[f32], width: usize) -> Value {
+    let mut min = vec![f32::MAX; width];
+    let mut max = vec![f32::MIN; width];
+    for v in data.chunks_exact(width.max(1)) {
+        for (c, &x) in v.iter().enumerate() {
+            min[c] = min[c].min(x);
+            max[c] = max[c].max(x);
+        }
+    }
+    let wide = |v: Vec<f32>| v.into_iter().map(f64::from).collect::<Vec<_>>();
+    json!({ "min": wide(min), "max": wide(max) })
 }

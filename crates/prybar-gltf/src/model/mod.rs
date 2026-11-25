@@ -10,7 +10,7 @@ use serde_json::{json, Map, Value};
 
 use crate::material::{self, Textures};
 use crate::{skeleton, Document, Options, Units};
-use state::State;
+pub(crate) use state::{Room, State};
 
 /// Writes `ir` as glTF with materials and textures from `textures`.
 /// Never fails: broken values are cleaned or skipped, a model without
@@ -28,6 +28,8 @@ pub fn export_with(ir: &ModelIr, opts: &Options, textures: &mut dyn Textures) ->
             roots.extend(choice::nodes(ir, (pi, mi), opts, skel.as_ref(), &mut st));
         }
     }
+    let bones = skel.as_ref().map_or(&[][..], |s| &s.bones);
+    crate::anim::build(ir, opts, bones, &mut st);
     let skins: Vec<Value> = skel.into_iter().map(|s| s.skin).collect();
     let mut json = assemble(&name, roots, skins, &mut st);
     material::extend(&mut json, ir, &mut st.notes);

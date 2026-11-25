@@ -38,7 +38,7 @@ pub fn animation(r: &Source, d: &AnimData, at: usize, bones: &[Bone]) -> Result<
 
 fn poses(d: &AnimData, l: &Layout, bones: &[Bone], flags: i32) -> Result<Vec<Vec<Pose>>> {
     if flags & ALL_ZEROS != 0 {
-        return rest_frames(d, l.frame_count, bones);
+        return rest_frames(d, l.frame_count, bones, flags & DELTA != 0);
     }
     if flags & FRAME_ANIM != 0 {
         return Ok(Vec::new());

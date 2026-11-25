@@ -1,7 +1,7 @@
 use prybar_mdl::anim::root_to_smd;
 use prybar_mdl::ir::{Animation, Bone, ModelIr, Pose};
 
-use super::{blend, parent, span, MAX_FRAMES};
+use super::{blend, frame as stored, layer, parent, span, MAX_FRAMES};
 
 /// Parent-space pose of every bone for one stored frame. Root frames are
 /// stored in the engine's animation space while the bind pose is in model
@@ -32,12 +32,13 @@ pub fn animation(ir: &ModelIr, seq: usize) -> Option<&Animation> {
 /// frames. `None` when the sequence has no decoded frames (data in a
 /// missing `.ani`) or the model no bones.
 pub fn sample(ir: &ModelIr, seq: usize, frame: f32) -> Option<Vec<Pose>> {
-    let frames = &animation(ir, seq)?.frames;
-    if frames.is_empty() || ir.bones.is_empty() {
+    let anim = animation(ir, seq)?;
+    if anim.frames.is_empty() || ir.bones.is_empty() {
         return None;
     }
-    let (i, j, k) = span(frame, frames.len().min(MAX_FRAMES))?;
-    let a = locals(&ir.bones, frames.get(i)?);
-    let b = locals(&ir.bones, frames.get(j)?);
+    let (i, j, k) = span(frame, anim.frames.len().min(MAX_FRAMES))?;
+    let post = layer(ir, seq) == Some(true);
+    let a = stored(&ir.bones, anim, i, post)?;
+    let b = stored(&ir.bones, anim, j, post)?;
     Some(a.into_iter().zip(b).map(|(a, b)| blend(a, b, k)).collect())
 }

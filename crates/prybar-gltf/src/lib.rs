@@ -20,12 +20,20 @@
 //! the alpha mode, `$nocull` double-sided; textures are embedded as PNG.
 //! Skin families become `KHR_materials_variants` (`skin0`, `skin1`, ...).
 //! Anything missing is drawn with a pink and black checker and noted.
+//!
+//! Animations: one per sequence (its first animation), a translation
+//! and rotation channel per bone keyed at every stored frame, linear,
+//! sampled through `prybar-scene`. Delta sequences are left out unless
+//! [`Options::all_sequences`]. Flexes: one morph target per flex desc
+//! on meshes that have flexes, names in `mesh.extras.targetNames`.
 
+mod anim;
 mod buffer;
 mod doc;
 mod geometry;
 mod material;
 mod model;
+mod morph;
 mod skeleton;
 
 pub use doc::Document;
@@ -53,4 +61,9 @@ pub struct Options {
     pub units: Units,
     /// Write every LOD, not only LOD 0.
     pub lods: bool,
+    /// Leave sequences out.
+    pub no_animations: bool,
+    /// Keep delta (additive) sequences: their offsets are shown on the
+    /// bind pose (a delta sequence over a plain animation plays as is).
+    pub all_sequences: bool,
 }
