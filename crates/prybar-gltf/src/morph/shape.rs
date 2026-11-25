@@ -5,6 +5,7 @@ use serde_json::{json, Value};
 
 use crate::buffer::{Builder, MAX_ACCESSORS, MAX_BIN};
 use crate::geometry::unit;
+use crate::model::Room;
 
 /// Reused buffers for computing one desc's shape at a time.
 pub struct Shapes<'a> {
@@ -78,23 +79,25 @@ fn diff(base: &[f32], moved: &[f32]) -> (Vec<u32>, Vec<f32>, Vec<f32>) {
 
 /// Whether `moved` of `count` targets over `verts` vertices, copied into
 /// `prims` primitives, fit what is left of the buffer, the accessors and
-/// `refs`; takes the references from `refs` when they do. Worst case a
-/// moved target touches every vertex: 2 index lists + 6 floats each.
+/// `room`; takes their share of `room` when they do. Worst case a moved
+/// target touches every vertex: 2 index lists + 6 floats each.
 pub fn fits(
     buf: &Builder,
     (moved, count, prims): (usize, usize, usize),
     verts: usize,
-    refs: &mut usize,
+    room: &mut Room,
 ) -> bool {
     let bytes = moved.saturating_mul(verts.saturating_mul(32));
     let accessors = buf.accessors.len().saturating_add(2 * count);
-    // Each primitive names POSITION and NORMAL of every target.
-    let copies = prims.saturating_mul(2 * count);
-    let ok = bytes <= MAX_BIN.saturating_sub(buf.bin.len())
+    // Each primitive names POSITION and NORMAL of every target, and its
+    // mesh (at most one per primitive) a weight and a name.
+    let copies = prims.saturating_mul(4 * count);
+    let ok = bytes <= MAX_BIN.saturating_sub(buf.bin.len()).min(room.bytes)
         && accessors <= MAX_ACCESSORS
-        && copies <= *refs;
+        && copies <= room.refs;
     if ok {
-        *refs -= copies;
+        room.refs -= copies;
+        room.bytes -= bytes;
     }
     ok
 }

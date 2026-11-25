@@ -10,7 +10,7 @@ use serde_json::{json, Map, Value};
 
 use crate::material::{self, Textures};
 use crate::{skeleton, Document, Options, Units};
-pub(crate) use state::State;
+pub(crate) use state::{Room, State};
 
 /// Writes `ir` as glTF with materials and textures from `textures`.
 /// Never fails: broken values are cleaned or skipped, a model without

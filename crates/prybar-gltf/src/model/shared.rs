@@ -30,7 +30,7 @@ pub fn attributes(
     let tangents = st.mats.normal_mapped(ir, &parts, &mut st.buf);
     let lists = tangents.then_some(lists.as_slice());
     let attrs = geometry::attributes(&base, (bones, lists), &mut st.buf)?;
-    let room = (&mut st.notes, &mut st.refs);
+    let room = (&mut st.notes, &mut st.room);
     st.morph = crate::morph::build(ir, (at, parts.len()), &base, &mut st.buf, room);
     Some(attrs)
 }

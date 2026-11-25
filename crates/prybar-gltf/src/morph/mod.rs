@@ -15,6 +15,7 @@ use prybar_scene::mesh::{Scene, STRIDE};
 use serde_json::{json, Value};
 
 use crate::buffer::Builder;
+use crate::model::Room;
 
 /// glTF has no limit, but importers slow to a crawl well before a
 /// hostile file's desc count; real faces use a few hundred at most.
@@ -32,7 +33,7 @@ pub struct Morph {
 
 /// Morph targets of choice `at` and its `prims` primitives, over `base`
 /// (its full vertex list, as written to the shared accessors), charged
-/// to `refs` (target references the JSON may still hold). `None` when
+/// to `room`. `None` when
 /// no mesh of the choice has a flex, or with a note when it would not
 /// fit.
 pub fn build(
@@ -40,7 +41,7 @@ pub fn build(
     (at, prims): ((usize, usize), usize),
     base: &Scene,
     buf: &mut Builder,
-    (notes, refs): (&mut Vec<String>, &mut usize),
+    (notes, room): (&mut Vec<String>, &mut Room),
 ) -> Option<Morph> {
     let ((used, deltas), count) = (used(ir, at), ir.flex_descs.len().min(MAX_TARGETS));
     // glTF forbids an empty target list, and descs past the cap move
@@ -54,7 +55,7 @@ pub fn build(
         buf,
         (moved, count, prims),
         base.vertices.len() / STRIDE,
-        refs,
+        room,
     ) {
         notes.push("Morph targets left out: the export would get too large".into());
         return None;

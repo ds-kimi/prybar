@@ -4,6 +4,16 @@ use crate::buffer::Builder;
 use crate::material::{Materials, Textures};
 use crate::morph::Morph;
 
+/// What morph targets may still use: references in the JSON (target
+/// copies in primitives, weights, names) and buffer bytes. The bytes are
+/// a quarter of the buffer, so flexes of early body groups cannot push
+/// later geometry out.
+#[derive(Debug)]
+pub struct Room {
+    pub refs: usize,
+    pub bytes: usize,
+}
+
 /// Everything gathered while walking the model.
 pub struct State<'a> {
     pub buf: Builder,
@@ -16,8 +26,7 @@ pub struct State<'a> {
     /// Morph targets of the choice being written, shared by its LODs.
     pub morph: Option<Morph>,
     pub anims: Vec<Value>,
-    /// Morph target references still allowed in the JSON.
-    pub refs: usize,
+    pub room: Room,
     /// Set once the size cap was hit, so it is noted only once.
     pub skipped: bool,
 }
@@ -33,7 +42,10 @@ impl<'a> State<'a> {
             attrs: None,
             morph: None,
             anims: Vec::new(),
-            refs: crate::buffer::MAX_ACCESSORS,
+            room: Room {
+                refs: crate::buffer::MAX_ACCESSORS,
+                bytes: crate::buffer::MAX_BIN / 4,
+            },
             skipped: false,
         }
     }

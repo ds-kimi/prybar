@@ -46,12 +46,12 @@ pub fn wanted(
         return false;
     };
     let keys = anim.frames.len().min(pose::MAX_FRAMES) + 1;
-    let list = if pose::layer(ir, si).is_some() && !opts.all_sequences {
-        &mut skipped.delta
-    } else if anim.frames.is_empty() && anim.frame_count > 0 && anim.flags & FRAME_ANIM == 0 {
+    let list = if anim.frames.is_empty() && anim.frame_count > 0 && anim.flags & FRAME_ANIM == 0 {
         &mut skipped.missing
     } else if anim.frames.is_empty() {
         &mut skipped.empty
+    } else if pose::layer(ir, si).is_some() && !opts.all_sequences {
+        &mut skipped.delta
     } else if keys.saturating_mul(bones * KEY_BYTES + 4) > room.0 || bones * 4 + 2 > room.1 {
         &mut skipped.big
     } else {

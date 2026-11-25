@@ -34,11 +34,11 @@ pub fn frame(bones: &[Bone], anim: &Animation, i: usize, post: bool) -> Option<V
 /// `Some(post)` when sequence `seq` is a delta (additive) layer: the
 /// flag is on the sequence or on its first animation (studiomdl sets
 /// both; a file with only one is still played as a layer). `post` is
-/// the sequence's `STUDIO_POST`, which the engine reads there.
+/// `STUDIO_POST` on either, for the same reason.
 pub fn layer(ir: &ModelIr, seq: usize) -> Option<bool> {
-    let flags = ir.sequences.get(seq).map_or(0, |s| s.flags);
-    let on_anim = super::animation(ir, seq).is_some_and(|a| a.flags & DELTA != 0);
-    (flags & DELTA != 0 || on_anim).then_some(flags & POST != 0)
+    let on_seq = ir.sequences.get(seq).map_or(0, |s| s.flags);
+    let flags = on_seq | super::animation(ir, seq).map_or(0, |a| a.flags);
+    (flags & DELTA != 0).then_some(flags & POST != 0)
 }
 
 /// One bone's delta on its bind pose. Root offsets live in animation
