@@ -30,9 +30,8 @@ pub fn sequence(
     // `frame` gives every stored frame, so a stored one means a key.
     let anim = pose::animation(ir, seq).filter(|a| !a.frames.is_empty())?;
     let fps = pose::rate(anim);
-    let delta = pose::is_delta(ir, seq);
     let frames: Vec<Vec<Pose>> = (0..anim.frames.len().min(pose::MAX_FRAMES))
-        .filter_map(|f| pose::frame(&ir.bones, anim, f, delta))
+        .filter_map(|f| pose::frame(&ir.bones, anim, f))
         .collect();
     let times = (0..frames.len()).map(|f| f as f32 / fps).collect();
     let mut lists = Lists {

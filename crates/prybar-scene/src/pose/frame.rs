@@ -8,14 +8,16 @@ use super::{locals, parent};
 /// offsets, not poses.
 const DELTA: i32 = 0x0004;
 
-/// Parent-space poses of stored frame `i` of `anim`. A `delta`
-/// (additive, see [`is_delta`]) anim stores offsets that the engine adds onto the pose under it; with
+/// Parent-space poses of stored frame `i` of `anim`. A delta (additive)
+/// anim stores offsets that the engine adds onto the pose under it; with
 /// nothing under it here they are added onto the bind pose (position
 /// summed, rotation `bind * delta` as the engine's `QuaternionMA`), so
 /// they can still be looked at.
-pub fn frame(bones: &[Bone], anim: &Animation, i: usize, delta: bool) -> Option<Vec<Pose>> {
+/// The anim's own flag decides, as the decoder stored offsets only
+/// then; a sequence flagged delta over a plain anim holds full poses.
+pub fn frame(bones: &[Bone], anim: &Animation, i: usize) -> Option<Vec<Pose>> {
     let stored = anim.frames.get(i)?;
-    if !delta {
+    if anim.flags & DELTA == 0 {
         return Some(locals(bones, stored));
     }
     let each = bones.iter().enumerate();

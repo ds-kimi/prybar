@@ -6,14 +6,19 @@ use prybar_scene::pose;
 
 use crate::Options;
 
-/// Bytes one bone spends per key: translation and rotation floats.
-const KEY_BYTES: usize = 7 * 4;
+/// Bytes one bone spends per key: translation and rotation floats,
+/// plus room for the 4-byte alignment of its two views.
+const KEY_BYTES: usize = 7 * 4 + 8;
+/// `STUDIO_FRAMEANIM`: frames stored per frame in sections, which the
+/// decoder does not read yet.
+const FRAME_ANIM: i32 = 0x0040;
 
 /// Sequences left out or changed, by reason, for the notes.
 #[derive(Default)]
 pub struct Skipped {
     delta: Vec<String>,
     missing: Vec<String>,
+    empty: Vec<String>,
     broken: Vec<String>,
     big: Vec<String>,
     long: Vec<String>,
@@ -24,7 +29,8 @@ pub struct Skipped {
 /// Whether sequence `si` is exported with `bones` bones while `room`
 /// bytes are left in the buffer; files it under its reason when it is
 /// left out or changed. Checked before sampling: the sampled frames
-/// take as much memory as the keys they become.
+/// take as much memory as the keys they become. One more key than
+/// stored covers the one-key constant channels.
 pub fn wanted(
     ir: &ModelIr,
     si: usize,
@@ -39,19 +45,21 @@ pub fn wanted(
         skipped.broken.push(name);
         return false;
     };
-    let keys = anim.frames.len().min(pose::MAX_FRAMES);
-    let (list, keep) = if pose::is_delta(ir, si) && !opts.all_sequences {
-        (&mut skipped.delta, false)
+    let keys = anim.frames.len().min(pose::MAX_FRAMES) + 1;
+    let list = if pose::is_delta(ir, si) && !opts.all_sequences {
+        &mut skipped.delta
+    } else if anim.frames.is_empty() && anim.frame_count > 0 && anim.flags & FRAME_ANIM == 0 {
+        &mut skipped.missing
     } else if anim.frames.is_empty() {
-        (&mut skipped.missing, false)
-    } else if keys.saturating_mul(bones).saturating_mul(KEY_BYTES) > room {
-        (&mut skipped.big, false)
+        &mut skipped.empty
+    } else if keys.saturating_mul(bones.saturating_mul(KEY_BYTES) + 4) > room {
+        &mut skipped.big
     } else {
         changed(seq, anim, skipped);
         return true;
     };
     list.push(name);
-    keep
+    false
 }
 
 /// Files an exported sequence under what the export changes about it.
@@ -78,6 +86,7 @@ pub fn notes(s: &Skipped, out: &mut Vec<String>) {
             &s.missing,
             "sequences left out: their frames are in a .ani file that was not loaded",
         ),
+        (&s.empty, "sequences left out: no frames prybar can read"),
         (&s.broken, "sequences left out: they point to no animation"),
         (&s.big, "sequences left out: the export would pass 1024 MiB"),
         (&s.long, "sequences were cut to their first 4096 frames"),

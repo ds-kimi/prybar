@@ -40,7 +40,7 @@ pub fn build(
     buf: &mut Builder,
     notes: &mut Vec<String>,
 ) -> Option<Morph> {
-    let (used, count) = (used(ir, at), ir.flex_descs.len().min(MAX_TARGETS));
+    let ((used, deltas), count) = (used(ir, at), ir.flex_descs.len().min(MAX_TARGETS));
     // glTF forbids an empty target list.
     if used.is_empty() || count == 0 {
         return None;
@@ -54,7 +54,7 @@ pub fn build(
         ));
         return None;
     }
-    let targets = targets(ir, base, (&used, count), buf, notes);
+    let targets = targets(ir, base, (&used, count, deltas), buf, notes);
     Some(Morph {
         targets,
         names: ir.flex_descs[..count].to_vec(),
@@ -66,13 +66,14 @@ pub fn build(
 fn targets(
     ir: &ModelIr,
     base: &Scene,
-    (used, count): (&BTreeSet<usize>, usize),
+    (used, count, deltas): (&BTreeSet<usize>, usize, usize),
     buf: &mut Builder,
     notes: &mut Vec<String>,
 ) -> Value {
     let verts = base.vertices.len() / STRIDE;
-    // Each desc copies every float once: count them, not the descs.
-    let budget = MAX_WORK / base.vertices.len().max(1);
+    // Each desc copies every float and walks every delta of the choice
+    // once: count those, not the descs.
+    let budget = MAX_WORK / base.vertices.len().saturating_add(deltas).max(1);
     let mut shapes = shape::Shapes::new(ir, base, count);
     let (mut out, mut spent) = (Vec::with_capacity(count), 0);
     for d in 0..count {
@@ -92,19 +93,21 @@ fn targets(
     Value::Array(out)
 }
 
-/// Flex descs moved by the choice's flexes, as left side or partner.
-fn used(ir: &ModelIr, (pi, mi): (usize, usize)) -> BTreeSet<usize> {
+/// Flex descs moved by the choice's flexes, as left side or partner,
+/// and the number of deltas of those flexes.
+fn used(ir: &ModelIr, (pi, mi): (usize, usize)) -> (BTreeSet<usize>, usize) {
     let model = ir.body_parts.get(pi).and_then(|p| p.models.get(mi));
     let meshes = model.map_or(&[][..], |m| &m.meshes);
     let flexes = meshes.iter().flat_map(|m| &m.flexes);
-    let mut out = BTreeSet::new();
+    let (mut out, mut deltas) = (BTreeSet::new(), 0usize);
     for f in flexes.filter(|f| !f.deltas.is_empty()) {
+        deltas = deltas.saturating_add(f.deltas.len());
         out.extend(usize::try_from(f.desc).ok());
         if f.partner > 0 {
             out.extend(usize::try_from(f.partner).ok());
         }
     }
-    out
+    (out, deltas)
 }
 
 /// Adds the targets to every primitive of `mesh`, and its default
