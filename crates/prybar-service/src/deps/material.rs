@@ -16,14 +16,15 @@ pub(super) fn material(walk: &mut Walk, sources: &Sources, ir: &ModelIr, name: &
         walk.add(dep);
         return;
     };
-    if !walk.add(Dep::at(Kind::Material, &path, Some(located(&f)), Some(by))) {
+    walk.add(Dep::at(Kind::Material, &path, Some(located(&f)), Some(by)));
+    if !walk.walked.insert(path.clone()) {
         return;
     }
     let text = String::from_utf8_lossy(&f.bytes).into_owned();
     let (chain, includes, broken) = chain_with_paths(text, sources);
     // A chain that stops at a missing include already lists it missing;
-    // only cycles and read errors need a note.
-    if let Some(why) = broken.filter(|_| chain.len() > includes.len()) {
+    // cycles, depth and read errors need a note.
+    if let Some(why) = broken.filter(|w| !w.ends_with(" not found")) {
         walk.notes.push(format!("{path}: {why}"));
     }
     included(walk, sources, &path, &includes, chain.len());

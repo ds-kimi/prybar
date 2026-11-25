@@ -10,21 +10,31 @@ pub(super) struct Walk {
     index: HashMap<String, usize>,
     pub models: Vec<String>,
     pub notes: Vec<String>,
+    /// Materials whose own chain was read. Kept apart from the list: a
+    /// VMT first met as another material's include still needs its own
+    /// textures walked when a slot names it.
+    pub walked: std::collections::HashSet<String>,
 }
 
 impl Walk {
-    /// Records `dep`; a path met again only gains a requirer. `true`
-    /// when the path is new, so callers walk what it needs only once:
-    /// that also stops include cycles.
+    /// Records `dep`; a path met again only gains a requirer, unless it
+    /// was missing and is now found (another input's tree holds it).
+    /// `true` when the path is new or newly found, so callers walk what
+    /// it needs only once: that also stops include cycles.
     pub fn add(&mut self, dep: Dep) -> bool {
         if let Some(&i) = self.index.get(&dep.path) {
             let old = &mut self.files[i];
-            for by in dep.required_by {
-                if !old.required_by.contains(&by) && by != old.path {
-                    old.required_by.push(by);
+            for by in &dep.required_by {
+                if !old.required_by.contains(by) && *by != old.path {
+                    old.required_by.push(by.clone());
                 }
             }
-            return false;
+            let found = old.origin == DepOrigin::Missing && dep.origin != DepOrigin::Missing;
+            if found {
+                (old.origin, old.found_in, old.file) = (dep.origin, dep.found_in, dep.file);
+                old.tried.clear();
+            }
+            return found;
         }
         self.index.insert(dep.path.clone(), self.files.len());
         self.files.push(dep);

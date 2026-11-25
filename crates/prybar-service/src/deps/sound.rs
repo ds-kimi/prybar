@@ -39,8 +39,10 @@ fn sound_name(e: &Event) -> Option<String> {
     if !named && !SOUND_EVENTS.contains(&e.event) {
         return None;
     }
+    // Script names match regardless of case in the engine; one spelling
+    // per script keeps the list free of duplicates.
     let name = e.options.split_whitespace().next()?;
-    Some(name.to_owned())
+    Some(name.to_ascii_lowercase())
 }
 
 /// `sound/...` for a wave path. Leading characters such as `*`, `#`,

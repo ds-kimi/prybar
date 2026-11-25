@@ -6,6 +6,7 @@ mod bundle;
 mod real;
 mod support;
 mod tree;
+mod trees;
 
 use prybar_service::deps::{deps, DepOrigin, Kind};
 use support::{dep, opts, pack, run};

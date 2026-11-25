@@ -23,7 +23,8 @@ pub struct BundleRequest {
     /// Leave out files found in a game folder or its VPKs: players
     /// already have them, and stock content is not the modder's to ship.
     pub skip_game: bool,
-    /// Write over an existing file or into a folder that is not empty.
+    /// Write over an existing file, or into a folder that is not empty.
+    /// A folder is merged into, not cleared: files already there stay.
     pub overwrite: bool,
 }
 

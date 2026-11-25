@@ -20,10 +20,11 @@ mod walk;
 
 pub use bundle::{bundle, BundleFormat, BundleReport, BundleRequest, Skipped};
 
-use crate::texture::Sources;
+use crate::texture::{tree_root, Sources};
 use crate::Result;
 use serde::Serialize;
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use walk::Walk;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -106,33 +107,57 @@ pub struct DepsOptions {
 /// wildcards, `pkg.vpk:models/x.mdl`), merged into one list. One model
 /// that cannot be read is an error; in a batch it becomes a failure.
 pub fn deps(inputs: &[String], opts: &DepsOptions) -> Result<DepsReport> {
-    let games = opts.game_dirs.clone().unwrap_or_else(configured_games);
-    let (mut walk, mut searched, mut errors) = (Walk::default(), Vec::new(), Vec::new());
+    let mut run = Run {
+        games: opts.game_dirs.clone().unwrap_or_else(configured_games),
+        ..Run::default()
+    };
     for arg in inputs {
-        let batch = crate::source::expand(arg, opts.recursive)?;
-        let model_arg = |stem: &str| match &batch.package {
-            Some(p) => format!("{}:{stem}.mdl", p.path().display()),
-            None => format!("{stem}.mdl"),
-        };
-        let Some(first) = batch.stems.first() else {
-            continue;
-        };
-        let sources = Sources::for_model(&model_arg(first), &games);
-        for label in sources.describe() {
-            if !searched.contains(&label) {
-                searched.push(label);
-            }
-        }
-        for stem in &batch.stems {
-            if let Err(e) = model::root(&mut walk, &sources, &batch, stem) {
-                errors.push((model_arg(stem), e));
-            }
+        match crate::source::expand(arg, opts.recursive) {
+            Ok(batch) => input(&mut run, &batch),
+            Err(e) => run.errors.push((arg.clone(), e)),
         }
     }
-    if walk.models.is_empty() && errors.len() == 1 {
-        return Err(errors.remove(0).1);
+    if run.walk.models.is_empty() && run.errors.len() == 1 {
+        return Err(run.errors.remove(0).1);
     }
-    Ok(walk.finish(searched, errors))
+    Ok(run.walk.finish(run.searched, run.errors))
+}
+
+#[derive(Default)]
+struct Run {
+    games: Vec<PathBuf>,
+    walk: Walk,
+    /// One `Sources` per model tree or package: models from different
+    /// trees in one folder must each find their own materials.
+    sources: HashMap<String, Sources>,
+    searched: Vec<String>,
+    errors: Vec<(String, crate::ServiceError)>,
+}
+
+fn input(run: &mut Run, batch: &crate::source::Batch) {
+    let model_arg = |stem: &str| match &batch.package {
+        Some(p) => format!("{}:{stem}.mdl", p.path().display()),
+        None => format!("{stem}.mdl"),
+    };
+    for stem in &batch.stems {
+        let arg = model_arg(stem);
+        let key = match &batch.package {
+            Some(p) => p.path().display().to_string(),
+            None => tree_root(Path::new(&arg)).map_or(String::new(), |r| r.display().to_string()),
+        };
+        let sources = run.sources.entry(key).or_insert_with(|| {
+            let sources = Sources::for_model(&arg, &run.games);
+            for label in sources.describe() {
+                if !run.searched.contains(&label) {
+                    run.searched.push(label);
+                }
+            }
+            sources
+        });
+        if let Err(e) = model::root(&mut run.walk, sources, batch, stem) {
+            run.errors.push((arg, e));
+        }
+    }
 }
 
 fn configured_games() -> Vec<PathBuf> {
