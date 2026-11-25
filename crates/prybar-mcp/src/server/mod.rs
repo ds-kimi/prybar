@@ -15,6 +15,7 @@ impl Prybar {
             tool_router: Self::model_router()
                 + Self::export_router()
                 + Self::render_router()
+                + Self::deps_router()
                 + Self::package_router()
                 + Self::external_router()
                 + Self::config_router()
@@ -31,7 +32,7 @@ impl Default for Prybar {
     }
 }
 
-const INSTRUCTIONS: &str = "Source engine modding tools. Decompile MDL models (versions 4 to 53) to QC/SMD/VTA/VRD, export them to glTF (.glb) with textures, skeleton, animations and morph targets, render a model to a PNG without a GPU (render_model, optionally returned inline so you can look at it), list/unpack/pack VPK and GMA packages, list/unpack APK and HFS, compile with studiomdl, view with hlmv, publish to the Steam Workshop (list, search and inspect your items, check previews and BBCode descriptions), decode VTF textures to PNG, read or change the desktop app's analytics choice. Every path must be absolute. A model inside a package is written `<absolute package path>:<inner path>`, e.g. `C:/game/pak01_dir.vpk:models/props/crate.mdl`. Results are JSON; failures carry `error`, `kind` and the CLI exit `code`. Write tools that publish or change settings need `confirm: true`: ask the user first. Configure games with games_list (detect=true) or config_set before compile_model or view_model. If prybar itself looks broken (wrong output, crash, internal error code 1), ask the user whether to open an issue on ds-kimi/prybar; file it with `gh issue create` only after a second explicit yes on the exact redacted text, never with game files.";
+const INSTRUCTIONS: &str = "Source engine modding tools. Decompile MDL models (versions 4 to 53) to QC/SMD/VTA/VRD, export them to glTF (.glb) with textures, skeleton, animations and morph targets, render a model to a PNG without a GPU (render_model, optionally returned inline so you can look at it), list every file a model needs and where it was found (model_deps) and bundle them into a folder, GMA or VPK (bundle_model), list/unpack/pack VPK and GMA packages, list/unpack APK and HFS, compile with studiomdl, view with hlmv, publish to the Steam Workshop (list, search and inspect your items, check previews and BBCode descriptions), decode VTF textures to PNG, read or change the desktop app's analytics choice. Every path must be absolute. A model inside a package is written `<absolute package path>:<inner path>`, e.g. `C:/game/pak01_dir.vpk:models/props/crate.mdl`. Results are JSON; failures carry `error`, `kind` and the CLI exit `code`. Write tools that publish or change settings need `confirm: true`: ask the user first. Configure games with games_list (detect=true) or config_set before compile_model or view_model. If prybar itself looks broken (wrong output, crash, internal error code 1), ask the user whether to open an issue on ds-kimi/prybar; file it with `gh issue create` only after a second explicit yes on the exact redacted text, never with game files.";
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for Prybar {

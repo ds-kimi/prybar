@@ -1,6 +1,7 @@
 //! One handler per command; each returns the exit code.
 
 mod compile;
+mod deps;
 mod export;
 mod model;
 mod package;
@@ -19,6 +20,8 @@ pub fn run(cmd: Command, out: &Output) -> u8 {
         Command::Decompile(a) => model::decompile(&a, out),
         Command::Export(a) => export::export(&a, out),
         Command::Render(a) => render::render(&a, out),
+        Command::Deps(a) => deps::deps(&a, out),
+        Command::Bundle(a) => deps::bundle(&a, out),
         Command::List(a) => package::list(&a, out),
         Command::Unpack(a) => package::unpack(&a, out),
         Command::Pack(a) => package::pack(&a, out),

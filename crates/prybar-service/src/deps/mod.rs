@@ -167,6 +167,16 @@ fn input(run: &mut Run, batch: &crate::source::Batch) {
     }
 }
 
+/// Options that search only the configured game called `name`; unknown
+/// names are a usage error so a typo is not read as "no game".
+pub fn options_for_game(name: &str, recursive: bool) -> Result<DepsOptions> {
+    let g = crate::tools::game(name)?;
+    Ok(DepsOptions {
+        recursive,
+        game_dirs: Some(vec![g.game_dir]),
+    })
+}
+
 fn configured_games() -> Vec<PathBuf> {
     crate::tools::config_get()
         .map(|c| c.games.into_iter().map(|g| g.game_dir).collect())

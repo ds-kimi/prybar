@@ -1,6 +1,7 @@
 //! Argument definitions. Help text is written for agents too: every flag
 //! says what it expects and what comes back.
 
+mod deps;
 mod export;
 mod model;
 mod package;
@@ -8,6 +9,7 @@ mod render;
 mod tools;
 mod workshop;
 
+pub use deps::{BundleArgs, DepsArgs};
 pub use export::{ExportArgs, FormatArg, UnitsArg};
 pub use model::{DecompileArgs, InspectArgs};
 pub use package::{ListArgs, PackArgs, UnpackArgs};
@@ -53,6 +55,10 @@ pub enum Command {
     Export(ExportArgs),
     /// Render one model to a PNG without a GPU or window; missing materials show as a pink/black checker and are listed.
     Render(RenderArgs),
+    /// List every file a model needs (materials, textures, included models, companions, sounds) and where each was found or that it is missing.
+    Deps(DepsArgs),
+    /// Copy a model and everything it needs into a folder, or pack it into a .gma or .vpk.
+    Bundle(BundleArgs),
     /// List the files in a VPK, GMA, APK or HFS package.
     List(ListArgs),
     /// Extract every file of a package.
