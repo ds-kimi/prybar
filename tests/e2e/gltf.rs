@@ -14,6 +14,7 @@ use std::path::Path;
 #[ignore = "needs real game files: set PRYBAR_E2E_GAME_DIR"]
 fn real_models_export_what_the_mdl_holds() {
     let Some(game) = std::env::var_os("PRYBAR_E2E_GAME_DIR") else {
+        eprintln!("PRYBAR_E2E_GAME_DIR is not set: nothing checked");
         return;
     };
     let refs = models::refs(Path::new(&game));
@@ -54,11 +55,9 @@ fn same(ir: &prybar_mdl::ir::ModelIr, doc: &Value) -> Result<(), String> {
     if joints != ir.bones.len() && !(joints == 0 && ir.bones.len() <= 1) {
         diffs.push(format!("joints {joints} != bones {}", ir.bones.len()));
     }
-    for (part, i, tris, targets) in expect::choices(ir) {
-        let got = glb::choice(doc, &part, i);
-        if got != Some((tris, targets)) {
-            diffs.push(format!("{part}/{i}: want ({tris}, {targets}), got {got:?}"));
-        }
+    let (want, got) = (expect::choices(ir), glb::choices(doc));
+    if want != got {
+        diffs.push(format!("body groups: want {want:?}\n got {got:?}"));
     }
     let (want, got) = (expect::animations(ir), glb::animations(doc));
     if want != got {

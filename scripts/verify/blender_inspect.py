@@ -60,7 +60,11 @@ def render(png):
     bpy.context.view_layer.update()
     graph = bpy.context.evaluated_depsgraph_get()
     # Posed (armature-deformed) vertices: bound_box ignores the skin.
-    pts = [o.matrix_world @ v.co for o in shown for v in o.evaluated_get(graph).to_mesh().vertices]
+    pts = []
+    for o in shown:
+        ev = o.evaluated_get(graph)
+        pts += [o.matrix_world @ v.co for v in ev.to_mesh().vertices]
+        ev.to_mesh_clear()
     if not pts:
         return
     lo = Vector([min(p[i] for p in pts) for i in range(3)])

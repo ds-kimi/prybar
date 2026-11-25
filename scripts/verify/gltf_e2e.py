@@ -15,6 +15,7 @@ usage: python3 -I gltf_e2e.py <prybar> <out dir> [--render] <model ref>...
 """
 import json
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -51,7 +52,7 @@ def glb_bin(path):
 
 def expected(doc, bin_chunk):
     """Per mesh node: what Blender must show after import."""
-    out = {}
+    out = []
     for node in doc.get("nodes", []):
         if "mesh" not in node:
             continue
@@ -65,7 +66,7 @@ def expected(doc, bin_chunk):
             faces = {frozenset(idx[i:i + 3]) for i in range(0, len(idx), 3)}
             tris += sum(1 for f in faces if len(f) == 3)
         shapes = len(mesh["primitives"][0].get("targets", []))
-        out[node.get("name", "")] = {"vertices": verts, "triangles": tris, "shape_keys": shapes}
+        out.append({"name": node.get("name", ""), "vertices": verts, "triangles": tris, "shape_keys": shapes})
     return out
 
 
@@ -83,15 +84,14 @@ def compare(name, want, got, problems):
 
 
 def check_blender(doc, bin_chunk, blend, problems):
-    want = expected(doc, bin_chunk)
-    have = {m["name"]: m for m in blend.get("meshes", [])}
-    for node, w in want.items():
-        g = have.get(node)
+    left = list(blend.get("meshes", []))
+    for w in expected(doc, bin_chunk):
+        g = take(left, w["name"])
         if g is None:
-            problems.append("blender: no object %r" % node)
+            problems.append("blender: no object %r" % w["name"])
             continue
         for key in ("vertices", "triangles", "shape_keys"):
-            compare("%s %s" % (node, key), w[key], g[key], problems)
+            compare("%s %s" % (w["name"], key), w[key], g[key], problems)
     joints = len(doc["skins"][0]["joints"]) if doc.get("skins") else 0
     compare("blender bones", joints, blend.get("bones", 0), problems)
     compare("blender actions", len(doc.get("animations", [])), len(blend.get("actions", [])), problems)
@@ -99,14 +99,28 @@ def check_blender(doc, bin_chunk, blend, problems):
         problems.append("blender: missing images %s" % blend["missing_images"])
 
 
+def take(objects, name):
+    """Removes and returns the Blender object made from node `name`:
+    Blender cuts names to 63 bytes and suffixes repeats with `.001`."""
+    short = name.encode()[:63].decode(errors="ignore")
+    for i, o in enumerate(objects):
+        base = re.sub(r"\.\d{3}$", "", o["name"])
+        if o["name"] in (name, short) or base in (name, short):
+            return objects.pop(i)
+    return None
+
+
 def check_inspect(doc, info, notes, problems):
     joints = len(doc["skins"][0]["joints"]) if doc.get("skins") else 0
     if joints:
         compare("joints vs inspect bones", info.get("bones"), joints, problems)
-    anims = len(doc.get("animations", []))
-    skipped = sum(1 for n in notes if "sequence" in n.lower())
-    if anims + skipped < info.get("sequences", 0) and not skipped:
-        problems.append("animations %d < sequences %d with no note" % (anims, info.get("sequences", 0)))
+    # "N <what> left out ..." notes name how many sequences were
+    # dropped; others (cut, blended, root motion) drop nothing.
+    left = sum(int(m.group(1)) for m in (re.match(r"(\d+) .*sequences left out", n) for n in notes) if m)
+    anims, seqs = len(doc.get("animations", [])), info.get("sequences", 0)
+    # Without bones there is nothing to animate.
+    if info.get("bones") and anims + left != seqs:
+        problems.append("animations %d + left out %d != sequences %d" % (anims, left, seqs))
 
 
 def one(prybar, out, ref, render):
@@ -131,7 +145,7 @@ def one(prybar, out, ref, render):
     check_inspect(doc, info, notes, problems)
     return {"ref": ref, "version": info.get("version"), "file": glb, "notes": notes,
             "validator": {k: val.get(k) for k in ("errors", "warnings")},
-            "bones": info.get("bones"), "nodes": len(expected(doc, bin_chunk)),
+            "bones": info.get("bones"), "nodes": len(doc.get("meshes", [])),
             "vertices": blend.get("vertices"), "triangles": blend.get("triangles"),
             "shape_keys": blend.get("shape_keys"), "actions": len(blend.get("actions", [])),
             "images": len(blend.get("images", [])), "problems": problems}

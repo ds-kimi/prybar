@@ -16,30 +16,39 @@ pub fn json(bytes: &[u8]) -> Option<Value> {
     serde_json::from_slice(bytes.get(20..20usize.checked_add(size)?)?).ok()
 }
 
-/// Triangles and morph targets of the LOD 0 node of body group `part`,
-/// choice `choice`; `(0, 0)` for a blank choice, `None` when no such
-/// node was written.
-pub fn choice(doc: &Value, part: &str, choice: usize) -> Option<(usize, usize)> {
-    let node = doc["nodes"].as_array()?.iter().find(|n| {
-        let x = &n["extras"];
-        x["bodygroup"] == part && x["choice"] == choice && x["lod"] == 0
-    })?;
-    let Some(mesh) = node["mesh"].as_u64() else {
-        return Some((0, 0));
-    };
-    let prims = doc["meshes"][mesh as usize]["primitives"].as_array()?;
-    let count = |p: &Value| {
-        doc["accessors"][p["indices"].as_u64().unwrap_or(u64::MAX) as usize]["count"].as_u64()
-    };
-    let tris = prims
+/// `(body group, choice, triangles, morph targets)` of every LOD 0
+/// node, sorted; a blank choice (node without mesh) has `(0, 0)`.
+pub fn choices(doc: &Value) -> Vec<crate::expect::Choice> {
+    let nodes = doc["nodes"].as_array().map_or(&[][..], Vec::as_slice);
+    let mut out: Vec<crate::expect::Choice> = nodes
         .iter()
-        .map(|p| count(p).unwrap_or(0) as usize / 3)
-        .sum();
+        .filter(|n| n["extras"]["lod"] == 0)
+        .filter_map(|n| {
+            let x = &n["extras"];
+            let (part, choice) = (x["bodygroup"].as_str()?, x["choice"].as_u64()?);
+            let (tris, targets) = n["mesh"].as_u64().map_or((0, 0), |m| mesh(doc, m));
+            Some((part.to_owned(), choice as usize, tris, targets))
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+/// Triangles over all primitives of mesh `m`, and its morph targets.
+fn mesh(doc: &Value, m: u64) -> (usize, usize) {
+    let prims = doc["meshes"][m as usize]["primitives"]
+        .as_array()
+        .map_or(&[][..], Vec::as_slice);
+    let count = |p: &Value| {
+        let at = p["indices"].as_u64().unwrap_or(u64::MAX) as usize;
+        doc["accessors"][at]["count"].as_u64().unwrap_or(0) as usize
+    };
+    let tris = prims.iter().map(|p| count(p) / 3).sum();
     let targets = prims
         .first()
         .and_then(|p| p["targets"].as_array())
         .map_or(0, Vec::len);
-    Some((tris, targets))
+    (tris, targets)
 }
 
 /// `(name, frames)` of every animation, sorted.

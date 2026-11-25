@@ -10,14 +10,22 @@ const MAX_TARGETS: usize = 1024;
 /// One body group choice: its name, index, LOD 0 triangles, targets.
 pub type Choice = (String, usize, usize, usize);
 
-/// Every body group choice of `ir`.
+/// Every body group choice of `ir`, labelled like the writer labels
+/// them (the part index when it has no name), sorted like
+/// [`crate::glb::choices`] so parts sharing a name still compare.
 pub fn choices(ir: &ModelIr) -> Vec<Choice> {
     let mut out = Vec::new();
-    for part in &ir.body_parts {
+    for (pi, part) in ir.body_parts.iter().enumerate() {
+        let label = if part.name.is_empty() {
+            pi.to_string()
+        } else {
+            part.name.clone()
+        };
         for (i, m) in part.models.iter().enumerate() {
-            out.push((part.name.clone(), i, triangles(m), targets(ir, m)));
+            out.push((label.clone(), i, triangles(m), targets(ir, m)));
         }
     }
+    out.sort();
     out
 }
 
@@ -31,13 +39,15 @@ fn triangles(m: &SubModel) -> usize {
 }
 
 /// One target per flex desc when any flex of the choice moves a
-/// vertex through a desc the model has.
+/// vertex through a desc (or the partner desc of a stereo flex) the
+/// model has.
 fn targets(ir: &ModelIr, m: &SubModel) -> usize {
     let count = ir.flex_descs.len().min(MAX_TARGETS);
     let flexes = m.meshes.iter().flat_map(|mesh| &mesh.flexes);
     let used = flexes
         .filter(|f| !f.deltas.is_empty())
-        .any(|f| usize::try_from(f.desc).is_ok_and(|d| d < count));
+        .flat_map(|f| [f.desc, if f.partner > 0 { f.partner } else { -1 }])
+        .any(|d| usize::try_from(d).is_ok_and(|d| d < count));
     if used {
         count
     } else {
