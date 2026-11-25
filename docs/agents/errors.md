@@ -28,6 +28,12 @@ When nothing was decompiled or exported the run exits with the failures' shared 
 | `inputs: expected 1 to 64 items` | send at most 64 inputs per `decompile_model` or `export_model` call |
 | `format: `V` is not valid, use glb or gltf` / `units: ... use meters or source` | `export_model` takes only those values |
 | warning `<model>.mdl: already exported in this run, skipped` | the model was named twice; its first file stands |
+| `out: give a path, or set inline to true` | `render_model` needs `out` or `inline: true` |
+| `inline: size N is too big to return` | `inline` takes `size` up to 2048; write bigger images to `out` |
+| `background `X`: use transparent, #rrggbb or #rrggbbaa` | pass one of those colors |
+| `body group`/`sequence`/`choice of ... `X` not found; the model has N: ...` | `render` names what the model has; use one of those names or an index (`inspect`) |
+| `size`, `grid`, `skin`, `lod` out of range on render | size 16-4096, grid 1-16 (cells at least 16 px), skin and LOD must exist in the model |
+| render `report.missing` lists a material | drawn as the pink/black checker; see `report.notes` for the cause, then configure the game (`games --detect --save`) or render from a folder that holds `materials/` |
 | note `Material <name> not found (tried ...)` or `texture ... not found` | the export drew the pink/black checker; put the game's materials where the model's tree or a configured game can see them (`games --detect --save`) |
 | note `delta (additive) sequences left out, --all-sequences keeps them` | pass `--all-sequences` (MCP `all_sequences`) to keep them |
 | warning `<model>.mdl: $includemodel <name> not found` | the shared model is not in the package or under the game folder; decompile it separately or add its folder as an input. The including model is still complete |

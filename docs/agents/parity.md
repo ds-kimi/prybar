@@ -14,7 +14,7 @@ Everything the desktop app does can be done from the CLI (`prybar --json ...`) a
 | Batch compile a folder | Compile screen › Folder… or drop a folder (item list, cancel, Open output) | `compile <dir\|*.qc>... -g <game> [-r] [-j N]` | `compile_model` `inputs`, `recursive`, `jobs` |
 | Open in hlmv | Model screen | `view <mdl> -g <game>` | `view_model` |
 | Texture preview (VTF decode, mip level) | Texture screen | `texture <vtf> -o <png> [--level]`, `texture <model> --material <m> -o <png>` | `decode_texture` |
-| 3D model preview | Model screen viewport | none: GPU-only view; `inspect` gives the data it draws | none, same reason |
+| 3D model preview | Model screen viewport | `render <mdl> -o <png> [--size] [--yaw] [--pitch] [--bodygroup] [--skin] [--lod] [--sequence] [--frame] [--grid] [--background]` (CPU renderer, same meshes and pose as the viewport) | `render_model` (`out`, `inline`, `size`, `yaw`, `pitch`, `bodygroups`, `skin`, `lod`, `sequence`, `frame`, `grid`, `background`) |
 | Games: list, detect, save | Settings › Games | `games [--detect] [--save]` | `games_list`, `config_get` |
 | Games: add, edit, remove one | Settings › Games | edit the config file (`PRYBAR_CONFIG`) | `config_set` (no tool paths, on purpose) |
 | Steam status and signed-in account | Publish avatar badge | `publish --status <game>` | `workshop_status` |

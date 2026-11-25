@@ -22,6 +22,7 @@ Source engine modding toolkit: CLI `prybar` and MCP server `prybar-mcp`. Prefer 
 1. `inspect` the model: version and which companions exist.
 2. `decompile` to an output folder (one subfolder per model, mirroring the source tree; `$includemodel` models come along, see `included_from` and `warnings`; `--flat`, `--no-includes`).
 2b. To view a model elsewhere, `export` it to glTF instead (`export <inputs> -o <dir> [--format glb|gltf] [--units meters|source] [--lods] [--no-animations] [--all-sequences]`; MCP `export_model`): `.glb` with skeleton, textures, skins, animations and morph targets; read `notes` for missing textures (pink/black checker).
+2c. To look at a model, `render <model> -o <png> [--size] [--yaw] [--pitch] [--bodygroup part=choice] [--skin] [--lod] [--sequence] [--frame] [--grid N] [--background]` (MCP `render_model`, `inline: true` returns the image). Pink/black checker = a material or texture not found, listed in `report.missing`/`notes`.
 3. Edit the QC or SMD files.
 4. `games --detect --save` once, then `compile -g <game>` on a .qc, or on the whole output folder with `-r` (per-QC report, exit 7 if some failed).
 5. `pack` the addon folder to `.gma` (needs `addon.json`) or `.vpk`.
