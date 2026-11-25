@@ -30,8 +30,9 @@ pub fn write(
         ExportFormat::Gltf => {
             let (path, bin) = (join("gltf")?, join("bin")?);
             let text = doc.gltf(&format!("{name}.bin"));
-            put(&path, text.as_bytes())?;
+            // .bin first: a failed write must not leave a .gltf pointing at nothing.
             put(&bin, &doc.bin)?;
+            put(&path, text.as_bytes())?;
             Ok((path, (text.len() + doc.bin.len()) as u64))
         }
     }
