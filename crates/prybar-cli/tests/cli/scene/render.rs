@@ -32,6 +32,7 @@ fn render_refuses_bad_options_and_missing_models() {
         &["--bodygroup", "nope"],
         &["--sequence", "nope"],
         &["--background", "red"],
+        &["--background", "#+1+2+3"],
         &["--skin", "9"],
     ] {
         let mut cmd = prybar(tmp.path());

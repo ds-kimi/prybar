@@ -16,7 +16,7 @@ pub fn background(text: &str) -> Result<Option<[u8; 4]>> {
         .strip_prefix('#')
         .filter(|h| h.is_ascii())
         .ok_or_else(bad)?;
-    if hex.len() != 6 && hex.len() != 8 {
+    if (hex.len() != 6 && hex.len() != 8) || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(bad());
     }
     let mut rgba = [255u8; 4];

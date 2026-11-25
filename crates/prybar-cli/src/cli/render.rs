@@ -30,7 +30,7 @@ pub struct RenderArgs {
     #[arg(long)]
     pub sequence: Option<String>,
     /// Frame of the sequence (fractional, clamped to its range).
-    #[arg(long, default_value_t = 0.0)]
+    #[arg(long, default_value_t = 0.0, allow_negative_numbers = true)]
     pub frame: f32,
     /// Views around the model (1 to 16) as one contact sheet.
     #[arg(long, default_value_t = 1)]

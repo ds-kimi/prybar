@@ -88,7 +88,7 @@ pub fn render(arg: &str, o: &RenderOptions) -> Result<Rendered> {
     };
     let sources = Sources::for_model(arg, &games());
     let mut tex = GltfTextures { sources: &sources };
-    let r = prybar_render::render(&ir, &opts, &mut tex).map_err(ServiceError::Usage)?;
+    let r = prybar_render::render(&ir, &opts, &mut tex).map_err(|e| failure(arg, e))?;
     let png = r.image.png().map_err(|e| ServiceError::invalid(arg, e))?;
     Ok(Rendered {
         png,
@@ -105,4 +105,17 @@ pub fn render_to(arg: &str, o: &RenderOptions, out: &Path) -> Result<RenderedFil
         bytes: r.png.len() as u64,
         report: r.report,
     })
+}
+
+/// The renderer's errors are option and pick mistakes (usage) except
+/// two: a model with nothing to draw is bad input, a stopped drawing
+/// thread is ours.
+fn failure(arg: &str, e: String) -> ServiceError {
+    if e.contains("no meshes") {
+        ServiceError::invalid(arg, e)
+    } else if e.contains("drawing thread") {
+        ServiceError::Tool(e)
+    } else {
+        ServiceError::Usage(e)
+    }
 }
