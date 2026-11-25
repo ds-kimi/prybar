@@ -67,8 +67,8 @@ fn diff(base: &[f32], moved: &[f32]) -> (Vec<u32>, Vec<f32>, Vec<f32>) {
         .zip(moved.as_chunks::<STRIDE>().0);
     for (i, (a, b)) in pairs.enumerate() {
         let dp = [0, 1, 2].map(|c| b[c] - a[c]);
-        // Against the normals the base accessor holds (cleaned to unit
-        // length), so base + delta is the flexed normal.
+        // Both cleaned to unit length the way the NORMAL accessor is, so
+        // a broken stored normal gives no spurious delta.
         let (na, nb) = (unit(&a[3..6]), unit(&b[3..6]));
         let dn = [0, 1, 2].map(|c| nb[c] - na[c]);
         let ok = dp.iter().chain(&dn).all(|x| x.is_finite());

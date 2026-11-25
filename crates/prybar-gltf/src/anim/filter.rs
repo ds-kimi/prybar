@@ -52,7 +52,7 @@ pub fn wanted(
         &mut skipped.empty
     } else if pose::layer(ir, si).is_some() && !opts.all_sequences {
         &mut skipped.delta
-    } else if keys.saturating_mul(bones * KEY_BYTES + 4) > room.0 || bones * 4 + 2 > room.1 {
+    } else if keys.saturating_mul(bones * KEY_BYTES + 4) > room.0 || bones * 2 + 2 > room.1 {
         &mut skipped.big
     } else {
         changed(seq, anim, skipped);
