@@ -15,6 +15,8 @@ pub enum Error {
     BadSize(String),
     #[error("legacy Workshop addon: {0}")]
     Legacy(String),
+    #[error("{0} changed while packing; pack again")]
+    Changed(String),
     #[error("CRC mismatch for {0}")]
     Crc(String),
     #[error("unsafe entry path {0:?}")]

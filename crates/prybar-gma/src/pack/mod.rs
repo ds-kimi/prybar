@@ -1,12 +1,14 @@
 mod addon_json;
+mod junk;
 mod whitelist;
 mod wildcard;
 
 pub use addon_json::AddonJson;
 pub use whitelist::{is_whitelisted, rejection};
 
-use crate::format::{encode, Header, VERSION};
+use crate::format::{write_to, Header, VERSION};
 use crate::{Error, Result};
+use junk::is_junk;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 use wildcard::wildcard;
@@ -21,10 +23,6 @@ pub fn pack(src: &Path, out: &Path) -> Result<usize> {
     if !bad.is_empty() {
         return Err(Error::NotWhitelisted(bad));
     }
-    let mut contents = Vec::with_capacity(files.len());
-    for (rel, path) in files {
-        contents.push((rel, std::fs::read(path)?));
-    }
     let header = Header {
         version: VERSION,
         name: json.title.clone(),
@@ -33,8 +31,9 @@ pub fn pack(src: &Path, out: &Path) -> Result<usize> {
         addon_version: 1,
         ..Header::default()
     };
-    std::fs::write(out, encode(&header, &contents))?;
-    Ok(contents.len())
+    // A half-written GMA would look valid up to the cut; never leave one.
+    write_to(&header, &files, out).inspect_err(|_| drop(std::fs::remove_file(out)))?;
+    Ok(files.len())
 }
 
 /// Every file `pack` would take, each with the reason the game refuses
@@ -53,10 +52,12 @@ fn scan_files(
 
 /// Lowercased like gmad, since the game's filesystem is case-insensitive
 /// and the whitelist is written in lowercase. Sorted after lowering so
-/// output order does not depend on the source casing.
+/// output order does not depend on the source casing. Symlinks and
+/// junctions are followed, even out of `src`: sharing one content folder
+/// between addons that way is common, and walkdir stops on a link loop.
 fn collect(src: &Path, ignore: &[String]) -> Result<Vec<(String, PathBuf)>> {
     let mut out = Vec::new();
-    for item in WalkDir::new(src).sort_by_file_name() {
+    for item in WalkDir::new(src).follow_links(true).sort_by_file_name() {
         let item = item?;
         if !item.file_type().is_file() {
             continue;
@@ -65,7 +66,7 @@ fn collect(src: &Path, ignore: &[String]) -> Result<Vec<(String, PathBuf)>> {
         let rel = rel.to_str().ok_or_else(|| Error::NonUtf8(rel.into()))?;
         let rel = rel.replace('\\', "/").to_lowercase();
         let ignored = ignore.iter().any(|i| wildcard(&i.to_lowercase(), &rel));
-        if rel != "addon.json" && !ignored {
+        if rel != "addon.json" && !ignored && !is_junk(&rel) {
             out.push((rel, item.path().to_path_buf()));
         }
     }
