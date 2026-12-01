@@ -30,6 +30,11 @@ impl Gma {
         })
     }
 
+    /// The whole archive, as a legacy item is once decompressed.
+    pub fn bytes(&self) -> &[u8] {
+        &self.data
+    }
+
     /// Returns the entry's bytes, verified against the stored CRC.
     pub fn read(&self, e: &Entry) -> Result<&[u8]> {
         let bad = || Error::BadSize(e.path.clone());

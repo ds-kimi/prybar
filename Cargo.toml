@@ -5,7 +5,7 @@ members = ["crates/*", "services/*", "tests/roundtrip"]
 exclude = ["services/telemetry-worker"]
 
 [workspace.package]
-version = "0.3.2"
+version = "0.4.0"
 edition = "2021"
 license-file = "LICENSE"
 publish = false

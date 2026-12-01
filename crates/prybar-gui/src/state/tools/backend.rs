@@ -5,6 +5,7 @@ use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
 use prybar_service::tools::{self, Game};
+use prybar_service::workshop::{DownloadProgress, DownloadReport};
 use prybar_service::ServiceError;
 use prybar_tools::compile::CompileReport;
 use prybar_workshop::addon::AddonCheck;
@@ -23,6 +24,17 @@ pub type BatchFn = fn(
     &(dyn Fn(&str) + Sync),
     &AtomicBool,
 ) -> Result<tools::CompileBatchReport, String>;
+/// App id, ids or links, output folder, keep the GMA, force, progress
+/// and the cancel flag.
+pub type DownloadFn = fn(
+    u32,
+    &[String],
+    &Path,
+    bool,
+    bool,
+    &mut (dyn FnMut(&DownloadProgress) + Send),
+    &AtomicBool,
+) -> Result<DownloadReport, String>;
 pub type PublishFn =
     fn(&ItemSpec, bool, &mut dyn FnMut(&Progress)) -> Result<PublishReport, String>;
 /// `true` detects installs through Steam and saves the merged list.
@@ -44,6 +56,7 @@ pub type TargetsFn = fn() -> tools::WorkshopGames;
 pub struct Backend {
     pub compile: CompileFn,
     pub compile_batch: BatchFn,
+    pub download: DownloadFn,
     pub publish: PublishFn,
     pub games: GamesFn,
     pub save: SaveFn,
@@ -62,6 +75,7 @@ impl Default for Backend {
         Backend {
             compile,
             compile_batch: crate::state::batch::compile_batch,
+            download: crate::state::batch::workshop_download,
             publish: |spec, dry, progress| {
                 tools::publish(spec, dry, progress).map_err(|e| explain(&e))
             },
@@ -103,7 +117,7 @@ pub fn explain(e: &ServiceError) -> String {
             .into();
     }
     if text.contains("init failed") {
-        return "Steam is not running or no one is logged in. Start Steam, log in, then publish again."
+        return "Steam is not running or no one is logged in. Start Steam, log in, then try again."
             .into();
     }
     text

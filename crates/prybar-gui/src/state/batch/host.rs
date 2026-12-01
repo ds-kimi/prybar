@@ -1,10 +1,12 @@
-//! The real batch compile behind the backend pointer, and the checks
-//! that say what is missing before studiomdl is even tried.
+//! The real batch compile and Workshop download behind the backend
+//! pointers, and the checks that say what is missing before studiomdl
+//! is even tried.
 
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
 use prybar_service::tools::{self, CompileBatchReport, CompileOptions, Game};
+use prybar_service::workshop::{self, DownloadProgress, DownloadReport};
 
 /// A bare "cannot start" helps nobody on a Mac, so name what to fix.
 pub fn precheck(game: &Game) -> Result<(), String> {
@@ -34,6 +36,19 @@ pub fn compile_batch(
 ) -> Result<CompileBatchReport, String> {
     precheck(game)?;
     tools::compile_batch(&game.name, args, opts, progress, cancel).map_err(|e| e.to_string())
+}
+
+pub fn workshop_download(
+    app_id: u32,
+    inputs: &[String],
+    out: &Path,
+    keep_gma: bool,
+    force: bool,
+    progress: &mut (dyn FnMut(&DownloadProgress) + Send),
+    cancel: &AtomicBool,
+) -> Result<DownloadReport, String> {
+    workshop::workshop_download(app_id, inputs, out, keep_gma, force, progress, cancel)
+        .map_err(|e| crate::state::tools::explain(&e))
 }
 
 /// `PRYBAR_WINE` if set, else `wine` somewhere on PATH, the same lookup

@@ -16,7 +16,7 @@ mod result;
 mod steam;
 mod target;
 
-pub use backend::Backend;
+pub use backend::{explain, Backend};
 pub use catalog::{prefs_lines, Catalog, ItemPrefs, Thumb};
 #[cfg(test)]
 pub use compile::LineKind;

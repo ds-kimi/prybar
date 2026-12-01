@@ -11,6 +11,8 @@ pub enum WorkshopError {
     },
     #[error("built without the `workshop` feature; rebuild with --features workshop")]
     Disabled,
+    #[error("cancelled")]
+    Cancelled,
     #[error("steam: {0}")]
     Steam(String),
 }

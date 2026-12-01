@@ -37,3 +37,7 @@ workspace = true
 [[test]]
 name = "source"
 path = "tests/source/main.rs"
+
+[[test]]
+name = "workshop"
+path = "tests/workshop/main.rs"

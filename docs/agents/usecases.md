@@ -102,6 +102,15 @@ Put the text in a spec `{"app_id": 4000, "item_id": 123456789, "description": ".
 
 MCP: `workshop_items {"game": "garrysmod", "search": "crate"}`, `workshop_item {"game": "garrysmod", "item_id": 123456789}`, `check_bbcode {"text": "[h1]v1.2[/h1][list][*]fixed collisions[/list]"}`, then `publish_workshop {"spec": "/abs/spec.json", "dry_run": true}` and, after the user agrees, `{"spec": "/abs/spec.json", "confirm": true}`.
 
+## Download Workshop items or a whole collection
+
+```sh
+prybar --json publish --status garrysmod                        # state must be "ready"
+prybar --json workshop download garrysmod   "https://steamcommunity.com/sharedfiles/filedetails/?id=123456789" 987654321   -o /abs/downloads
+```
+
+Ids and links can be mixed; a collection is expanded, nested collections too, and each item is listed once. Every item lands in a new `<title>_<id>` folder (a second run makes `<title>_<id> (2)`, never overwriting). Steam's up-to-date local copy is reused unless `--force`; `--gma` keeps the `.gma` too. Exit 0 when all landed, 7 when some failed (see each item's `error`), 6 when none did. MCP: `workshop_download {"game": "garrysmod", "items": ["123456789"], "out": "/abs/downloads"}`.
+
 ## Publish a new GMod addon from a folder
 
 ```sh

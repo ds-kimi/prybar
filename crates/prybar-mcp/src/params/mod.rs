@@ -12,5 +12,5 @@ pub use external::{CompileArgs, PublishArgs, ViewArgs};
 pub use model::{DecompileArgs, InspectArgs};
 pub use package::{ListArgs, PackArgs, UnpackArgs};
 pub use workshop::{
-    BbcodeArgs, GameArgs, ItemArgs, ItemsArgs, PreviewArgs, PrivacyArgs, TextureArgs,
+    BbcodeArgs, DownloadArgs, GameArgs, ItemArgs, ItemsArgs, PreviewArgs, PrivacyArgs, TextureArgs,
 };

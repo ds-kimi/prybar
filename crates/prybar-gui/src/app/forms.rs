@@ -3,7 +3,7 @@
 
 use gpui::{App, AppContext as _, Entity, ScrollHandle};
 
-use super::publish::PublishInputs;
+use super::publish::{DownloadInputs, PublishInputs};
 use crate::designs::input::{any, Spec, TextInput};
 use crate::state::checks;
 use crate::state::AppState;
@@ -15,6 +15,8 @@ pub struct Forms {
     pub search: Entity<TextInput>,
     pub out: Entity<TextInput>,
     pub qc: Entity<TextInput>,
+    /// The Download screen's ids and output folder.
+    pub download: DownloadInputs,
     /// The Workshop form.
     pub publish: PublishInputs,
     /// Settings: the edited game's folder and its studiomdl.
@@ -43,6 +45,7 @@ impl Forms {
             search: field(cx, "Filter files", "", false, any),
             out: field(cx, "/path/to/output", &out, false, checks::out_dir),
             qc: field(cx, "/path/to/model.qc", "", false, checks::qc),
+            download: DownloadInputs::new(cx),
             publish: PublishInputs::new(cx),
             game_dir: field(cx, "/path/to/garrysmod", "", false, checks::game_dir),
             studiomdl: field(
