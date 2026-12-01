@@ -17,6 +17,8 @@ pub enum Error {
     Legacy(String),
     #[error("{0} changed while packing; pack again")]
     Changed(String),
+    #[error("{0} is a link to a file outside the addon folder; copy it in instead")]
+    LinkOutside(String),
     #[error("CRC mismatch for {0}")]
     Crc(String),
     #[error("unsafe entry path {0:?}")]

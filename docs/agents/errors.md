@@ -42,6 +42,7 @@ When nothing was decompiled the run exits with the failures' shared code (4 if t
 | `changing privacy settings needs `confirm: true`` (MCP) | `privacy` with `set` or `clear_log` changes the user's settings; ask first |
 | `no user config directory on this system` | set `PRYBAR_CONFIG` to a file path |
 | `<file> changed while packing; pack again` | `pack`/`publish`: a file was edited between the size pass and the copy pass; nothing was written, run it again |
+| `<file> is a link to a file outside the addon folder; copy it in instead` | `pack`/`publish`: links are followed only inside the addon folder, so a folder from someone else cannot pull in your files |
 | read-only format | `pack` only writes `.vpk` and `.gma`; APK and HFS are read-only |
 
 ### Workshop download item errors

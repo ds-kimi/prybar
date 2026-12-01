@@ -1,5 +1,6 @@
 mod addon_json;
 mod junk;
+mod links;
 mod whitelist;
 mod wildcard;
 
@@ -9,6 +10,7 @@ pub use whitelist::{is_whitelisted, rejection};
 use crate::format::{write_to, Header, VERSION};
 use crate::{Error, Result};
 use junk::is_junk;
+use links::check_inside;
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 use wildcard::wildcard;
@@ -53,9 +55,10 @@ fn scan_files(
 /// Lowercased like gmad, since the game's filesystem is case-insensitive
 /// and the whitelist is written in lowercase. Sorted after lowering so
 /// output order does not depend on the source casing. Symlinks and
-/// junctions are followed, even out of `src`: sharing one content folder
-/// between addons that way is common, and walkdir stops on a link loop.
+/// junctions are followed while they stay inside `src`; walkdir stops on
+/// a link loop.
 fn collect(src: &Path, ignore: &[String]) -> Result<Vec<(String, PathBuf)>> {
+    let root = std::fs::canonicalize(src)?;
     let mut out = Vec::new();
     for item in WalkDir::new(src).follow_links(true).sort_by_file_name() {
         let item = item?;
@@ -67,6 +70,7 @@ fn collect(src: &Path, ignore: &[String]) -> Result<Vec<(String, PathBuf)>> {
         let rel = rel.replace('\\', "/").to_lowercase();
         let ignored = ignore.iter().any(|i| wildcard(&i.to_lowercase(), &rel));
         if rel != "addon.json" && !ignored && !is_junk(&rel) {
+            check_inside(&root, item.path(), &rel)?;
             out.push((rel, item.path().to_path_buf()));
         }
     }

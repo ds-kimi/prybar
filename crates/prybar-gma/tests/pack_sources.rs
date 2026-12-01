@@ -55,33 +55,3 @@ fn streamed_pack_reads_back_byte_for_byte() {
         .unwrap();
     assert_eq!(g.read(wav).unwrap(), &big[..]);
 }
-
-/// Creating links needs rights Windows does not always grant; the test
-/// only checks behaviour where the link could be made.
-#[test]
-fn linked_folders_are_followed() {
-    let tmp = tempfile::tempdir().unwrap();
-    let shared = tmp.path().join("shared");
-    std::fs::create_dir_all(&shared).unwrap();
-    std::fs::write(shared.join("s.vmt"), b"x").unwrap();
-    let src = tmp.path().join("a");
-    addon(&src, &["lua/autorun/a.lua"]);
-    std::fs::create_dir_all(src.join("materials")).unwrap();
-    let link = src.join("materials/shared");
-    #[cfg(unix)]
-    let made = std::os::unix::fs::symlink(&shared, &link).is_ok();
-    #[cfg(windows)]
-    let made = std::os::windows::fs::symlink_dir(&shared, &link).is_ok();
-    if !made {
-        return;
-    }
-    let out = tmp.path().join("a.gma");
-    pack(&src, &out).unwrap();
-    assert!(Gma::open(&out)
-        .unwrap()
-        .entries
-        .iter()
-        .map(|e| e.path.clone())
-        .collect::<Vec<_>>()
-        .contains(&"materials/shared/s.vmt".to_string()));
-}
