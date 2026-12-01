@@ -16,6 +16,13 @@ pub fn out_dir(text: &str) -> Option<&'static str> {
     (!Path::new(text.trim()).is_absolute()).then_some("Use a full path, like /tmp/prybar-out.")
 }
 
+/// Empty is fine until Download is pressed; anything typed must parse.
+pub fn workshop_ids(text: &str) -> Option<&'static str> {
+    let given = !text.trim().is_empty();
+    let bad = prybar_service::workshop::parse_ids(&[text.to_owned()]).is_err();
+    (given && bad).then_some("Use Workshop ids or links, separated by spaces, commas or lines.")
+}
+
 /// Empty is fine until compile runs; anything typed must be a real QC.
 pub fn qc(text: &str) -> Option<&'static str> {
     let text = text.trim();

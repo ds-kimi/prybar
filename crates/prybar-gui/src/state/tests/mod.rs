@@ -4,7 +4,9 @@ use gpui::{AppContext as _, Entity, TestAppContext};
 
 mod batch;
 mod catalog;
+mod download;
 pub(crate) mod fake;
+pub(crate) mod fake_download;
 pub(crate) mod fake_item;
 mod ops;
 mod publish;

@@ -36,10 +36,29 @@ When nothing was decompiled the run exits with the failures' shared code (4 if t
 | `<game> uses the legacy ... Workshop` / `has no Steam Workshop` | that game cannot take uploads from prybar; use the tool named in the message |
 | `content: must be a folder with at least one compiled map (.bsp)...` | Team Fortress 2 items are map folders: put the `.bsp` in the folder or its `maps/` |
 | `a real publish needs `confirm: true`` (MCP) | `publish_workshop` without `dry_run` needs `confirm: true`; dry run first and ask the user |
+| ``not a Workshop id or link: `X` `` / `give at least one Workshop id or link` | `workshop download`: pass numeric ids or `...?id=123` links, separated by spaces, commas or lines |
+| `invalid collection: more than 10000 items` | `workshop download`: the collection tree is too big; download its sub-collections separately |
 | ``unknown sort `X` `` / ``unknown visibility `X` `` | `workshop items`: use the values the message lists |
 | `changing privacy settings needs `confirm: true`` (MCP) | `privacy` with `set` or `clear_log` changes the user's settings; ask first |
 | `no user config directory on this system` | set `PRYBAR_CONFIG` to a file path |
 | read-only format | `pack` only writes `.vpk` and `.gma`; APK and HFS are read-only |
+
+### Workshop download item errors
+
+`workshop download` exits 7 when some items failed and 6 when none landed; each failed item carries its own `error` in the report:
+
+| Item `error` | Fix |
+|---|---|
+| `not found: private, removed, or not an item of this game` | the id is wrong, hidden from your account, or belongs to another game (`status: not_found`) |
+| `steam: Steam refused to download ...` | not a Workshop item of this game; check the id and `<game>` |
+| `steam: download stalled for 5 minutes` | Steam moved no byte for 5 minutes: check Steam's Downloads page and your connection, then run again |
+| `steam: init failed (is Steam running?)` | start Steam, log in with an account that owns the game |
+| `invalid addon: no .gma in <dir>` | Steam's install folder holds no addon; run again with `--force` |
+| `invalid addon: ...: legacy Workshop addon: ...` / `not a GMA file` | a pre-2013 `.bin` item that is damaged; nothing was written |
+| `invalid addon: unsafe entry path ...` | the addon names a path that escapes its folder, a Windows device name (`con`, `nul`, ...) or a character Windows refuses; the item is skipped and its folder removed |
+| `cancelled` | the run was cancelled before this item finished |
+
+Entries in `case_collisions` differ only in letter case: on Windows the last one written wins.
 
 ### not_found (3)
 

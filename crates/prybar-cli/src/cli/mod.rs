@@ -9,7 +9,7 @@ mod workshop;
 pub use model::{DecompileArgs, InspectArgs};
 pub use package::{ListArgs, PackArgs, UnpackArgs};
 pub use tools::{CompileArgs, GamesArgs, PublishArgs, VersionArgs, ViewArgs};
-pub use workshop::{PrivacyArgs, TextureArgs, WorkshopArgs, WorkshopCommand};
+pub use workshop::{DownloadArgs, PrivacyArgs, TextureArgs, WorkshopArgs, WorkshopCommand};
 
 use clap::{Parser, Subcommand};
 
@@ -58,7 +58,8 @@ pub enum Command {
     /// Create or update a Steam Workshop item, or list yours.
     Publish(PublishArgs),
     /// Workshop helpers: your items, one item's stats and history,
-    /// preview image and BBCode description checks.
+    /// preview image and BBCode description checks, and downloading
+    /// items or collections.
     Workshop(WorkshopArgs),
     /// Decode a VTF texture (a file, or a model's material) to PNG.
     Texture(TextureArgs),

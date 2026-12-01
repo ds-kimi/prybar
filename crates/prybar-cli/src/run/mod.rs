@@ -1,6 +1,7 @@
 //! One handler per command; each returns the exit code.
 
 mod compile;
+mod download;
 mod model;
 mod package;
 mod publish;

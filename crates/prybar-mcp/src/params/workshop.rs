@@ -69,3 +69,19 @@ pub struct PrivacyArgs {
     #[serde(default)]
     pub confirm: bool,
 }
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct DownloadArgs {
+    /// Workshop game: `garrysmod` (4000) or `tf2` (440), by name or app id.
+    pub game: String,
+    /// Item or collection ids, or Workshop page links (`https://steamcommunity.com/sharedfiles/filedetails/?id=123`). Collections are expanded, nested ones included.
+    pub items: Vec<String>,
+    /// Absolute path of the folder to download into; each item gets a new `<title>_<id>` folder, nothing existing is overwritten.
+    pub out: String,
+    /// Also keep each addon's `.gma` file next to its folder.
+    #[serde(default)]
+    pub keep_gma: bool,
+    /// Download again even when Steam's local copy is up to date.
+    #[serde(default)]
+    pub force: bool,
+}

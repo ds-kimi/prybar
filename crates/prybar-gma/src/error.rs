@@ -13,6 +13,8 @@ pub enum Error {
     BadVersion(u8),
     #[error("entry {0:?} has an invalid size")]
     BadSize(String),
+    #[error("legacy Workshop addon: {0}")]
+    Legacy(String),
     #[error("CRC mismatch for {0}")]
     Crc(String),
     #[error("unsafe entry path {0:?}")]

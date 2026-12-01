@@ -1,4 +1,4 @@
-use prybar_io::{safe_join, Cursor, Reader};
+use prybar_io::{safe_join, safe_name, Cursor, Reader};
 use std::path::Path;
 
 #[test]
@@ -12,6 +12,35 @@ fn safe_join_rejects_escapes() {
     for bad in ["../x", "a/../../x", "C:/x", "c:x", "", "/", "a\0b"] {
         assert_eq!(safe_join(root, bad), None, "{bad:?}");
     }
+}
+
+#[test]
+fn safe_join_rejects_windows_traps() {
+    let root = Path::new("out");
+    for bad in [
+        "con.lua",
+        "lua/NUL",
+        "a/com1.txt",
+        "x?.vmt",
+        "a<b",
+        "dir./f",
+        "f ",
+        "a\u{1}b",
+    ] {
+        assert_eq!(safe_join(root, bad), None, "{bad:?}");
+    }
+    assert!(safe_join(root, "lua/console.lua").is_some());
+    assert!(safe_join(root, "materials/a.b.vmt").is_some());
+}
+
+#[test]
+fn safe_name_cleans_titles() {
+    assert_eq!(safe_name("Wire / Expression 2", "1"), "Wire _ Expression 2");
+    assert_eq!(safe_name("..", "42"), "42");
+    assert_eq!(safe_name("CON", "42"), "42");
+    assert_eq!(safe_name("", "42"), "42");
+    assert_eq!(safe_name(&"x".repeat(200), "1").len(), 64);
+    assert_eq!(safe_name("Café ☕", "1"), "Café");
 }
 
 #[test]

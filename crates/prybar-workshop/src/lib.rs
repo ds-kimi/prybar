@@ -10,6 +10,7 @@ mod backend;
 pub mod bbcode;
 pub mod catalog;
 pub mod changelog;
+pub mod download;
 mod error;
 pub mod games;
 pub mod http;
@@ -22,6 +23,7 @@ mod stage;
 pub mod thumb;
 
 pub use avatar::Avatar;
+pub use backend::fetch::{fetcher, mock::MockFetch, Fetch, WorkshopNode};
 pub use backend::{avatar as account_avatar, mock, steam, Steam};
 pub use error::WorkshopError;
 pub use publish::{list_items, publish, publish_with, status};

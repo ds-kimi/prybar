@@ -21,6 +21,7 @@ workshop = ["dep:steamworks"]
 
 [dev-dependencies]
 tempfile.workspace = true
+lzma-rs = "0.3"
 proptest.workspace = true
 
 [lints]
@@ -29,6 +30,10 @@ workspace = true
 [[test]]
 name = "dry_run"
 path = "tests/dry_run/main.rs"
+
+[[test]]
+name = "download"
+path = "tests/download/main.rs"
 
 [[test]]
 name = "flows"

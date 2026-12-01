@@ -125,6 +125,17 @@ source: `cargo run -p prybar-gui --features workshop` and copy
 `libsteam_api.dylib` (from `target/debug/build/steamworks-sys-*/out/`) next
 to the binary.
 
+Download takes Workshop item or collection ids or links (spaces, commas or
+one per line) for the game picked on Publish, and an output folder (your
+Downloads folder by default). Collections inside collections are followed
+and each item is listed once. Steam fetches up to 16 items at once while the
+finished ones are extracted on four threads, each into a new
+`<title>_<id>` folder, so nothing already there is overwritten. Rows turn
+Done or Failed as each item lands; hover a failure for Steam's reason.
+Up-to-date local copies are reused unless Download again is on; Keep the
+.gma files saves each addon's `.gma` too. Cancel stops waiting for the
+items not finished; Steam may still fetch them in the background.
+
 ### Manual Workshop test (owner only)
 
 Tests only use a mocked Steam. One real upload checks the whole path:

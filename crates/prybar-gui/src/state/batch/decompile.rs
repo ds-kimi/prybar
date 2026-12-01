@@ -35,7 +35,8 @@ impl AppState {
 
     /// Models not started yet are skipped; the ones writing finish.
     pub fn cancel_batch(&mut self) {
-        for run in [&self.batch.decompile, &self.batch.compile] {
+        let b = &self.batch;
+        for run in [&b.decompile, &b.compile, &b.download] {
             run.cancel.store(true, Ordering::Relaxed);
         }
     }

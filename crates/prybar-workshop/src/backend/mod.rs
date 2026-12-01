@@ -1,7 +1,8 @@
 mod avatar;
+pub mod fetch;
 pub mod mock;
 #[cfg(not(feature = "workshop"))]
-mod off;
+pub(crate) mod off;
 #[cfg(feature = "workshop")]
 mod steam;
 

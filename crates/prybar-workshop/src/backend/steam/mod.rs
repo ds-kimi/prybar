@@ -2,6 +2,7 @@
 //! logged-in Steam client that owns the app.
 
 mod apply;
+mod fetch;
 mod list;
 pub(super) mod status;
 mod update;
