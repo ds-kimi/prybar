@@ -13,18 +13,35 @@ const CHUNK: usize = 1 << 16;
 /// multi-gigabyte addon never sits in memory; a file that changes in
 /// between fails the pack instead of writing a table that lies. The
 /// trailing CRC covers everything before it; gmod ignores it but it
-/// helps detect truncated downloads.
+/// helps detect truncated downloads. The GMA is written next to `out`
+/// and renamed into place, so a failed pack leaves an older `out` intact.
 pub(crate) fn write_to(h: &Header, files: &[(String, PathBuf)], out: &Path) -> Result<()> {
     let sums = files
         .iter()
         .map(|(_, path)| stream(path, &mut |_| Ok(())))
         .collect::<Result<Vec<_>>>()?;
     let head = head(h, files, &sums);
-    let mut w = BufWriter::new(File::create(out)?);
+    let mut part = out.as_os_str().to_owned();
+    part.push(".part");
+    let part = PathBuf::from(part);
+    let written = write_body(&head, files, &sums, &part);
+    match written.and_then(|()| Ok(std::fs::rename(&part, out)?)) {
+        Ok(()) => Ok(()),
+        Err(e) => Err(e).inspect_err(|_| drop(std::fs::remove_file(&part))),
+    }
+}
+
+fn write_body(
+    head: &[u8],
+    files: &[(String, PathBuf)],
+    sums: &[(u64, u32)],
+    part: &Path,
+) -> Result<()> {
+    let mut w = BufWriter::new(File::create(part)?);
     let mut crc = crc32fast::Hasher::new();
-    crc.update(&head);
-    w.write_all(&head)?;
-    for ((rel, path), sum) in files.iter().zip(&sums) {
+    crc.update(head);
+    w.write_all(head)?;
+    for ((rel, path), sum) in files.iter().zip(sums) {
         let copied = stream(path, &mut |chunk| {
             crc.update(chunk);
             w.write_all(chunk)

@@ -4,6 +4,7 @@
 
 mod extract;
 mod locate;
+mod naming;
 mod outcome;
 mod resolve;
 mod run;

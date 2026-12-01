@@ -12,16 +12,22 @@ use crate::WorkshopError;
 /// one queued; more would only reorder its queue, not add bandwidth.
 const IN_FLIGHT: usize = 16;
 
-/// Items Steam is fetching: bytes last seen and when they last moved.
+/// Items handed to Steam: bytes last seen (`u64::MAX` until Steam starts
+/// on it) and when they last moved, plus when anything last moved.
 pub struct Batch<'a> {
     pub(super) client: &'a Client,
     pub(super) active: HashMap<u64, (u64, Instant)>,
+    pub(super) any: Instant,
 }
 
 impl<'a> Batch<'a> {
     pub fn new(client: &'a Client) -> Self {
-        let active = HashMap::new();
-        Batch { client, active }
+        let (active, any) = (HashMap::new(), Instant::now());
+        Batch {
+            client,
+            active,
+            any,
+        }
     }
 
     pub fn busy(&self) -> bool {
@@ -58,6 +64,7 @@ impl<'a> Batch<'a> {
             if self.active.remove(&item_id).is_none() {
                 continue;
             }
+            self.any = Instant::now();
             let result = match error {
                 Some(e) => Err(WorkshopError::Steam(e.to_string())),
                 None => installed(self.client, item_id).ok_or_else(|| {

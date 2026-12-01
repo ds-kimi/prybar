@@ -32,7 +32,14 @@ pub fn resolve(fetch: &dyn Fetch, app_id: u32, ids: &[u64]) -> Result<Resolved, 
             .extend(level.iter().filter(|id| !found.contains(id)));
         level = absorb(&mut out, nodes, &mut seen)?;
     }
-    Ok(out)
+    // Dropping the rest would report success with items missing.
+    match level.is_empty() {
+        true => Ok(out),
+        false => Err(WorkshopError::invalid(
+            "collection",
+            format!("nested more than {MAX_DEPTH} levels deep"),
+        )),
+    }
 }
 
 /// Files items and collections, returning the children not seen yet.

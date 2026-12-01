@@ -14,6 +14,7 @@ fn safe_join_rejects_escapes() {
     }
 }
 
+#[cfg(windows)]
 #[test]
 fn safe_join_rejects_windows_traps() {
     let root = Path::new("out");

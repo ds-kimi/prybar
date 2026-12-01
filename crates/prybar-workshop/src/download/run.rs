@@ -73,7 +73,7 @@ fn pipeline(
         // Moved in so it drops when this closure ends, letting workers stop.
         let tx = tx;
         for _ in 0..EXTRACTORS.min(items.len()) {
-            scope.spawn(|| extract_loop(&rx, opts, sink));
+            scope.spawn(|| extract_loop(&rx, opts, sink, cancel));
         }
         let mut on_event = |event| handle(sink, &index, &tx, event);
         fetch.download(opts.app_id, items, opts.force, &mut on_event, cancel)

@@ -1,9 +1,29 @@
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use prybar_gma::Gma;
+use prybar_gma::Entry;
 
+use super::locate::{self, addon_error, Install};
+use super::naming::{case_collisions, unique};
+use super::outcome::outcome;
+use super::{DownloadOptions, ItemOutcome, ItemStatus};
+use crate::backend::fetch::WorkshopNode;
 use crate::WorkshopError;
+
+/// Opens and extracts one fetched item into its report row.
+pub fn extract_item(node: &WorkshopNode, install: &Path, opts: &DownloadOptions) -> ItemOutcome {
+    let stored = locate::open_install(install)
+        .and_then(|found| store(&found, &node.title, node.item_id, &opts.out, opts.keep_gma));
+    match stored {
+        Ok(s) => ItemOutcome {
+            path: Some(s.dir),
+            gma: s.gma,
+            files: s.files,
+            case_collisions: s.case_collisions,
+            ..outcome(node, ItemStatus::Ok, None)
+        },
+        Err(e) => outcome(node, ItemStatus::Failed, Some(e.to_string())),
+    }
+}
 
 pub struct Stored {
     pub dir: PathBuf,
@@ -13,10 +33,11 @@ pub struct Stored {
 }
 
 /// Extracts into `<title>_<id>` under `out`, or `<title>_<id> (2)` when
-/// that exists: a second run never touches the first one's files. A
-/// failed extraction removes only the folder it just created.
+/// that exists: a second run never touches the first one's files. On any
+/// failure the folder and `.gma` this call created are removed, so a
+/// failed item never leaves files the report does not mention.
 pub fn store(
-    gma: &Gma,
+    install: &Install,
     title: &str,
     id: u64,
     out: &Path,
@@ -24,46 +45,42 @@ pub fn store(
 ) -> Result<Stored, WorkshopError> {
     let base = format!("{}_{id}", prybar_io::safe_name(title, "addon"));
     let dir = unique(out, &base, "");
-    std::fs::create_dir_all(&dir).map_err(|e| WorkshopError::io(&dir, e))?;
-    let files = prybar_gma::extract_all(gma, &dir).map_err(|e| {
+    let gma = keep_gma.then(|| unique(out, &base, ".gma"));
+    let written = extract(install, &dir).and_then(|entries| {
+        gma.as_deref().map_or(Ok(()), |path| keep(install, path))?;
+        Ok(entries)
+    });
+    let entries = written.inspect_err(|_| {
         let _ = std::fs::remove_dir_all(&dir);
-        WorkshopError::invalid("addon", e.to_string())
+        gma.as_deref().map(std::fs::remove_file);
     })?;
-    let mut gma_path = None;
-    if keep_gma {
-        let path = unique(out, &base, ".gma");
-        std::fs::write(&path, gma.bytes()).map_err(|e| WorkshopError::io(&path, e))?;
-        gma_path = Some(path);
-    }
     Ok(Stored {
         dir,
-        gma: gma_path,
-        files,
-        case_collisions: case_collisions(gma),
+        gma,
+        files: entries.len(),
+        case_collisions: case_collisions(&entries),
     })
 }
 
-fn unique(out: &Path, base: &str, ext: &str) -> PathBuf {
-    let first = out.join(format!("{base}{ext}"));
-    if !first.exists() {
-        return first;
+fn extract(install: &Install, dir: &Path) -> Result<Vec<Entry>, WorkshopError> {
+    std::fs::create_dir_all(dir).map_err(|e| WorkshopError::io(dir, e))?;
+    match install {
+        Install::Plain(file) => {
+            prybar_gma::extract_file(file, dir).map_err(|e| addon_error(file, e))
+        }
+        Install::Legacy(gma) => {
+            let done = prybar_gma::extract_all(gma, dir);
+            done.map(|_| gma.entries.clone())
+                .map_err(|e| addon_error(dir, e))
+        }
     }
-    (2..)
-        .map(|n| out.join(format!("{base} ({n}){ext}")))
-        .find(|p| !p.exists())
-        .unwrap_or(first)
 }
 
-fn case_collisions(gma: &Gma) -> Vec<String> {
-    let mut seen: HashMap<String, usize> = HashMap::new();
-    for e in &gma.entries {
-        *seen.entry(e.path.to_lowercase()).or_default() += 1;
+/// A plain addon is copied as Steam installed it, never read into memory.
+fn keep(install: &Install, path: &Path) -> Result<(), WorkshopError> {
+    let io = |e| WorkshopError::io(path, e);
+    match install {
+        Install::Plain(file) => std::fs::copy(file, path).map(drop).map_err(io),
+        Install::Legacy(gma) => std::fs::write(path, gma.bytes()).map_err(io),
     }
-    let mut dup: Vec<String> = seen
-        .into_iter()
-        .filter(|(_, n)| *n > 1)
-        .map(|(p, _)| p)
-        .collect();
-    dup.sort();
-    dup
 }

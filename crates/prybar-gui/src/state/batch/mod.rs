@@ -77,8 +77,11 @@ impl BatchRun {
 
     /// Adds the keys not listed yet as queued.
     fn list(&mut self, keys: Vec<String>) {
+        // A set, not a scan per key: a Workshop collection lists thousands.
+        let mut known: std::collections::HashSet<String> =
+            self.items.iter().map(|i| i.key.clone()).collect();
         for key in keys {
-            if !self.items.iter().any(|i| i.key == key) {
+            if known.insert(key.clone()) {
                 let state = ItemState::Queued;
                 self.items.push(BatchItem { key, state });
             }

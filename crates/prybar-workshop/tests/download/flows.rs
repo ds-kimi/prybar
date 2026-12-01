@@ -42,7 +42,8 @@ fn second_run_never_overwrites_the_first() {
     };
     fetch.installed.insert(1, install(tmp.path(), 1));
     let out = tmp.path().join("out");
-    run(&fetch, &[1], &out);
+    let first = run(&fetch, &[1], &out);
+    assert!(first.items[0].gma.is_none());
     std::fs::write(out.join("Props_1/mine.txt"), b"keep").unwrap();
     let again = run(&fetch, &[1], &out);
     assert_eq!(again.items[0].path, Some(out.join("Props_1 (2)")));
@@ -79,13 +80,14 @@ fn cancel_stops_before_the_next_item() {
         app_id: 4000,
         ids: vec![1, 2],
         out: tmp.path().join("out"),
-        keep_gma: true,
+        keep_gma: false,
         force: false,
     };
     let report = download_with(&fetch, &opts, &mut |_| {}, &AtomicBool::new(false)).unwrap();
     assert!(report.cancelled);
-    assert_eq!(report.items[0].status, ItemStatus::Ok);
-    assert!(report.items[0].gma.as_ref().unwrap().is_file());
+    // Item 1 was fetched as Cancel came; whether it was extracted first
+    // depends on thread timing, but it is never reported failed.
+    assert_ne!(report.items[0].status, ItemStatus::Failed);
     assert_eq!(report.items[1].status, ItemStatus::Cancelled);
     assert_eq!(*fetch.downloads.lock().unwrap(), vec![1]);
 }

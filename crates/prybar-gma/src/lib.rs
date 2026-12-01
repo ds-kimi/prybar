@@ -7,6 +7,7 @@ mod format;
 mod gma;
 mod legacy;
 mod pack;
+mod stream;
 
 pub use error::{Error, Result};
 pub use extract::{extract_all, extract_one};
@@ -14,3 +15,4 @@ pub use format::{Entry, Header};
 pub use gma::Gma;
 pub use legacy::workshop_bytes;
 pub use pack::{is_whitelisted, pack, rejection, scan, AddonJson};
+pub use stream::extract_file;

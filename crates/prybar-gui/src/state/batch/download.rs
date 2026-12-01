@@ -22,8 +22,8 @@ impl AppState {
         let (cancel, keep, force) = (b.download.cancel.clone(), b.keep_gma, b.force_download);
         let download = self.tools.backend.download;
         let work = move |tx: Sender<Msg>| {
-            let mut seen = HashSet::new();
-            let mut progress = |p: &DownloadProgress| forward(&tx, &mut seen, p);
+            let (mut seen, mut queued) = (HashSet::new(), Vec::new());
+            let mut progress = |p: &DownloadProgress| forward(&tx, &mut seen, &mut queued, p);
             download(app_id, &[ids], &out, keep, force, &mut progress, &cancel)
         };
         self.stream_batch(work, |b| &mut b.download, downloaded, cx);
@@ -31,11 +31,22 @@ impl AppState {
 }
 
 /// Steam reports bytes many times a second; only state changes reach the
-/// screen, so the list stays cheap to redraw on a big collection.
-fn forward(tx: &Sender<Msg>, started: &mut HashSet<u64>, p: &DownloadProgress) {
+/// screen, and the queued items go as one list, so a big collection does
+/// not redraw the screen once per item.
+fn forward(
+    tx: &Sender<Msg>,
+    started: &mut HashSet<u64>,
+    queued: &mut Vec<String>,
+    p: &DownloadProgress,
+) {
     let key = || key(p.item_id, &p.title);
+    if p.stage == "queued" {
+        return queued.push(key());
+    }
+    if !queued.is_empty() {
+        drop(tx.try_send(Msg::Found(std::mem::take(queued))));
+    }
     let msg = match p.stage {
-        "queued" => Msg::Found(vec![key()]),
         "downloading" | "extracting" if started.insert(p.item_id) => Msg::Started(key()),
         "done" => Msg::Settled(key(), ItemState::Done),
         "cancelled" => Msg::Settled(key(), ItemState::Cancelled),

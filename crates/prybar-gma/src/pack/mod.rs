@@ -9,8 +9,8 @@ pub use whitelist::{is_whitelisted, rejection};
 
 use crate::format::{write_to, Header, VERSION};
 use crate::{Error, Result};
-use junk::is_junk;
-use links::check_inside;
+use junk::{is_junk, is_junk_dir};
+use links::{check_inside, is_dangling};
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 use wildcard::wildcard;
@@ -33,8 +33,7 @@ pub fn pack(src: &Path, out: &Path) -> Result<usize> {
         addon_version: 1,
         ..Header::default()
     };
-    // A half-written GMA would look valid up to the cut; never leave one.
-    write_to(&header, &files, out).inspect_err(|_| drop(std::fs::remove_file(out)))?;
+    write_to(&header, &files, out)?;
     Ok(files.len())
 }
 
@@ -60,8 +59,12 @@ fn scan_files(
 fn collect(src: &Path, ignore: &[String]) -> Result<Vec<(String, PathBuf)>> {
     let root = std::fs::canonicalize(src)?;
     let mut out = Vec::new();
-    for item in WalkDir::new(src).follow_links(true).sort_by_file_name() {
-        let item = item?;
+    let walk = WalkDir::new(src).follow_links(true).sort_by_file_name();
+    for item in walk.into_iter().filter_entry(|e| !is_junk_dir(e)) {
+        let item = match item {
+            Err(e) if is_dangling(&e) => continue,
+            other => other?,
+        };
         if !item.file_type().is_file() {
             continue;
         }

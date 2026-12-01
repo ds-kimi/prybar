@@ -53,7 +53,10 @@ fn cancel_and_no_game_are_handled(cx: &mut TestAppContext) {
     let state = with_game(cx);
     state.update(cx, |s, cx| {
         s.workshop_download("1 3".into(), PathBuf::from("/dl"), cx);
-        s.cancel_batch();
+        s.batch
+            .download
+            .cancel
+            .store(true, std::sync::atomic::Ordering::Relaxed);
     });
     cx.run_until_parked();
     state.read_with(cx, |s, _| {

@@ -17,7 +17,7 @@ pub fn safe_join(root: &Path, rel: &str) -> Option<PathBuf> {
         if part.is_empty() || part == "." {
             continue;
         }
-        if part == ".." || !portable(part) {
+        if part == ".." || part.contains([':', '\0']) || (cfg!(windows) && !portable(part)) {
             return None;
         }
         out.push(part);
@@ -26,8 +26,8 @@ pub fn safe_join(root: &Path, rel: &str) -> Option<PathBuf> {
     any.then_some(out)
 }
 
-/// Rejected everywhere, not only on Windows, so an archive extracts the
-/// same way on every machine instead of failing halfway on one.
+/// What Windows cannot create or opens as a device. Archives are only
+/// held to it on Windows: elsewhere `sound/aux/beep.wav` is a real file.
 fn portable(part: &str) -> bool {
     let stem = part.split('.').next().unwrap_or(part).to_ascii_lowercase();
     !part.contains(|c: char| c.is_control() || ":<>\"|?*".contains(c))

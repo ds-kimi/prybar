@@ -37,16 +37,9 @@ pub fn parse_ids(inputs: &[String]) -> Result<Vec<u64>> {
         if part.is_empty() {
             continue;
         }
-        let digits = match part.find("id=") {
-            Some(at) => &part[at + 3..],
-            None => part,
-        };
-        let digits: String = digits.chars().take_while(char::is_ascii_digit).collect();
-        match digits.parse::<u64>() {
-            Ok(id) if id > 0 && (digits.len() == part.len() || part.contains("id=")) => {
-                ids.push(id)
-            }
-            _ => {
+        match one_id(part) {
+            Some(id) => ids.push(id),
+            None => {
                 return Err(ServiceError::Usage(format!(
                     "not a Workshop id or link: `{part}`"
                 )))
@@ -59,6 +52,18 @@ pub fn parse_ids(inputs: &[String]) -> Result<Vec<u64>> {
         ));
     }
     Ok(ids)
+}
+
+/// A bare id, or the `id` query parameter of a link; `appid=` and other
+/// keys ending in `id` are not it.
+fn one_id(part: &str) -> Option<u64> {
+    let value = match part.split_once('?') {
+        Some((_, query)) => query.split('&').find_map(|kv| kv.strip_prefix("id="))?,
+        None => part,
+    };
+    let value = value.split('#').next().unwrap_or(value);
+    let id = value.parse::<u64>().ok()?;
+    (id > 0 && value.bytes().all(|b| b.is_ascii_digit())).then_some(id)
 }
 
 /// 0 when every item landed, 7 when some did (or the run was

@@ -69,14 +69,7 @@ fn switches(s: &AppState, t: Tokens, cx: &Context<Root>) -> Vec<AnyElement> {
 /// Download, or Cancel while a run is going.
 fn run(s: &AppState, ready: bool, t: Tokens, cx: &Context<Root>) -> AnyElement {
     if s.batch.download.running {
-        return widgets::button("pb-dl-cancel", "Cancel", Kind::Secondary, true, t)
-            .debug_selector(|| "pb-dl-cancel".into())
-            .tip(
-                "Stop waiting for the items not finished yet; Steam may still fetch them",
-                t,
-            )
-            .on_click(cx.listener(|this, _, _, cx| this.state.update(cx, |s, _| s.cancel_batch())))
-            .into_any_element();
+        return cancel(t, cx);
     }
     widgets::button("pb-download", "Download", Kind::Primary, ready, t)
         .debug_selector(|| "pb-download".into())
@@ -92,5 +85,20 @@ fn run(s: &AppState, ready: bool, t: Tokens, cx: &Context<Root>) -> AnyElement {
                     .update(cx, |s, cx| s.workshop_download(ids, out, cx))
             }))
         })
+        .into_any_element()
+}
+
+fn cancel(t: Tokens, cx: &Context<Root>) -> AnyElement {
+    widgets::button("pb-dl-cancel", "Cancel", Kind::Secondary, true, t)
+        .debug_selector(|| "pb-dl-cancel".into())
+        .tip(
+            "Stop waiting for the items not finished yet; Steam may still fetch them",
+            t,
+        )
+        .on_click(cx.listener(|this, _, _, cx| {
+            // Only this run: a decompile or compile going on elsewhere keeps running.
+            let flag = this.state.read(cx).batch.download.cancel.clone();
+            flag.store(true, std::sync::atomic::Ordering::Relaxed);
+        }))
         .into_any_element()
 }

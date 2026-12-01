@@ -1,9 +1,10 @@
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::Mutex;
 
 use super::outcome::{outcome, tick};
-use super::{locate, store, DownloadOptions, DownloadProgress, ItemOutcome, ItemStatus};
+use super::{store, DownloadOptions, DownloadProgress, ItemOutcome, ItemStatus};
 use crate::backend::fetch::WorkshopNode;
 
 pub type Progress<'a> = &'a mut (dyn FnMut(&DownloadProgress) + Send);
@@ -51,7 +52,13 @@ impl Sink<'_> {
     }
 }
 
-pub fn extract_loop(rx: &Mutex<Receiver<(usize, PathBuf)>>, opts: &DownloadOptions, sink: &Sink) {
+/// Items still queued when Cancel is pressed are skipped, not extracted.
+pub fn extract_loop(
+    rx: &Mutex<Receiver<(usize, PathBuf)>>,
+    opts: &DownloadOptions,
+    sink: &Sink,
+    cancel: &AtomicBool,
+) {
     loop {
         // The lock is held only to take the next job, not while extracting.
         let job = match rx.lock() {
@@ -62,19 +69,11 @@ pub fn extract_loop(rx: &Mutex<Receiver<(usize, PathBuf)>>, opts: &DownloadOptio
             return;
         };
         let node = &sink.items[i];
-        let stored = locate::open_install(&install).and_then(|gma| {
-            store::store(&gma, &node.title, node.item_id, &opts.out, opts.keep_gma)
-        });
-        let done = match stored {
-            Ok(s) => ItemOutcome {
-                path: Some(s.dir),
-                gma: s.gma,
-                files: s.files,
-                case_collisions: s.case_collisions,
-                ..outcome(node, ItemStatus::Ok, None)
-            },
-            Err(e) => outcome(node, ItemStatus::Failed, Some(e.to_string())),
-        };
-        sink.finish(i, done);
+        if cancel.load(Ordering::Relaxed) {
+            let why = Some("cancelled".to_string());
+            sink.finish(i, outcome(node, ItemStatus::Cancelled, why));
+            continue;
+        }
+        sink.finish(i, store::extract_item(node, &install, opts));
     }
 }
