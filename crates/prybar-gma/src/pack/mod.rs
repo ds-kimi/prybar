@@ -70,8 +70,8 @@ fn collect(src: &Path, ignore: &[String]) -> Result<Vec<(String, PathBuf)>> {
         let rel = rel.replace('\\', "/").to_lowercase();
         let ignored = ignore.iter().any(|i| wildcard(&i.to_lowercase(), &rel));
         if rel != "addon.json" && !ignored && !is_junk(&rel) {
-            check_inside(&root, item.path(), &rel)?;
-            out.push((rel, item.path().to_path_buf()));
+            let real = check_inside(&root, item.path(), &rel)?;
+            out.push((rel, real));
         }
     }
     out.sort_unstable_by(|a, b| a.0.cmp(&b.0));
