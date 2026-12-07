@@ -29,14 +29,14 @@ pub struct Merged {
     /// bind pose in every included sequence.
     pub unmatched_bones: usize,
     /// Sequences not added because the model ran out of animation
-    /// indices (`i16`); counted from the first one left out.
+    /// indices (`i16`); ones whose animation was already moved still fit.
     pub truncated: usize,
 }
 
 /// Appends the sequences of `inc` to `ir`, their frames moved onto the
 /// bones of `ir` by name. Nothing is added when no bone name matches.
-/// Stops when the animation count would pass what a sequence can index
-/// (`i16`), counting the rest in [`Merged::truncated`]. Blend layers, IK
+/// A sequence that would push the animation count past what a sequence
+/// can index (`i16`) is left out and counted in [`Merged::truncated`]. Blend layers, IK
 /// locks and pose parameter links are dropped: they index the included
 /// model's tables, and nothing that plays them here reads them.
 pub fn include(ir: &mut ModelIr, inc: &ModelIr) -> Merged {
@@ -52,14 +52,15 @@ pub fn include(ir: &mut ModelIr, inc: &ModelIr) -> Merged {
     let lower = |s: &Sequence| s.name.to_ascii_lowercase();
     let mut names: HashSet<String> = ir.sequences.iter().map(lower).collect();
     let mut anims = HashMap::new();
-    for (k, seq) in inc.sequences.iter().enumerate() {
+    for seq in &inc.sequences {
         if !names.insert(lower(seq)) {
             out.shadowed += 1;
             continue;
         }
         let Some(s) = sequence(ir, inc, seq, &map, &mut anims) else {
-            out.truncated = inc.sequences.len() - k;
-            break;
+            names.remove(&lower(seq));
+            out.truncated += 1;
+            continue;
         };
         ir.sequences.push(s);
         out.sequences += 1;
@@ -67,9 +68,10 @@ pub fn include(ir: &mut ModelIr, inc: &ModelIr) -> Merged {
     out
 }
 
-/// `seq` of `inc` rebuilt for `ir`. Only the first animation of its
-/// blend grid is moved (once, `anims` maps old index to new): it is the
-/// one the scene plays, and moving whole 3x3 grids of every bone would
+/// `seq` of `inc` rebuilt for `ir`. Only the first valid animation of
+/// its blend grid is moved (once per delta mode, `anims` maps old index
+/// and `post` to the new index, as `post` changes the moved frames): it
+/// is the one the scene plays, and moving whole 3x3 grids of every bone would
 /// cost nine times the memory. The grid keeps its size, every cell on
 /// that animation, so the export still notes that the sequence blends.
 /// An index that points to no animation stays `-1`. `None` when the
@@ -79,23 +81,12 @@ fn sequence(
     inc: &ModelIr,
     seq: &Sequence,
     map: &[Option<usize>],
-    anims: &mut HashMap<i16, i16>,
+    anims: &mut HashMap<(i16, bool), i16>,
 ) -> Option<Sequence> {
-    let first = seq.anims.first().copied().unwrap_or(-1);
-    let src = usize::try_from(first)
-        .ok()
-        .and_then(|i| inc.animations.get(i));
-    let n = match (anims.get(&first), src) {
-        (Some(&n), _) => n,
-        (None, None) => -1,
-        (None, Some(a)) => {
-            let n = i16::try_from(ir.animations.len()).ok()?;
-            let post = post(seq, a);
-            ir.animations
-                .push(remap::animation(a, (&ir.bones, &inc.bones), map, post));
-            anims.insert(first, n);
-            n
-        }
+    let get = |&i: &i16| Some((i, inc.animations.get(usize::try_from(i).ok()?)?));
+    let n = match seq.anims.iter().find_map(get) {
+        None => -1,
+        Some((i, a)) => moved(ir, inc, (i, a, post(seq, a)), map, anims)?,
     };
     let mut s = seq.clone();
     s.anims = vec![n; seq.anims.len()];
@@ -103,6 +94,25 @@ fn sequence(
     s.bone_weights = map.iter().map(|m| weight(m).unwrap_or(0.0)).collect();
     (s.auto_layers, s.ik_locks, s.param_index) = (Vec::new(), Vec::new(), [-1, -1]);
     Some(s)
+}
+
+/// The new index of animation `i` (`a`) of `inc` moved for `post`,
+/// moving it on first use; `None` past the `i16` cap.
+fn moved(
+    ir: &mut ModelIr,
+    inc: &ModelIr,
+    (i, a, post): (i16, &prybar_mdl::ir::Animation, bool),
+    map: &[Option<usize>],
+    anims: &mut HashMap<(i16, bool), i16>,
+) -> Option<i16> {
+    if let Some(&n) = anims.get(&(i, post)) {
+        return Some(n);
+    }
+    let n = i16::try_from(ir.animations.len()).ok()?;
+    let moved = remap::animation(a, (&ir.bones, &inc.bones), map, post);
+    ir.animations.push(moved);
+    anims.insert((i, post), n);
+    Some(n)
 }
 
 /// Whether `seq` applies its delta rotations after the bind pose

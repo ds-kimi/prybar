@@ -31,8 +31,7 @@ pub struct Included {
 /// broken include is a note: the model is still worth exporting.
 pub fn merge(ir: &mut ModelIr, sources: &Sources) -> Included {
     let mut out = Included::default();
-    // The model itself: an include that names it back adds nothing.
-    let mut seen = HashSet::from([game_path(&ir.name)]);
+    let mut seen = HashSet::new();
     let first = ir.include_models.iter().rev();
     let mut todo: Vec<(String, usize)> = first.map(|m| (game_path(&m.path), 0)).collect();
     while let Some((path, depth)) = todo.pop() {

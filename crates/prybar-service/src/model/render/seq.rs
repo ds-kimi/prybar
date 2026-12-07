@@ -28,9 +28,10 @@ pub fn resolve(
     match pick::sequence(ir, o.sequence.as_deref()) {
         Ok(s) => Ok((s, inc.notes)),
         Err(e) if inc.notes.is_empty() => Err(e),
-        Err(e) => Err(ServiceError::Usage(format!(
-            "{e} ({})",
-            inc.notes.join("; ")
-        ))),
+        Err(e) => {
+            // The first few say why; a long list would bury the miss.
+            let why: Vec<&str> = inc.notes.iter().take(3).map(String::as_str).collect();
+            Err(ServiceError::Usage(format!("{e} ({})", why.join("; "))))
+        }
     }
 }

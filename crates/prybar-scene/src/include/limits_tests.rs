@@ -53,3 +53,19 @@ fn sequences_past_the_animation_index_cap_are_counted_not_half_added() {
     assert_eq!((m.sequences, m.shadowed, m.truncated), (0, 2, 1));
     assert_eq!(ir.animations.len(), i16::MAX as usize + 1);
 }
+
+#[test]
+fn a_blend_grid_starting_on_a_bad_index_plays_its_first_valid_cell() {
+    let mut ir = model(vec![bone("root", -1, 0.0)], &[]);
+    let mut inc = model(vec![bone("root", -1, 0.0)], &["run"]);
+    inc.sequences[0].anims = vec![99, 0, 0];
+    assert_eq!(include(&mut ir, &inc).sequences, 1);
+    assert_eq!(ir.sequences[0].anims, vec![0, 0, 0]);
+    inc.sequences[0].anims = vec![-1];
+    let mut ir = model(vec![bone("root", -1, 0.0)], &[]);
+    include(&mut ir, &inc);
+    assert_eq!(
+        (ir.sequences[0].anims.as_slice(), ir.animations.len()),
+        (&[-1i16][..], 0)
+    );
+}
