@@ -47,6 +47,20 @@ Every GUI feature and its CLI and MCP counterparts: [parity](../agents/parity.md
 
 Agent-facing reference (errors, recipes, troubleshooting): `docs/agents/`. Client snippets: `docs/agents/mcp-config.md`.
 
+## Resources
+
+The agent guides are compiled into the server and served as Markdown resources (`resources/list`, `resources/read`), so an agent with only the server can read them. The `initialize` instructions name them.
+
+| URI | Source |
+|---|---|
+| `prybar://guides/skins` | `docs/agents/skins.md`: reskin tutorial, read before any texture or skin change |
+| `prybar://guides/textures` | `docs/agents/textures.md`: VTF formats, sizes, normal maps, flags |
+| `prybar://guides/usecases` | `docs/agents/usecases.md`: recipes |
+| `prybar://guides/errors` | `docs/agents/errors.md` |
+| `prybar://guides/troubleshooting` | `docs/agents/troubleshooting.md` |
+| `prybar://guides/parity` | `docs/agents/parity.md` |
+| `prybar://guides/reporting-bugs` | `docs/agents/reporting-bugs.md` |
+
 ## Rules
 
 - Updates: at start the server refreshes a daily cached release check in

@@ -1,6 +1,6 @@
 ---
 name: prybar
-description: Decompile, inspect, compile and package Source engine models and addons (MDL 04-53, QC/SMD/VTA/VRD, VPK, GMA, APK, HFS, studiomdl, Steam Workshop) with the prybar CLI or MCP server. Use when the user works with Garry's Mod or Source models, .mdl/.vpk/.gma files, or asks to decompile, recompile, unpack, pack or publish them.
+description: Decompile, inspect, compile and package Source engine models and addons (MDL 04-53, QC/SMD/VTA/VRD, VPK, GMA, APK, HFS, studiomdl, Steam Workshop) with the prybar CLI or MCP server. Use when the user works with Garry's Mod or Source models, .mdl/.vpk/.gma files, or asks to decompile, recompile, reskin, retexture, unpack, pack or publish them.
 ---
 
 # prybar
@@ -14,7 +14,7 @@ Source engine modding toolkit: CLI `prybar` and MCP server `prybar-mcp`. Prefer 
 - Compile a QC with the game's studiomdl; open a model in hlmv.
 - Publish or update a Steam Workshop item; list, search and sort your items, read an item's stats and version history.
 - Check a preview image or a BBCode description before upload.
-- Decode a VTF texture (file or a model's material) to PNG.
+- Decode a VTF texture (file or a model's material) to PNG, encode an image to VTF, or reskin a model (change a skin family's textures and build an addon folder).
 - Read or change the desktop app's analytics choice and see what it sent.
 
 ## Workflow
@@ -23,8 +23,8 @@ Source engine modding toolkit: CLI `prybar` and MCP server `prybar-mcp`. Prefer 
 2. `decompile` to an output folder (one subfolder per model, mirroring the source tree; `$includemodel` models come along, see `included_from` and `warnings`; `--flat`, `--no-includes`).
 2b. To view a model elsewhere, `export` it to glTF instead (`export <inputs> -o <dir> [--format glb|gltf] [--units meters|source] [--lods] [--no-animations] [--all-sequences]`; MCP `export_model`): `.glb` with skeleton, textures, skins, animations and morph targets; read `notes` for missing textures (pink/black checker).
 2c. To look at a model, `render <model> -o <png> [--size] [--yaw] [--pitch] [--bodygroup part=choice] [--skin] [--lod] [--sequence] [--frame] [--grid N] [--background]` (MCP `render_model`, `inline: true` returns the image). Pink/black checker = a material or texture not found, listed in `report.missing`/`notes`.
-2d. To change how a model looks: `skin list <model>` (families, textures, `alpha_role`: do not paint a mask's alpha), `skin extract <model> -o <work>` (PNG + `_uv.png` + skin.json), edit the PNGs keeping power-of-two sizes, `skin status <work>`, `skin apply <work> -o <addon> [--mode replace|variant]`, then check with `render ... --with <addon>` and `deps ... --with <addon>` (MCP `list_skins`, `extract_skins`, `skin_status`, `apply_skins`, `with` argument; `confirm: true` to overwrite). Single textures: `texture <image> -o <out.vtf> --like <original.vtf> [--resize pot]`, `texture <vtf> --info` (MCP `encode_texture`, `texture_info`).
-2d. To know what a model needs, or ship it complete, `deps <inputs...> [-r] [-g game]` lists every file with where it was found or `missing`; `bundle <inputs...> -o <dir|out.gma|out.vpk> [--skip-game] [--overwrite] [--allow-missing]` copies or packs exactly those (MCP `model_deps`, `bundle_model`; `overwrite` needs `confirm: true`). Bundle exits 7 when files are missing: tell the user which.
+2d. To change how a model looks, see "Reskin a model" below.
+2e. To know what a model needs, or ship it complete, `deps <inputs...> [-r] [-g game]` lists every file with where it was found or `missing`; `bundle <inputs...> -o <dir|out.gma|out.vpk> [--skip-game] [--overwrite] [--allow-missing]` copies or packs exactly those (MCP `model_deps`, `bundle_model`; `overwrite` needs `confirm: true`). Bundle exits 7 when files are missing: tell the user which.
 3. Edit the QC or SMD files.
 4. `games --detect --save` once, then `compile -g <game>` on a .qc, or on the whole output folder with `-r` (per-QC report, exit 7 if some failed).
 5. `pack` the addon folder to `.gma` (needs `addon.json`) or `.vpk`.
@@ -33,6 +33,21 @@ Source engine modding toolkit: CLI `prybar` and MCP server `prybar-mcp`. Prefer 
 Workshop helpers: `workshop items <game> [--search --sort --reverse --visibility --tag]`, `workshop item <game> <id>`, `workshop preview <image>`, `workshop bbcode <file|->` (MCP `workshop_items`, `workshop_item`, `check_preview`, `check_bbcode`, `workshop_status`). Textures: `texture <vtf> -o out.png` or `texture <model> --material <name> -o out.png` (MCP `decode_texture`). Privacy: `privacy [--on|--off] [--clear-log]` (MCP `privacy`, `confirm: true` to change).
 
 Recipes with exact calls: `docs/agents/usecases.md`. GUI/CLI/MCP feature table: `docs/agents/parity.md`.
+
+## Reskin a model
+
+Tutorial: `docs/agents/skins.md` (MCP resource `prybar://guides/skins`; textures: `prybar://guides/textures`). "Second skin" means skin 1.
+
+1. `skin list <model>` (MCP `list_skins`): `families`, `used_slots` (only those slots are drawn), per material `families`, textures and `alpha_role` (`none` = alpha is free; masks and transparency: keep the alpha).
+2. `render <model> -o before.png --skin N` (MCP `render_model`, `inline: true`). `report.missing` must be empty.
+3. `skin extract <model> -o <work>` (MCP `extract_skins`): `skin<N>/<Material>.png`, `<Material>_uv.png` (guide only), `skin.json`.
+4. Edit `skin<N>/*.png` in place, same size (or a higher power of two), alpha kept. Agents: a Pillow script (colorize the grayscale to keep the detail); never flat-fill.
+5. `skin status <work>` (MCP `skin_status`): your files under `changed`, `ok: true`.
+6. `skin apply <work> -o <addon> [--mode replace|variant] [--suffix S]` (MCP `apply_skins`): `built`, empty `skipped`. `confirm: true` only with `force`/`overwrite`, after asking the user.
+7. `render ... --skin N --with <addon>` (MCP `with`) for the after image; `deps ... --with <addon>` to check origins.
+8. Ship the folder as a GMod addon, or `pack <addon> -o x.vpk` (`.gma` needs `addon.json`). Only your own textures go in it.
+
+Single textures: `texture <image> -o <out.vtf> --like <original.vtf> [--resize pot]`, `texture <vtf> --info` (MCP `encode_texture`, `texture_info`).
 
 ## Gotchas
 
@@ -58,6 +73,7 @@ Wrong output, a crash, exit 1 or an MCP error not caused by the input: stop and 
 
 - `docs/agents/errors.md`: every error, cause, fix
 - `docs/agents/usecases.md`: task recipes
+- `docs/agents/skins.md`, `docs/agents/textures.md`: reskin tutorial, VTF formats and flags
 - `docs/agents/troubleshooting.md`: studiomdl, config, limits
 - `docs/agents/reporting-bugs.md`: how to file a bug (two confirmations)
 - `docs/cli/README.md`, `docs/mcp/README.md`: full command and tool reference
