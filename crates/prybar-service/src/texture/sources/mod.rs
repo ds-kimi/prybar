@@ -6,6 +6,7 @@ use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+mod over;
 mod read;
 
 #[derive(Clone)]
@@ -34,6 +35,9 @@ pub enum Place {
     Package,
     GameFolder,
     GameVpk,
+    /// The `--with` folder searched before everything else, to preview
+    /// textures that are not packed yet.
+    Override,
 }
 
 /// Ordered search roots; each is a game-style tree holding `materials/`.

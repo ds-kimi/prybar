@@ -25,7 +25,7 @@ serde_json.workspace = true
 thiserror.workspace = true
 walkdir.workspace = true
 rayon = "1"
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "tga", "bmp"] }
 
 [features]
 workshop = ["prybar-workshop/workshop"]

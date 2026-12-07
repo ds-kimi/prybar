@@ -24,6 +24,7 @@ pub(super) fn options(
     match game {
         Some(g) => deps::options_for_game(g, recursive),
         None => Ok(DepsOptions {
+            with: None,
             recursive,
             game_dirs: None,
         }),

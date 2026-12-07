@@ -47,6 +47,7 @@ impl AppState {
     pub fn find_deps(&mut self, cx: &mut Context<Self>) {
         let Some(arg) = self.input_arg() else { return };
         let opts = DepsOptions {
+            with: None,
             recursive: !self.batch.shallow,
             game_dirs: None,
         };
@@ -67,6 +68,7 @@ impl AppState {
             models: vec![arg],
             out,
             deps: DepsOptions {
+                with: None,
                 recursive: !self.batch.shallow,
                 game_dirs: None,
             },

@@ -61,6 +61,7 @@ fn origin(o: DepOrigin, t: Tokens) -> (&'static str, Rgba) {
         DepOrigin::Missing => ("Missing", t.danger),
         DepOrigin::Loose => ("Folder", t.success),
         DepOrigin::Package => ("Package", t.success),
+        DepOrigin::Override => ("Override", t.success),
         DepOrigin::GameFolder => ("Game", t.muted),
         DepOrigin::GameVpk => ("Game VPK", t.muted),
         DepOrigin::NotAFile => ("Script", t.muted),

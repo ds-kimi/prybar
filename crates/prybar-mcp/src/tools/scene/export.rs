@@ -43,6 +43,7 @@ fn options(a: &ExportArgs) -> prybar_service::Result<ExportOptions> {
     }
     let (format, units) = a.format_and_units()?;
     Ok(ExportOptions {
+        with: None,
         out: guard::absolute("out", &a.out)?,
         recursive: a.recursive,
         flat: a.flat,

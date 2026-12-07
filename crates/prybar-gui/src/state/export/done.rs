@@ -19,6 +19,7 @@ pub(super) fn options(x: &Panel, b: &Batches, out: PathBuf) -> ExportOptions {
         GltfUnits::Meters
     };
     ExportOptions {
+        with: None,
         out,
         recursive: !b.shallow,
         flat: b.flat,

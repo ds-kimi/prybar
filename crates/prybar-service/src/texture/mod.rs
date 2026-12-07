@@ -4,6 +4,7 @@
 //! then every mounted game; previews follow the same order so what shows
 //! is what the game would draw.
 
+mod encode;
 mod export;
 mod gltf;
 mod lookup;
@@ -11,7 +12,12 @@ mod patch;
 mod roots;
 mod sources;
 mod vmt;
+mod vmt_file;
 
+pub use encode::{
+    edit_vtf_flags, encode_file, encode_image, flag_names, load_image, nearest_pot, resize_pot,
+    EncodeReport, EncodeSettings, Encoded, FlagEdit, FlagsReport, FormatChoice,
+};
 pub use export::{export_file, export_material, TextureReport};
 pub use gltf::GltfTextures;
 pub(crate) use lookup::find_vmt;
@@ -19,7 +25,8 @@ pub use lookup::{materials, MaterialReport};
 pub(crate) use patch::{chain_with_paths, get as patch_get, Broken};
 pub(crate) use roots::tree_root;
 pub use sources::{Found, Located, Place, Sources};
-pub use vmt::base_texture;
+pub use vmt::{base_texture, set as vmt_set};
+pub use vmt_file::{edit_vmt_file, VmtChange, VmtEdit, VmtEditReport};
 
 use crate::{Result, ServiceError};
 

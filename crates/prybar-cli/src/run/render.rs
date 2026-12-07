@@ -6,6 +6,7 @@ use std::fmt::Write;
 
 pub fn render(a: &RenderArgs, out: &Output) -> Result<u8> {
     let opts = RenderOptions {
+        with: None,
         size: a.size,
         yaw: a.yaw,
         pitch: a.pitch,

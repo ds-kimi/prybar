@@ -3,8 +3,9 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tok<'a> {
     Word(&'a str),
-    Open,
-    Close,
+    /// The brace itself, so an editor knows where a block starts or ends.
+    Open(&'a str),
+    Close(&'a str),
     /// A platform condition such as `$WIN32` or `!$X360 && !$PS3`.
     Cond(&'a str),
 }
@@ -34,10 +35,10 @@ fn word(rest: &str) -> (Tok<'_>, &str) {
         return (Tok::Word(w), tail);
     }
     if let Some(tail) = rest.strip_prefix('{') {
-        return (Tok::Open, tail);
+        return (Tok::Open(&rest[..1]), tail);
     }
     if let Some(tail) = rest.strip_prefix('}') {
-        return (Tok::Close, tail);
+        return (Tok::Close(&rest[..1]), tail);
     }
     if rest.starts_with('[') {
         let end = rest.find(']').map_or(rest.len(), |i| i + 1);

@@ -46,7 +46,7 @@ pub fn pairs(text: &str) -> Vec<Pair<'_>> {
         let at = i + usize::from(head.is_some());
         let tail = condition(&toks, at + 1);
         match toks.get(at) {
-            Some(Tok::Open) => stack.open(key, applies(key, head)),
+            Some(Tok::Open(_)) => stack.open(key, applies(key, head)),
             Some(&Tok::Word(value)) if stack.live() && tail.is_none_or(on_pc) => {
                 out.push(Pair {
                     at: stack.place(),
@@ -57,7 +57,7 @@ pub fn pairs(text: &str) -> Vec<Pair<'_>> {
             Some(Tok::Word(_)) => {}
             _ => continue,
         }
-        i = at + 1 + usize::from(tail.is_some() && toks.get(at) != Some(&Tok::Open));
+        i = at + 1 + usize::from(tail.is_some() && !matches!(toks.get(at), Some(Tok::Open(_))));
     }
     out
 }

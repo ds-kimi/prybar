@@ -2,7 +2,7 @@
 //! material `box` under `$cdmaterials models/test/`, one mesh.
 
 #[path = "../../../prybar-mdl/tests/common/mod.rs"]
-mod mdl;
+pub mod mdl;
 
 use std::path::Path;
 

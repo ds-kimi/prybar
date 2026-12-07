@@ -35,6 +35,9 @@ pub struct RenderOptions {
     pub grid: u32,
     /// Opaque RGBA background; transparent when `None`.
     pub background: Option<[u8; 4]>,
+    /// Folder searched before the model's tree and the games (`--with`),
+    /// to preview textures that are not packed yet.
+    pub with: Option<PathBuf>,
 }
 
 impl Default for RenderOptions {
@@ -51,6 +54,7 @@ impl Default for RenderOptions {
             frame: 0.0,
             grid: d.grid,
             background: None,
+            with: None,
         }
     }
 }
@@ -73,6 +77,7 @@ pub struct RenderedFile {
 /// materials are drawn as a pink and black checker and listed in the
 /// report; a bad option or a pick the model lacks is an error.
 pub fn render(arg: &str, o: &RenderOptions) -> Result<Rendered> {
+    Sources::check_override(o.with.as_deref())?;
     let ir = open(arg)?;
     let opts = Options {
         size: o.size,
@@ -86,7 +91,7 @@ pub fn render(arg: &str, o: &RenderOptions) -> Result<Rendered> {
             .map_or(Background::Transparent, Background::Solid),
         grid: o.grid,
     };
-    let sources = Sources::for_model(arg, &games());
+    let sources = Sources::for_model(arg, &games()).with_override(o.with.as_deref());
     let mut tex = GltfTextures { sources: &sources };
     let r = prybar_render::render(&ir, &opts, &mut tex).map_err(|e| failure(arg, e))?;
     let png = r.image.png().map_err(|e| ServiceError::invalid(arg, e))?;

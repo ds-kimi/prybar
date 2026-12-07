@@ -47,8 +47,8 @@ impl<'a> Stack<'a> {
     /// close the block around it.
     pub fn brace(&mut self, tok: Tok<'a>) {
         match tok {
-            Tok::Open => self.open("", None),
-            Tok::Close => _ = self.open.pop(),
+            Tok::Open(_) => self.open("", None),
+            Tok::Close(_) => _ = self.open.pop(),
             _ => {}
         }
     }

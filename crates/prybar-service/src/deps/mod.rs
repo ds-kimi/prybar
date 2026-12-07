@@ -52,6 +52,8 @@ pub enum DepOrigin {
     Package,
     GameFolder,
     GameVpk,
+    /// The override folder (`--with`), searched before everything else.
+    Override,
     Missing,
     /// Not a file: a sound script name.
     NotAFile,
@@ -102,6 +104,9 @@ pub struct DepsOptions {
     /// Game folders searched after the model's own tree; `None` uses the
     /// configured games.
     pub game_dirs: Option<Vec<PathBuf>>,
+    /// Folder searched before every other root (`--with`), so files not
+    /// packed yet are listed with origin `override`.
+    pub with: Option<PathBuf>,
 }
 
 /// Dependencies of every model the inputs name (files, folders,
@@ -109,9 +114,11 @@ pub struct DepsOptions {
 /// that cannot be read is a failure in the report; when no model could
 /// be read at all, the first error is returned instead.
 pub fn deps(inputs: &[String], opts: &DepsOptions) -> Result<DepsReport> {
+    Sources::check_override(opts.with.as_deref())?;
     let dirs = opts.game_dirs.clone().unwrap_or_else(configured_games);
     let mut run = Run {
         games: Sources::games(&dirs),
+        with: opts.with.clone(),
         walk: Walk::default(),
         sources: HashMap::new(),
         searched: Vec::new(),
@@ -132,6 +139,7 @@ pub fn deps(inputs: &[String], opts: &DepsOptions) -> Result<DepsReport> {
 struct Run {
     /// Game roots, opened once for every tree.
     games: Sources,
+    with: Option<PathBuf>,
     walk: Walk,
     /// One `Sources` per model tree or package: models from different
     /// trees in one folder must each find their own materials.
@@ -153,7 +161,7 @@ fn input(run: &mut Run, batch: &crate::source::Batch) {
         };
         run.walk.tree.clone_from(&key);
         let sources = run.sources.entry(key).or_insert_with(|| {
-            let sources = Sources::with_model(&arg, &run.games);
+            let sources = Sources::with_model(&arg, &run.games).with_override(run.with.as_deref());
             for label in sources.describe() {
                 if !run.searched.contains(&label) {
                     run.searched.push(label);
@@ -174,6 +182,7 @@ pub fn options_for_game(name: &str, recursive: bool) -> Result<DepsOptions> {
     Ok(DepsOptions {
         recursive,
         game_dirs: Some(vec![g.game_dir]),
+        with: None,
     })
 }
 
