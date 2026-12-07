@@ -11,7 +11,7 @@ mod bundle;
 mod companion;
 mod material;
 mod model;
-mod params;
+pub(crate) mod params;
 mod sound;
 mod stage;
 #[cfg(test)]

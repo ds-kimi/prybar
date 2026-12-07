@@ -52,18 +52,28 @@ const TEXTURE_PARAMS: &[&str] = &[
 ];
 
 /// Normalized texture names the chain uses, once each, in param order.
-/// `env_cubemap` is the map's own cubemap and `_rt_*` are render
-/// targets: neither is a file.
 pub(super) fn textures(chain: &[String]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for key in TEXTURE_PARAMS {
+    for (_, n) in named(chain) {
+        if !out.contains(&n) {
+            out.push(n);
+        }
+    }
+    out
+}
+
+/// Every texture parameter the chain sets, with its normalized value,
+/// in param order. `env_cubemap` is the map's own cubemap and `_rt_*`
+/// are render targets: neither is a file.
+pub(crate) fn named(chain: &[String]) -> Vec<(&'static str, String)> {
+    let mut out = Vec::new();
+    for &key in TEXTURE_PARAMS {
         let Some(v) = patch_get(chain, key) else {
             continue;
         };
         let n = normalize(&v);
-        let file = !n.is_empty() && n != "env_cubemap" && !n.starts_with("_rt_");
-        if file && !out.contains(&n) {
-            out.push(n);
+        if !n.is_empty() && n != "env_cubemap" && !n.starts_with("_rt_") {
+            out.push((key, n));
         }
     }
     out
