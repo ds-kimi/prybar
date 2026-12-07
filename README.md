@@ -5,8 +5,8 @@
 <h1 align="center">Prybar</h1>
 
 <p align="center">
-  <strong>Source engine modding toolkit for AI agents and scripts</strong><br>
-  <sub>Rust · MDL 04-53 · VPK / GMA / APK / HFS · CLI + MCP server</sub>
+  <strong>Source engine modding toolkit for people, AI agents and scripts</strong><br>
+  <sub>Rust · MDL 04-53 · VPK / GMA / APK / HFS · Desktop app + CLI + MCP server</sub>
 </p>
 
 <p align="center">
@@ -14,13 +14,20 @@
   <a href="https://github.com/ds-kimi/prybar/releases"><img src="https://img.shields.io/github/downloads/ds-kimi/prybar/total?style=for-the-badge&amp;logo=github" alt="Downloads"></a>
   <a href="https://github.com/ds-kimi/prybar"><img src="https://img.shields.io/github/stars/ds-kimi/prybar?style=for-the-badge&amp;logo=github" alt="GitHub stars"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20Commons%20Clause-orange?style=for-the-badge" alt="MIT + Commons Clause"></a>
-  <img src="https://img.shields.io/badge/Windows%20%7C%20Linux-0078D6?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="Windows and Linux">
+  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-0078D6?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="macOS, Windows and Linux">
   <img src="https://img.shields.io/badge/Garry%27s%20Mod%20%2F%20Source-2581d8?style=for-the-badge" alt="Garry's Mod / Source">
 </p>
 
 <br>
 
-Prybar is a from-scratch Rust toolkit for Source engine modding, with no UI. It decompiles models (MDL, versions 04 to 53) to QC, SMD, VTA and VRD, exports them to glTF (.glb), renders them to PNG without a GPU, lists, unpacks and packs VPK and GMA packages, wraps `studiomdl` and `hlmv`, and publishes to the Steam Workshop. It ships as a CLI (`prybar`) and an MCP server (`prybar-mcp`) so Claude, Codex, Cursor and scripts can drive it.
+Prybar is a from-scratch Rust toolkit for Source engine modding. It is a desktop app, a CLI (`prybar`) and an MCP server (`prybar-mcp`) over one core, so a person, Claude, Codex, Cursor or a script can do the same things.
+
+**What it does**
+
+- **Models:** inspect, decompile (MDL 04 to 53 to QC, SMD, VTA, VRD), compile with `studiomdl`, view in `hlmv`, export to glTF (.glb) with skeleton, skins, animations and flexes, render to PNG without a GPU.
+- **Textures and skins:** VTF to PNG and image to VTF, a skin work folder you edit in any image app, build the result into VTF and VMT files, live 3D preview in the app.
+- **Packages:** list, unpack and pack VPK and GMA (APK and HFS read), `deps` lists every file a model needs, `bundle` copies or packs them.
+- **Workshop:** publish and update Steam Workshop items, your items and stats, BBCode and preview checks.
 
 ---
 
@@ -57,6 +64,9 @@ prybar unpack addon.gma -o addon_src
 prybar games --detect --save                                # find Steam games once
 prybar compile out/crate/crate.qc -g garrysmod              # studiomdl
 prybar pack addon_src -o addon.gma                          # needs addon.json
+prybar texture wood.png -o wood.vtf                         # image to VTF (VTF to PNG: swap the arguments)
+prybar skin extract crate.mdl -o crate_skin                 # skin textures as PNG in a work folder
+prybar skin apply crate_skin -o addon --mode variant       # build your edits into VTF and VMT files
 ```
 
 Add `--json` for one machine-readable document on stdout. Exit codes are stable: see [docs/cli/README.md](docs/cli/README.md).
@@ -75,7 +85,7 @@ About **30× faster** than Crowbar on a multi-core machine and about **8× faste
 
 ## MCP server
 
-`prybar-mcp` speaks MCP over stdio and exposes the same operations as tools (`inspect_model`, `decompile_model`, `export_model`, `render_model`, `model_deps`, `bundle_model`, `list_package`, `unpack_package`, `pack_package`, `compile_model`, `view_model`, `publish_workshop`, `games_list`, `config_get`, `config_set`). Client snippets for Claude Desktop, Claude Code, Cursor, Codex and VS Code: [docs/agents/mcp-config.md](docs/agents/mcp-config.md).
+`prybar-mcp` speaks MCP over stdio and exposes the same operations as tools: `inspect_model`, `decompile_model`, `export_model`, `render_model`, `model_deps`, `bundle_model`, `list_package`, `unpack_package`, `pack_package`, `compile_model`, `view_model`, `list_skins`, `extract_skins`, `skin_status`, `apply_skins`, `edit_skin_file`, `decode_texture`, `encode_texture`, `texture_info`, `publish_workshop`, `workshop_items`, `workshop_item`, `workshop_status`, `check_bbcode`, `check_preview`, `games_list`, `config_get`, `config_set`, `privacy`, `check_update`. Client snippets for Claude Desktop, Claude Code, Cursor, Codex and VS Code: [docs/agents/mcp-config.md](docs/agents/mcp-config.md).
 
 ## For AI agents
 
@@ -127,7 +137,8 @@ Only the desktop app sends anonymous analytics (launch and crash events, no IDs,
 | [docs/formats.md](docs/formats.md) | public sources behind each format (clean-room provenance) |
 | [docs/roundtrip-report.md](docs/roundtrip-report.md) | decompile, recompile and compare results on real models |
 | [PRIVACY.md](PRIVACY.md) | what the app sends, what it never collects, how to turn it off |
-| [docs/gui/README.md](docs/gui/README.md) | desktop app: run, keys, 3D preview |
+| [docs/gui/README.md](docs/gui/README.md) | desktop app: run, keys, 3D preview, Textures screen and skins |
+| [docs/agents/skins.md](docs/agents/skins.md) | reskin a model step by step, for agents |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | build, test, fuzz, bench |
 
 ## License
