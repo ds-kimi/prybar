@@ -8,6 +8,7 @@ pub mod model;
 pub mod ops;
 pub mod package;
 pub mod privacy;
+pub mod skin;
 pub mod source;
 pub mod texture;
 pub mod tools;

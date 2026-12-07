@@ -14,7 +14,7 @@ mod read;
 
 pub use encode::{encode, set_flags, EncodeOptions, OutFormat};
 pub use error::{Error, Result};
-pub use format::Format;
+pub use format::{name as format_name, Format};
 pub use header::{Header, MAX_SIDE};
 
 /// One decoded image, 8-bit straight RGBA, rows top to bottom.
