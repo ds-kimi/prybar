@@ -43,7 +43,9 @@ pub fn revert(dir: &Path, file: &str, o: &SkinOptions) -> Result<EditReport> {
     let found = sources.read(&t.vtf)?;
     let found = found.ok_or_else(|| ServiceError::NotFound(format!("{} for {model}", t.vtf)))?;
     let vtf = prybar_vtf::Vtf::parse(found.bytes).map_err(|e| ServiceError::invalid(&t.vtf, e))?;
-    let img = vtf.decode(0).map_err(|e| ServiceError::invalid(&t.vtf, e))?;
+    let img = vtf
+        .decode(0)
+        .map_err(|e| ServiceError::invalid(&t.vtf, e))?;
     let bytes = png::encode(&img)?;
     let original = png::hash(&bytes) == t.hash;
     save(dir, &t, &bytes)?;
@@ -65,7 +67,10 @@ fn listed(dir: &Path, file: &str) -> Result<WorkTexture> {
         .all(|c| matches!(c, Component::Normal(_)));
     match inside {
         true => Ok(t),
-        false => Err(ServiceError::invalid(&t.file, "path leaves the work folder")),
+        false => Err(ServiceError::invalid(
+            &t.file,
+            "path leaves the work folder",
+        )),
     }
 }
 

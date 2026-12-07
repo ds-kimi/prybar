@@ -19,6 +19,10 @@ pub enum SkinCommand {
     Status(SkinStatusArgs),
     /// Build the changed PNGs into VTF and VMT files in an addon folder.
     Apply(SkinApplyArgs),
+    /// Put a picture (PNG, TGA, JPEG, BMP or VTF) in place of one work PNG.
+    Replace(SkinReplaceArgs),
+    /// Write one work PNG again from the texture it was extracted from.
+    Revert(SkinRevertArgs),
 }
 
 #[derive(Debug, Args)]
@@ -72,4 +76,22 @@ pub struct SkinApplyArgs {
     /// Write over files in the output folder that `skin apply` did not make.
     #[arg(long)]
     pub force: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct SkinReplaceArgs {
+    /// Work folder made by `skin extract`.
+    pub dir: PathBuf,
+    /// Work file as listed in `skin.json` (`skin0/body.png`).
+    pub file: String,
+    /// Picture to use: PNG, TGA, JPEG, BMP or VTF.
+    pub image: PathBuf,
+}
+
+#[derive(Debug, Args)]
+pub struct SkinRevertArgs {
+    /// Work folder made by `skin extract`.
+    pub dir: PathBuf,
+    /// Work file as listed in `skin.json` (`skin0/body.png`).
+    pub file: String,
 }

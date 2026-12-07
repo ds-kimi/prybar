@@ -19,6 +19,7 @@ impl Prybar {
                 + Self::deps_router()
                 + Self::texture_router()
                 + Self::skin_router()
+                + Self::skin_edit_router()
                 + Self::package_router()
                 + Self::external_router()
                 + Self::config_router()
