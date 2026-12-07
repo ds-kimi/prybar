@@ -7,6 +7,7 @@
 mod encode;
 mod export;
 mod gltf;
+mod info;
 mod lookup;
 mod patch;
 mod roots;
@@ -20,6 +21,7 @@ pub use encode::{
 };
 pub use export::{export_file, export_material, TextureReport};
 pub use gltf::GltfTextures;
+pub use info::{texture_info, TextureInfo};
 pub(crate) use lookup::find_vmt;
 pub use lookup::{materials, MaterialReport};
 pub(crate) use patch::{chain_with_paths, get as patch_get, Broken};

@@ -39,7 +39,7 @@ pub fn job(a: &RenderArgs) -> prybar_service::Result<Job> {
 fn options(a: &RenderArgs, size: u32) -> prybar_service::Result<RenderOptions> {
     let d = RenderOptions::default();
     Ok(RenderOptions {
-        with: None,
+        with: guard::optional_absolute("with", a.with.as_deref())?,
         size,
         yaw: a.yaw.unwrap_or(d.yaw),
         pitch: a.pitch.unwrap_or(d.pitch),

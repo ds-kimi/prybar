@@ -6,6 +6,8 @@ mod export;
 mod model;
 mod package;
 mod render;
+mod skin;
+mod texture;
 mod tools;
 mod workshop;
 
@@ -14,8 +16,10 @@ pub use export::{ExportArgs, FormatArg, UnitsArg};
 pub use model::{DecompileArgs, InspectArgs};
 pub use package::{ListArgs, PackArgs, UnpackArgs};
 pub use render::RenderArgs;
+pub use skin::{ModeArg, SkinApplyArgs, SkinArgs, SkinCommand};
+pub use texture::{FormatChoiceArg, TextureArgs};
 pub use tools::{CompileArgs, GamesArgs, PublishArgs, VersionArgs, ViewArgs};
-pub use workshop::{PrivacyArgs, TextureArgs, WorkshopArgs, WorkshopCommand};
+pub use workshop::{PrivacyArgs, WorkshopArgs, WorkshopCommand};
 
 use clap::{Parser, Subcommand};
 
@@ -74,8 +78,12 @@ pub enum Command {
     /// Workshop helpers: your items, one item's stats and history,
     /// preview image and BBCode description checks.
     Workshop(WorkshopArgs),
-    /// Decode a VTF texture (a file, or a model's material) to PNG.
+    /// Convert textures both ways: VTF to PNG (a file, or a model's
+    /// material), image to VTF, or change a VTF's flags; `--info` reads its header.
     Texture(TextureArgs),
+    /// Reskin a model: list its skin families and textures, extract them
+    /// as PNG, check your edits, build them into VTF and VMT files.
+    Skin(SkinArgs),
     /// Read or change the desktop app's analytics choice and its log of
     /// sent data. The CLI and MCP server never send anything.
     Privacy(PrivacyArgs),

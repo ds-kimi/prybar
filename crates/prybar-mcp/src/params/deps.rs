@@ -10,6 +10,8 @@ pub struct DepsArgs {
     pub recursive: bool,
     /// Name of one configured game (see games_list) to search after the model's own tree. Default: every configured game.
     pub game: Option<String>,
+    /// Absolute folder searched before the model's own tree and the games, e.g. the `out` of apply_skins: previews or lists files that are not packed yet (origin `override`).
+    pub with: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

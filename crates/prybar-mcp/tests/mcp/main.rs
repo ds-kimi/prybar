@@ -7,9 +7,12 @@ mod external;
 mod model;
 mod package;
 mod scene;
+mod skin;
 mod stdio;
 mod update;
 mod workshop;
 
 #[path = "../../../prybar-mdl/tests/common/mod.rs"]
 mod mdl_common;
+#[path = "../../../prybar-vtf/tests/support/mod.rs"]
+mod vtf_support;

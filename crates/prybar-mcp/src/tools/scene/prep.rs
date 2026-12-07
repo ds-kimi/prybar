@@ -20,15 +20,18 @@ pub(super) fn inputs(items: &[String]) -> prybar_service::Result<Vec<String>> {
 pub(super) fn options(
     game: &Option<String>,
     recursive: bool,
+    with: Option<&str>,
 ) -> prybar_service::Result<DepsOptions> {
-    match game {
-        Some(g) => deps::options_for_game(g, recursive),
-        None => Ok(DepsOptions {
+    let mut o = match game {
+        Some(g) => deps::options_for_game(g, recursive)?,
+        None => DepsOptions {
             with: None,
             recursive,
             game_dirs: None,
-        }),
-    }
+        },
+    };
+    o.with = guard::optional_absolute("with", with)?;
+    Ok(o)
 }
 
 pub(super) fn request(a: &BundleArgs) -> prybar_service::Result<BundleRequest> {
@@ -40,7 +43,7 @@ pub(super) fn request(a: &BundleArgs) -> prybar_service::Result<BundleRequest> {
     Ok(BundleRequest {
         models: inputs(&a.inputs)?,
         out: guard::absolute("out", &a.out)?,
-        deps: options(&a.game, a.recursive)?,
+        deps: options(&a.game, a.recursive, None)?,
         skip_game: a.skip_game,
         overwrite: a.overwrite,
     })

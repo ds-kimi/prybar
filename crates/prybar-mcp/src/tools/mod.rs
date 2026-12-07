@@ -8,6 +8,7 @@ mod external;
 mod model;
 mod package;
 mod scene;
+mod texture;
 mod update;
 mod workshop;
 

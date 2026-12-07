@@ -7,7 +7,7 @@ use std::fmt::Write;
 
 pub fn export(a: &ExportArgs, out: &Output) -> Result<u8> {
     let opts = ExportOptions {
-        with: None,
+        with: a.with.clone(),
         out: a.out.clone(),
         recursive: a.recursive,
         flat: a.flat,

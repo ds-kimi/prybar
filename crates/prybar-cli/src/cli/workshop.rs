@@ -65,22 +65,6 @@ pub struct BbcodeArgs {
 }
 
 #[derive(Debug, Args)]
-pub struct TextureArgs {
-    /// A `.vtf` file, or with `--material` a model (`.mdl` or
-    /// `pak.vpk:models/x.mdl`) whose tree and games are searched.
-    pub input: String,
-    /// Material name as the model lists it, e.g. `models/props/crate01`.
-    #[arg(long, short)]
-    pub material: Option<String>,
-    /// Mip level, 0 = full size (clamped to the smallest).
-    #[arg(long, default_value_t = 0)]
-    pub level: u8,
-    /// PNG file to write.
-    #[arg(long, short)]
-    pub out: PathBuf,
-}
-
-#[derive(Debug, Args)]
 pub struct PrivacyArgs {
     /// Turn the desktop app's anonymous analytics on.
     #[arg(long, conflicts_with = "off")]

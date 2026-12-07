@@ -2,6 +2,10 @@
 //! unknown working directory, so a relative path would silently point
 //! somewhere else: only absolute paths are accepted.
 
+mod optional;
+
+pub use optional::optional_absolute;
+
 use prybar_service::{Result, ServiceError};
 use std::path::{Path, PathBuf};
 
