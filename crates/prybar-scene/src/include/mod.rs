@@ -58,7 +58,6 @@ pub fn include(ir: &mut ModelIr, inc: &ModelIr) -> Merged {
             continue;
         }
         let Some(s) = sequence(ir, inc, seq, &map, &mut anims) else {
-            names.remove(&lower(seq));
             out.truncated += 1;
             continue;
         };
@@ -115,8 +114,10 @@ fn moved(
     Some(n)
 }
 
-/// Whether `seq` applies its delta rotations after the bind pose
-/// (`STUDIO_POST`), read where `pose::layer` reads it.
+/// Whether the moved frames of `a` hold delta rotations that `seq`
+/// applies after the bind pose (`STUDIO_POST`, read where `pose::layer`
+/// reads it). Only a delta animation stores offsets, so a plain one is
+/// moved the same either way and is never split by this flag.
 fn post(seq: &Sequence, a: &prybar_mdl::ir::Animation) -> bool {
     const DELTA: i32 = 0x0004;
     const POST: i32 = 0x0010;
@@ -125,5 +126,5 @@ fn post(seq: &Sequence, a: &prybar_mdl::ir::Animation) -> bool {
     } else {
         a.flags
     };
-    flags & POST != 0
+    a.flags & DELTA != 0 && flags & POST != 0
 }

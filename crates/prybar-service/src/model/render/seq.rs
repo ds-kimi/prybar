@@ -28,10 +28,20 @@ pub fn resolve(
     match pick::sequence(ir, o.sequence.as_deref()) {
         Ok(s) => Ok((s, inc.notes)),
         Err(e) if inc.notes.is_empty() => Err(e),
-        Err(e) => {
-            // The first few say why; a long list would bury the miss.
-            let why: Vec<&str> = inc.notes.iter().take(3).map(String::as_str).collect();
-            Err(ServiceError::Usage(format!("{e} ({})", why.join("; "))))
-        }
+        Err(e) => Err(ServiceError::Usage(format!("{e} ({})", why(&inc.notes)))),
+    }
+}
+
+/// The merge notes worth showing with a sequence that is still missing:
+/// includes not found first, as they are the likely reason, and only a
+/// few, as a long list would bury the miss.
+fn why(notes: &[String]) -> String {
+    let mut why: Vec<&str> = notes.iter().map(String::as_str).collect();
+    why.sort_by_key(|n| !n.contains("not found"));
+    let more = why.len().saturating_sub(3);
+    why.truncate(3);
+    match more {
+        0 => why.join("; "),
+        n => format!("{}; +{n} more", why.join("; ")),
     }
 }

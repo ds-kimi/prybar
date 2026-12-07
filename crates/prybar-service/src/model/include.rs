@@ -32,6 +32,7 @@ pub struct Included {
 pub fn merge(ir: &mut ModelIr, sources: &Sources) -> Included {
     let mut out = Included::default();
     let mut seen = HashSet::new();
+    let own = game_path(&ir.name);
     let first = ir.include_models.iter().rev();
     let mut todo: Vec<(String, usize)> = first.map(|m| (game_path(&m.path), 0)).collect();
     while let Some((path, depth)) = todo.pop() {
@@ -40,6 +41,8 @@ pub fn merge(ir: &mut ModelIr, sources: &Sources) -> Included {
         }
         let inc = match open(sources, &path) {
             Ok(inc) => inc,
+            // The model naming itself back: it is already here.
+            Err(_) if path == own => continue,
             Err(e) => {
                 out.notes.push(format!("$includemodel {path}: {e}"));
                 continue;
