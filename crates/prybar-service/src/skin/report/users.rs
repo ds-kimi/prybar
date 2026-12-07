@@ -50,3 +50,21 @@ fn add(out: &mut [Vec<User>], families: &[Vec<usize>], user: User) {
         }
     }
 }
+
+/// Slots some mesh draws, sorted. A family row also covers slots no
+/// mesh uses (studiomdl writes every texture of `$texturegroup`), which
+/// say nothing about how the model looks. With no meshes at all, every
+/// slot counts.
+pub fn used_slots(ir: &ModelIr, families: &[Vec<usize>]) -> Vec<usize> {
+    let mut used: Vec<usize> = (ir.body_parts.iter())
+        .flat_map(|p| &p.models)
+        .flat_map(|m| &m.meshes)
+        .map(|m| m.material.max(0) as usize)
+        .collect();
+    if used.is_empty() {
+        used = (0..families.first().map_or(0, Vec::len)).collect();
+    }
+    used.sort_unstable();
+    used.dedup();
+    used
+}

@@ -21,15 +21,19 @@ fn families_slots_and_users() {
     assert_eq!(r.materials[3].users, vec![user("base", 1, 1)]);
     assert_eq!(r.materials[2].users, vec![user("glass_on", 0, 2)]);
     let glass = &r.materials[2];
+    let tried = ["materials/models/t/glass.vmt".to_string()];
     assert_eq!(
-        (glass.vmt.as_deref(), glass.alpha_role),
-        (None, AlphaRole::Unknown)
-    );
-    assert_eq!(
-        glass.tried,
-        vec!["materials/models/t/glass.vmt".to_string()]
+        (&glass.vmt, glass.alpha_role, &glass.tried[..]),
+        (&None, AlphaRole::Unknown, &tried[..])
     );
     assert!(r.notes.iter().any(|n| n.contains("glass")), "{:?}", r.notes);
+    let mut wide = ir();
+    wide.skins[0].push(3);
+    let r = build(&wide, &sources, "m.mdl");
+    assert_eq!(
+        (r.used_slots, &r.materials[3].families),
+        (vec![0, 1, 2], &vec![1])
+    );
 }
 
 #[test]

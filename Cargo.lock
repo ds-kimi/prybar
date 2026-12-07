@@ -4811,6 +4811,7 @@ dependencies = [
  "prybar-io",
  "prybar-mdl",
  "prybar-render",
+ "prybar-scene",
  "prybar-telemetry",
  "prybar-tools",
  "prybar-vpk",

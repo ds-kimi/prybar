@@ -40,6 +40,8 @@ pub struct SkinReport {
     /// `families[f][slot]` is the material index family `f` draws in
     /// that slot.
     pub families: Vec<Vec<usize>>,
+    /// Slots some mesh draws; the rest of a row is never seen.
+    pub used_slots: Vec<usize>,
     pub materials: Vec<SkinMaterial>,
     pub notes: Vec<String>,
 }
@@ -102,20 +104,20 @@ pub fn report(arg: &str, o: &SkinOptions) -> Result<SkinReport> {
 /// The report for a parsed model searched in `sources`.
 pub(crate) fn build(ir: &ModelIr, sources: &Sources, model: &str) -> SkinReport {
     let families = families(ir);
+    let used_slots = users::used_slots(ir, &families);
+    let draws = |f: usize, i: usize| used_slots.iter().any(|&s| families[f].get(s) == Some(&i));
     let mut users = users::users(ir, &families);
     let mut notes = Vec::new();
     let materials = (ir.materials.iter().enumerate())
         .map(|(i, m)| {
             let mut sm = material(ir, sources, (i, &m.name), &mut notes);
-            sm.families = (0..families.len())
-                .filter(|&f| families[f].contains(&i))
-                .collect();
+            sm.families = (0..families.len()).filter(|&f| draws(f, i)).collect();
             sm.users = std::mem::take(users.get_mut(i).unwrap_or(&mut Vec::new()));
             sm
         })
         .collect();
     #[rustfmt::skip]
-    return SkinReport { model: model.to_owned(), families, materials, notes };
+    return SkinReport { model: model.to_owned(), families, used_slots, materials, notes };
 }
 
 fn material(
@@ -150,10 +152,12 @@ fn material(
 }
 
 impl SkinReport {
-    /// The materials one family draws, each once, in slot order.
+    /// The materials one family draws in the used slots, each once, in
+    /// slot order.
     pub fn family_materials(&self, family: usize) -> Vec<usize> {
         let mut out: Vec<usize> = Vec::new();
-        for &m in self.families.get(family).map_or(&[][..], Vec::as_slice) {
+        let row = self.families.get(family).map_or(&[][..], Vec::as_slice);
+        for &m in self.used_slots.iter().filter_map(|&s| row.get(s)) {
             if m < self.materials.len() && !out.contains(&m) {
                 out.push(m);
             }
