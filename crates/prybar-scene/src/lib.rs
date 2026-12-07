@@ -6,6 +6,7 @@
 //! model space (Z up, inches); each consumer converts on its own side.
 
 pub mod flex;
+pub mod include;
 pub mod material;
 pub mod mesh;
 pub mod pose;
