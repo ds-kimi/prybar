@@ -38,6 +38,9 @@ When nothing was decompiled or exported the run exits with the failures' shared 
 | `<out> is a file or package; apply writes an addon folder` | `skin apply -o` must be a folder; pack it afterwards with `pack` or `bundle` |
 | `<out> already holds files apply did not write: ...; pass force` | `skin apply` refuses to replace files it did not make: pick an empty `-o` or pass `--force` |
 | `suffix "X": use 1 to 32 of a-z, 0-9 and _` | `skin apply --mode variant --suffix` |
+| `<file> is not a work file of <dir>` | `skin replace` / `skin revert` / `edit_skin_file` take a PNG listed in `skin.json` (`skin0/body.png`), not a `_uv.png` template or another file |
+| `edit_skin_file needs `confirm: true`` / `action: `V` is not valid, use replace or revert` / `image: replace needs the picture to use` | `edit_skin_file` drops the file's current pixels: ask the user, pass `confirm: true`, and give `image` for `replace` |
+| `materials/... for <model>` not found on revert | the original texture is no longer where extract found it (game not configured, model moved): configure the game or extract again |
 | `inline: size N is too big to return` | `inline` takes `size` up to 2048; write bigger images to `out` |
 | `background `X`: use transparent, #rrggbb or #rrggbbaa` | pass one of those colors |
 | `body group`/`sequence`/`choice of ... `X` not found; the model has N: ...` | `render` names what the model has; use one of those names or an index (`inspect`) |

@@ -39,6 +39,7 @@ shared `prybar-service` crate.
 | `list_skins` | `model`: families, and per material its VMT, textures (size, format, flags), users and `alpha_role`. Read only |
 | `extract_skins` | `model`, `out` (work folder), `all_maps`: PNG per texture grouped by family, `_uv.png` templates, `skin.json`. `overwrite` + `confirm: true` to replace PNGs already there |
 | `skin_status` | `dir` (work folder): `changed` files with `problems` (error blocks the file, warning does not), `unchanged`, `missing`, `ok`. Read only |
+| `edit_skin_file` | `dir`, `file` (work file as listed by `extract_skins`), `action` `replace` (with `image`, absolute png/tga/jpg/bmp/vtf) or `revert` (the extracted original back), `confirm: true` (the file's pixels are lost). Returns `file`, `vtf`, `width`, `height`, `original` |
 | `apply_skins` | `dir`, `out` (addon folder), `mode` `replace` (default) or `variant`, `suffix`, `force` + `confirm: true` to overwrite files it did not make. Returns `built`, `skipped`, `how_to_use`, `qc` (variant). Then `render_model` / `model_deps` with `with` = `out` |
 | `privacy` | desktop app analytics choice and sent-data log; `set`, `clear_log` need `confirm: true` |
 | `check_update` | `{current, latest, update_available, command}`; never installs (the user runs `prybar self-update`) |

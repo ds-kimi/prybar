@@ -194,7 +194,7 @@ prybar --json render "pak01_dir.vpk:models/props_c17/oildrum001.mdl" -o after.pn
 prybar --json pack addon -o oildrum_blue.vpk
 ```
 
-MCP: `list_skins {"model"}`, `render_model {"model", "out", "skin": 1, "inline": true}`, `extract_skins {"model", "out"}`, edit the PNGs with your own tools, `skin_status {"dir"}`, `apply_skins {"dir", "out"}`, `render_model {..., "with": "/abs/addon"}`, `pack_package`. Use `"mode": "variant", "suffix": "blue"` to keep the stock texture and get new material names instead.
+MCP: `list_skins {"model"}`, `render_model {"model", "out", "skin": 1, "inline": true}`, `extract_skins {"model", "out"}`, edit the PNGs with your own tools, `skin_status {"dir"}`, `apply_skins {"dir", "out"}`, `render_model {..., "with": "/abs/addon"}`, `pack_package`. Use `"mode": "variant", "suffix": "blue"` to keep the stock texture and get new material names instead. Swap a whole texture without editing it: `prybar --json skin replace work skin1/<file>.png new.png` (MCP `edit_skin_file`, `action: "replace"`, `confirm: true`); `skin revert` undoes it. Desktop app: Textures screen, same steps with a live 3D view (`docs/gui/README.md`).
 
 ## Replace one texture
 
