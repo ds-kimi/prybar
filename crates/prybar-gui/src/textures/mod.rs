@@ -2,6 +2,8 @@
 //! shared by the 3D view and the texture screen.
 
 mod chain;
+pub mod editor;
+pub mod pixels;
 pub mod view;
 
 use std::path::{Path, PathBuf};

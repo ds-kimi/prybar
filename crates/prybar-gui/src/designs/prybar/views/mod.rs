@@ -48,19 +48,25 @@ pub fn screen(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElem
 
 /// Model and package screens follow the selection when it fits, else
 /// the last opened file of their kind, so switching tabs never blanks them.
-fn pick(s: &AppState, model: bool) -> Option<&Document> {
-    let fits = |d: &&Document| matches!(d, Document::Model { .. }) == model;
-    let selected = s.selected.and_then(|i| s.documents.get(i)).filter(fits);
-    selected.or_else(|| s.documents.iter().rev().find(fits))
+fn pick(s: &AppState, fits: Fits) -> Option<&Document> {
+    let selected = s.selected.and_then(|i| s.documents.get(i));
+    let selected = selected.filter(|d| fits(d));
+    selected.or_else(|| s.documents.iter().rev().find(|d| fits(d)))
 }
+
+type Fits = fn(&Document) -> bool;
+const MODEL: Fits = |d| matches!(d, Document::Model { .. });
+const PACKAGE: Fits = |d| matches!(d, Document::Package { .. });
+/// The Textures screen edits a lone texture too, not only a model's.
+const TEXTURED: Fits = |d| matches!(d, Document::Model { .. } | Document::Texture { .. });
 
 fn content(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElement {
     match s.screen {
         Screen::Home => home::view(s, t, cx),
         Screen::Inspector => {
-            pick(s, true).map_or_else(|| empty(s.screen, t, cx), |d| model::view(d, f, t, cx))
+            pick(s, MODEL).map_or_else(|| empty(s.screen, t, cx), |d| model::view(d, f, t, cx))
         }
-        Screen::Package => match pick(s, false) {
+        Screen::Package => match pick(s, PACKAGE) {
             Some(Document::Package { report, .. }) => {
                 package::view(report, s.search.as_deref(), f, t, cx)
             }
@@ -71,9 +77,8 @@ fn content(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElement
         Screen::Compile => compile::view(s, f, t, cx),
         Screen::Publish => publish::view(s, f, t, cx),
         Screen::Settings => settings::view(s, f, t, cx),
-        Screen::ModelPreview | Screen::TexturePreview => {
-            preview::view(s.screen, pick(s, true), f, t)
-        }
+        Screen::ModelPreview => preview::view(s.screen, pick(s, MODEL), f, t),
+        Screen::TexturePreview => preview::view(s.screen, pick(s, TEXTURED), f, t),
     }
 }
 

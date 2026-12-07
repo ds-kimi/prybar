@@ -56,6 +56,20 @@ pub fn export_material(
     write(tex, out)
 }
 
+/// Writes decoded pixels to `out` (PNG): the GUI editor's "Export PNG"
+/// of a source image or of its compressed result.
+pub fn export_image(image: prybar_vtf::Image, out: &Path) -> Result<TextureReport> {
+    let shown = out.display().to_string();
+    let tex = Texture {
+        path: shown.clone(),
+        location: shown,
+        format: "RGBA8888",
+        mips: 1,
+        image,
+    };
+    write(tex, out)
+}
+
 fn write(tex: Texture, out: &Path) -> Result<TextureReport> {
     let (width, height) = (tex.image.width, tex.image.height);
     let img = image::RgbaImage::from_raw(width, height, tex.image.rgba).ok_or_else(|| {

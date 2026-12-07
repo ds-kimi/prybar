@@ -11,6 +11,9 @@ impl AppState {
             return Some(dir.to_string_lossy().into_owned());
         }
         let doc = self.selected.and_then(|i| self.documents.get(i))?;
+        if matches!(doc, Document::Texture { .. }) {
+            return None;
+        }
         let mut arg = doc.path().to_string_lossy().into_owned();
         if matches!(doc, Document::Package { .. }) {
             arg.push(':');
@@ -22,7 +25,7 @@ impl AppState {
     pub fn model_arg(&self) -> Option<String> {
         match self.selected.and_then(|i| self.documents.get(i))? {
             d @ Document::Model { .. } => Some(d.path().to_string_lossy().into_owned()),
-            Document::Package { .. } => None,
+            Document::Package { .. } | Document::Texture { .. } => None,
         }
     }
 }

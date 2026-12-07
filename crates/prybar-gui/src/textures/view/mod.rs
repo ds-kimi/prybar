@@ -1,5 +1,6 @@
 //! The texture screen: the open model's materials, where each base
-//! texture was found or looked for, and a zoomable preview of one of them.
+//! texture was found or looked for, and a zoomable preview of one of
+//! them; or a lone VTF or image in the editor (`textures::editor`).
 
 mod about;
 mod canvas;
@@ -18,8 +19,12 @@ use std::sync::Arc;
 use glam::Vec2;
 use gpui::{Bounds, Context, FocusHandle, Pixels, Point, RenderImage, Task};
 
+use super::editor::Editor;
+use super::pixels::Channels;
 use super::TextureSet;
+pub use load::Work;
 pub use pan::Pan;
+pub use side::chip;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub enum Status {
@@ -28,14 +33,6 @@ pub enum Status {
     Loading,
     Ready,
     Failed(String),
-}
-
-/// What the preview shows of the texture.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Channel {
-    #[default]
-    Rgb,
-    Alpha,
 }
 
 /// The decoded image on screen and the facts shown beside it.
@@ -52,12 +49,14 @@ pub struct TextureView {
     pub set: Option<Arc<TextureSet>>,
     pub selected: usize,
     pub mip: u8,
-    pub channel: Channel,
+    pub channels: Channels,
+    /// Set when a lone texture is open instead of a model.
+    pub editor: Option<Editor>,
     pub pan: Pan,
     pub shown: Option<Shown>,
     /// Why the selected texture cannot be shown, when it cannot.
     pub problem: Option<String>,
-    drops: Vec<Arc<RenderImage>>,
+    pub(crate) drops: Vec<Arc<RenderImage>>,
     drag: Option<canvas::Drag>,
     tick: Option<std::time::Instant>,
     focus: Option<FocusHandle>,
@@ -65,23 +64,29 @@ pub struct TextureView {
     area: Bounds<Pixels>,
     load: Option<Task<()>>,
     /// Only the newest decode matters.
-    decode: Option<Task<()>>,
+    pub(crate) decode: Option<Task<()>>,
 }
 
 impl TextureView {
-    /// Switches to another model; the same path again does nothing.
+    /// Switches to another model or lone texture; the same path again
+    /// does nothing.
     pub fn show(&mut self, path: Option<PathBuf>, cx: &mut Context<Self>) {
         if path == self.path {
             return;
         }
         self.path = path.clone();
         (self.set, self.shown, self.problem, self.decode) = (None, None, None, None);
-        self.status = if path.is_some() {
-            Status::Loading
-        } else {
-            Status::Idle
+        (self.selected, self.mip, self.pan) = (0, 0, Pan::default());
+        self.status = match path {
+            Some(_) => Status::Loading,
+            None => Status::Idle,
         };
-        self.load = path.map(|p| load::start(p, cx));
+        let lone = path.as_deref().filter(|p| super::editor::is_texture(p));
+        self.editor = lone.map(Editor::new);
+        self.load = match lone {
+            Some(p) => Some(super::editor::start(p.to_owned(), cx)),
+            None => path.map(|p| load::start(p, cx)),
+        };
         cx.notify();
     }
 
@@ -93,9 +98,7 @@ impl TextureView {
 
     /// Mip level, clamped to what the texture has.
     pub fn set_mip(&mut self, mip: u8, cx: &mut Context<Self>) {
-        let slot = self.set.as_ref().and_then(|s| s.slots.get(self.selected));
-        let mips = slot.and_then(|s| s.info.as_ref()).map_or(1, |i| i.mips);
-        self.mip = mip.min(mips.saturating_sub(1));
+        self.mip = mip.min(self.mip_count().saturating_sub(1));
         self.refresh(cx);
     }
 

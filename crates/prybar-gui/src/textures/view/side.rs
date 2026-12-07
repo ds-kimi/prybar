@@ -16,6 +16,7 @@ pub fn list(v: &TextureView, t: &Tokens, cx: &mut Context<TextureView>) -> impl 
         .collect();
     div()
         .id("pb-tex-list")
+        .debug_selector(|| "pb-tex-list".into())
         .w_64()
         .flex_none()
         .flex()

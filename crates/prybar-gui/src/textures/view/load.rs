@@ -1,12 +1,15 @@
 //! Background work: finding the textures, then decoding the one shown.
 
 use std::path::PathBuf;
-use std::sync::Arc;
 
-use gpui::{AppContext as _, Context, RenderImage, Task};
+use gpui::{AppContext as _, Context, Task};
 
-use super::{Channel, Shown, Status, TextureView};
+use super::{Shown, Status, TextureView};
+use crate::textures::pixels::{self, Channels};
 use crate::textures::TextureSet;
+
+/// Decoding work for the picture on screen, run off the UI thread.
+pub type Work = Box<dyn FnOnce() -> Result<Shown, String> + Send>;
 
 /// Parses the model for its material names, then looks every texture up.
 pub fn start(path: PathBuf, cx: &mut Context<TextureView>) -> Task<()> {
@@ -27,23 +30,19 @@ pub fn start(path: PathBuf, cx: &mut Context<TextureView>) -> Task<()> {
 }
 
 impl TextureView {
-    /// Decodes the selected slot at the chosen mip and channel; the old
-    /// image stays until the new one lands so switching never flashes.
+    /// Decodes the picture at the chosen mip and channels; the old image
+    /// stays until the new one lands so switching never flashes.
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
-        let Some(set) = self.set.clone() else {
-            return cx.notify();
+        let (mip, ch) = (self.mip, self.channels);
+        let work = match &self.editor {
+            Some(ed) => ed.work(mip, ch),
+            None => self.slot_work(mip, ch),
         };
-        let slot = set.slots.get(self.selected);
-        self.problem = slot.and_then(|s| s.error.clone());
-        let Some(base) = slot
-            .filter(|s| s.info.is_some())
-            .and_then(|s| s.report.base_texture.clone())
-        else {
+        let Some(work) = work else {
             self.drops.extend(self.shown.take().map(|s| s.image));
             return cx.notify();
         };
-        let (mip, channel) = (self.mip, self.channel);
-        let job = cx.background_spawn(async move { decode(&set, &base, mip, channel) });
+        let job = cx.background_spawn(async move { work() });
         self.decode = Some(cx.spawn(async move |this, cx| {
             let shown = job.await;
             let _ = this.update(cx, |v, cx| {
@@ -56,30 +55,21 @@ impl TextureView {
         }));
         cx.notify();
     }
+
+    /// The selected material's base texture, or nothing when it has none.
+    fn slot_work(&mut self, mip: u8, ch: Channels) -> Option<Work> {
+        let set = self.set.clone()?;
+        let slot = set.slots.get(self.selected);
+        self.problem = slot.and_then(|s| s.error.clone());
+        let base = slot
+            .filter(|s| s.info.is_some())
+            .and_then(|s| s.report.base_texture.clone())?;
+        Some(Box::new(move || decode(&set, &base, mip, ch)))
+    }
 }
 
-fn decode(set: &TextureSet, base: &str, mip: u8, channel: Channel) -> Result<Shown, String> {
+fn decode(set: &TextureSet, base: &str, mip: u8, ch: Channels) -> Result<Shown, String> {
     let tex =
         prybar_service::texture::texture(&set.sources, base, mip).map_err(|e| e.to_string())?;
-    let (width, height) = (tex.image.width, tex.image.height);
-    let image = image(tex.image, channel).ok_or("Texture size does not match its data")?;
-    Ok(Shown {
-        image,
-        width,
-        height,
-    })
-}
-
-/// RGBA into the BGRA GPUI paints. RGB shows the color opaque; alpha
-/// shows the alpha channel as grey, where cutouts and masks live.
-pub fn image(img: prybar_vtf::Image, channel: Channel) -> Option<Arc<RenderImage>> {
-    let mut px = img.rgba;
-    for p in px.as_chunks_mut::<4>().0 {
-        *p = match channel {
-            Channel::Rgb => [p[2], p[1], p[0], 255],
-            Channel::Alpha => [p[3], p[3], p[3], 255],
-        };
-    }
-    let buf = image::RgbaImage::from_raw(img.width, img.height, px)?;
-    Some(Arc::new(RenderImage::new(vec![image::Frame::new(buf)])))
+    pixels::shown(tex.image, ch)
 }

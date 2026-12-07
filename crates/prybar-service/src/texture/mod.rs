@@ -17,9 +17,9 @@ mod vmt_file;
 
 pub use encode::{
     edit_vtf_flags, encode_file, encode_image, flag_names, load_image, nearest_pot, resize_pot,
-    EncodeReport, EncodeSettings, Encoded, FlagEdit, FlagsReport, FormatChoice,
+    write_file, EncodeReport, EncodeSettings, Encoded, FlagEdit, FlagsReport, FormatChoice,
 };
-pub use export::{export_file, export_material, TextureReport};
+pub use export::{export_file, export_image, export_material, TextureReport};
 pub use gltf::GltfTextures;
 pub use info::{texture_info, TextureInfo};
 pub(crate) use lookup::find_vmt;

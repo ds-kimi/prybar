@@ -10,7 +10,11 @@ use crate::state::{AppState, Document, Screen};
 use crate::theme::prybar::Tokens;
 
 pub fn view(screen: Screen, doc: Option<&Document>, f: &Forms, t: Tokens) -> AnyElement {
-    let name = doc.map_or_else(|| "No model open".into(), |d| d.title());
+    let name = match doc {
+        Some(d @ Document::Texture { summary, .. }) => format!("{} · {summary}", d.title()),
+        Some(d) => d.title(),
+        None => "No model open".into(),
+    };
     div()
         .size_full()
         .flex()
@@ -36,16 +40,16 @@ pub fn view(screen: Screen, doc: Option<&Document>, f: &Forms, t: Tokens) -> Any
 /// the GPU only starts for people who look at a model.
 pub fn wanted(s: &AppState) -> Option<PathBuf> {
     matches!(s.screen, Screen::Inspector | Screen::ModelPreview)
-        .then(|| super::pick(s, true))
+        .then(|| super::pick(s, super::MODEL))
         .flatten()
         .map(|d| d.path().to_owned())
 }
 
-/// The model the texture screen should list, once it is open: opening
-/// every game VPK is only worth it for people who look at textures.
+/// The model or lone texture the texture screen should show, once it is
+/// open: opening every game VPK is only worth it for people who look.
 pub fn wanted_textures(s: &AppState) -> Option<PathBuf> {
     (s.screen == Screen::TexturePreview)
-        .then(|| super::pick(s, true))
+        .then(|| super::pick(s, super::TEXTURED))
         .flatten()
         .map(|d| d.path().to_owned())
 }
@@ -53,8 +57,8 @@ pub fn wanted_textures(s: &AppState) -> Option<PathBuf> {
 /// Nothing to draw until a model is open; says how to get one.
 fn no_model(screen: Screen, t: Tokens) -> AnyElement {
     let what = match screen {
-        Screen::TexturePreview => "its materials",
-        _ => "it in 3D",
+        Screen::TexturePreview => "its materials here, or a .vtf, .png or .tga to edit it",
+        _ => "it in 3D here",
     };
     div()
         .debug_selector(|| "pb-no-model".into())
@@ -68,6 +72,6 @@ fn no_model(screen: Screen, t: Tokens) -> AnyElement {
         .border_color(t.border)
         .bg(t.surface)
         .text_color(t.muted)
-        .child(format!("Open a .mdl to see {what} here."))
+        .child(format!("Open a .mdl to see {what}."))
         .into_any_element()
 }
