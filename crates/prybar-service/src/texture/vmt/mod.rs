@@ -1,11 +1,13 @@
 //! Just enough VMT (KeyValues text) to read texture keys and flags.
 
+mod edit;
 mod pairs;
 mod stack;
 #[cfg(test)]
 mod tests;
 mod tokens;
 
+pub use edit::set;
 pub use pairs::Block;
 pub use tokens::truthy;
 
