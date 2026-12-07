@@ -1,8 +1,11 @@
-//! Decoding speed of a 1024x1024 DXT5 and BGRA8888 mip 0.
+//! Decoding speed of a 1024x1024 DXT5 and BGRA8888 mip 0, and encoding
+//! speed of a 2048x2048 DXT5 with its full mip chain (target: < 1 s).
 
 use criterion::{criterion_group, criterion_main, Criterion};
-use prybar_vtf::Vtf;
+use prybar_vtf::{encode, EncodeOptions, OutFormat, Vtf};
 
+#[path = "../tests/support/images.rs"]
+mod images;
 #[path = "../tests/support/mod.rs"]
 mod support;
 
@@ -17,6 +20,14 @@ fn bench(c: &mut Criterion) {
     c.bench_function("vtf_bgra_1024", |b| {
         b.iter(|| vtf.decode(0).unwrap().rgba.len())
     });
+    let img = images::photo(2048, 2048);
+    let opts = EncodeOptions::new(OutFormat::Dxt5);
+    let mut group = c.benchmark_group("encode");
+    group.sample_size(10);
+    group.bench_function("vtf_encode_dxt5_2048_mips", |b| {
+        b.iter(|| encode(&img, &opts).unwrap().len())
+    });
+    group.finish();
 }
 
 criterion_group!(benches, bench);

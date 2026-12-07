@@ -124,6 +124,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "vtf_encode"
+path = "fuzz_targets/vtf_encode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "bbcode"
 path = "fuzz_targets/bbcode.rs"
 test = false

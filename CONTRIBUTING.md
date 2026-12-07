@@ -223,6 +223,27 @@ exports each model, runs the validator and a Blender import, and checks that eve
 triangles and shape keys in Blender, that bones and actions match the glTF, and that joints match `prybar inspect`.
 It prints one line per model and writes `report.json`; `--render` adds a Blender render per model to look at.
 
+## Optional tools (VTF writer verification)
+
+`srctools` is an independent VTF reader used to cross-check the writer. Homebrew Python refuses `pip install --user`,
+so use a venv:
+
+```sh
+python3 -m venv ~/.venvs/prybar-verify && ~/.venvs/prybar-verify/bin/pip install srctools
+~/.venvs/prybar-verify/bin/python scripts/verify/vtf_read.py file.vtf   # size, format, flags, mips, pixel hash per mip
+```
+
+The slow writer checks are ignored tests, run in release:
+
+```sh
+PRYBAR_VTF_EVIDENCE=docs/evidence/vtf cargo test --release -p prybar-vtf --test encode_sweep -- --ignored --nocapture
+PRYBAR_VTF_REAL=/path/to/extracted/vtfs cargo test --release -p prybar-vtf --test encode_real -- --ignored --nocapture
+cargo bench -p prybar-vtf --bench vtf -- encode   # 2048x2048 DXT5 with mips
+```
+
+`encode_sweep` encodes every size from 1x1 to 4096x4096 in every format and prints PSNR; `encode_real` re-encodes
+real game textures with the "like" template and checks the header fields match.
+
 ## Structure
 
 - One crate per format under `crates/`; `src/` split into nested module

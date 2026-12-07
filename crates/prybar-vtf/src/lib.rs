@@ -1,15 +1,18 @@
-//! Reads Source engine VTF textures (7.0 to 7.5) into RGBA images.
+//! Reads Source engine VTF textures (7.0 to 7.5) into RGBA images and
+//! writes single-frame 2D textures back (see `encode`).
 //!
 //! Every size and offset comes from the file, so all of them are checked
 //! against the buffer before use; a hostile file yields an `Error`.
 
 mod decode;
+pub mod encode;
 mod error;
 mod format;
 mod header;
 mod layout;
 mod read;
 
+pub use encode::{encode, set_flags, EncodeOptions, OutFormat};
 pub use error::{Error, Result};
 pub use format::Format;
 pub use header::{Header, MAX_SIDE};
