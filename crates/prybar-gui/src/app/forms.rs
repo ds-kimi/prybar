@@ -3,6 +3,7 @@
 
 use gpui::{App, AppContext as _, Entity, ScrollHandle};
 
+use super::exports;
 use super::publish::PublishInputs;
 use crate::designs::input::{any, Spec, TextInput};
 use crate::state::checks;
@@ -15,6 +16,9 @@ pub struct Forms {
     pub search: Entity<TextInput>,
     pub out: Entity<TextInput>,
     pub qc: Entity<TextInput>,
+    /// Export screen: where glTF files and renders go, and the bundle target.
+    pub export_out: Entity<TextInput>,
+    pub bundle_out: Entity<TextInput>,
     /// The Workshop form.
     pub publish: PublishInputs,
     /// Settings: the edited game's folder and its studiomdl.
@@ -34,14 +38,13 @@ pub(super) type Check = fn(&str) -> Option<&'static str>;
 
 impl Forms {
     pub fn new(cx: &mut App) -> Forms {
-        let out = std::env::temp_dir()
-            .join("prybar-gui-out")
-            .join("decompile")
-            .display()
-            .to_string();
+        let out = exports::temp("decompile");
+        let (export_out, bundle_out) = exports::fields(cx);
         Forms {
             search: field(cx, "Filter files", "", false, any),
             out: field(cx, "/path/to/output", &out, false, checks::out_dir),
+            export_out,
+            bundle_out,
             qc: field(cx, "/path/to/model.qc", "", false, checks::qc),
             publish: PublishInputs::new(cx),
             game_dir: field(cx, "/path/to/garrysmod", "", false, checks::game_dir),

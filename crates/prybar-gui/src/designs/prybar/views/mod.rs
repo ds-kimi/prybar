@@ -5,6 +5,7 @@ mod batch;
 mod bytes;
 mod compile;
 mod decompile;
+mod export;
 mod home;
 mod model;
 mod package;
@@ -66,6 +67,7 @@ fn content(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElement
             _ => empty(s.screen, t, cx),
         },
         Screen::Decompile => decompile::view(s, f, t, cx),
+        Screen::Export => export::view(s, f, t, cx),
         Screen::Compile => compile::view(s, f, t, cx),
         Screen::Publish => publish::view(s, f, t, cx),
         Screen::Settings => settings::view(s, f, t, cx),

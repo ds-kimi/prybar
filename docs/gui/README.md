@@ -87,6 +87,19 @@ in `$includemodel` animation models; on the Compile screen a dropped folder or
 with each item's state (the reason of a failure on hover), progress, Cancel and
 "Open output". A folder given on the command line is the decompile input.
 
+Export screen (bar entry "Export", or the palette): the same input as
+Decompile (the open model, a package, or a picked folder) and an output
+folder. Three panels. "glTF" writes one `.glb` (or `.gltf` + `.bin`) per model
+with switches for Source units, every LOD and no animations, and shows the
+item list with Cancel and "Open output". "Render PNG" draws the open model on
+the CPU (no graphics card), optionally as a four-view sheet, shows the picture
+and lists the materials drawn as the pink and black checker; it needs a single
+model, not a folder. "Dependencies" lists every file the input needs with where
+each was found (missing first, hover for the folder or package), and "Bundle…"
+copies exactly those files to a folder, or packs a `.gma` or `.vpk` when the
+target ends so; "Leave out files the game ships" skips stock content. The
+bundle will not replace an existing target.
+
 Compile runs the picked game's studiomdl (through Wine or `PRYBAR_WINE` off
 Windows) with the log streamed line by line, cancel and copy. Settings
 detects games and edits a game's folder and studiomdl.

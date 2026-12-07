@@ -9,7 +9,7 @@ impl AppState {
     /// `pick` names as they come, then `done` with its result. Both
     /// happen in one task so the result always lands after the last
     /// message.
-    pub(super) fn stream_batch<R: Send + 'static>(
+    pub(crate) fn stream_batch<R: Send + 'static>(
         &mut self,
         work: impl FnOnce(Sender<Msg>) -> R + Send + 'static,
         pick: fn(&mut Batches) -> &mut BatchRun,

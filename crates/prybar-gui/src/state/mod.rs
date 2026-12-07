@@ -5,6 +5,7 @@ pub mod batch;
 pub mod checks;
 pub(crate) mod companions;
 mod document;
+pub mod export;
 mod job;
 mod ops;
 pub mod prefs;
@@ -45,6 +46,8 @@ pub struct AppState {
     pub split_qc: bool,
     /// Folder decompile and compile: options, items, progress.
     pub batch: batch::Batches,
+    /// Export screen: glTF options, render, dependencies, bundle.
+    pub export: export::Panel,
     /// Games config, compile and publish runs.
     pub tools: Tools,
     /// Release check, download and restart.

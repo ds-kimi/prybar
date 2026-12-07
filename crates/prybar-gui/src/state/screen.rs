@@ -9,6 +9,7 @@ pub enum Screen {
     Inspector,
     Package,
     Decompile,
+    Export,
     Compile,
     Publish,
     Settings,
@@ -17,11 +18,12 @@ pub enum Screen {
 }
 
 impl Screen {
-    pub const ALL: [Screen; 9] = [
+    pub const ALL: [Screen; 10] = [
         Self::Home,
         Self::Inspector,
         Self::Package,
         Self::Decompile,
+        Self::Export,
         Self::Compile,
         Self::Publish,
         Self::Settings,
@@ -35,6 +37,7 @@ impl Screen {
             Self::Inspector => "Model",
             Self::Package => "Package",
             Self::Decompile => "Decompile",
+            Self::Export => "Export",
             Self::Compile => "Compile",
             Self::Publish => "Publish",
             Self::Settings => "Settings",

@@ -6,7 +6,7 @@ Everything the desktop app does can be done from the CLI (`prybar --json ...`) a
 |---|---|---|---|
 | Model summary (version, bones, meshes, sequences, materials, companions) | Model screen | `inspect <model>` | `inspect_model` |
 | Decompile to QC/SMD/VTA/VRD (tree, includes) | Decompile screen (file, package, or a picked/dropped folder; switches for subfolders, tree, includes, split QC; item list, cancel) | `decompile <inputs> -o <dir> [--flat] [--no-includes]` | `decompile_model` (`flat`, `with_includes`) |
-| Export to glTF (.glb/.gltf, textures, skins, animations, morph targets) | not in the GUI yet | `export <inputs> -o <dir> [--format] [--units] [--lods] [--no-animations] [--all-sequences] [--flat]` | `export_model` (`format`, `units`, `lods`, `animations`, `all_sequences`, `flat`) |
+| Export to glTF (.glb/.gltf, textures, skins, animations, morph targets) | Export screen › Export glTF (switches for text glTF, Source units, LODs, animations; item list, cancel, Open output) | `export <inputs> -o <dir> [--format] [--units] [--lods] [--no-animations] [--all-sequences] [--flat]` | `export_model` (`format`, `units`, `lods`, `animations`, `all_sequences`, `flat`) |
 | Browse a package (search) | Package screen | `list <pkg> --filter <wildcard>` | `list_package` |
 | Extract a package | Package screen › Extract | `unpack <pkg> -o <dir>` | `unpack_package` |
 | Build a VPK or GMA | Package screen | `pack <dir> -o <out>` | `pack_package` |
@@ -14,8 +14,8 @@ Everything the desktop app does can be done from the CLI (`prybar --json ...`) a
 | Batch compile a folder | Compile screen › Folder… or drop a folder (item list, cancel, Open output) | `compile <dir\|*.qc>... -g <game> [-r] [-j N]` | `compile_model` `inputs`, `recursive`, `jobs` |
 | Open in hlmv | Model screen | `view <mdl> -g <game>` | `view_model` |
 | Texture preview (VTF decode, mip level) | Texture screen | `texture <vtf> -o <png> [--level]`, `texture <model> --material <m> -o <png>` | `decode_texture` |
-| 3D model preview | Model screen viewport | `render <mdl> -o <png> [--size] [--yaw] [--pitch] [--bodygroup] [--skin] [--lod] [--sequence] [--frame] [--grid] [--background]` (CPU renderer, same meshes and pose as the viewport) | `render_model` (`out`, `inline`, `size`, `yaw`, `pitch`, `bodygroups`, `skin`, `lod`, `sequence`, `frame`, `grid`, `background`) |
-| Model dependencies and bundle | Dependencies panel + Bundle... (lot L) | `deps <inputs> [-r] [-g]`, `bundle <inputs> -o <dir\|gma\|vpk> [--skip-game] [--overwrite] [--allow-missing]` | `model_deps`, `bundle_model` |
+| 3D model preview | Model screen viewport (live); Export screen › Render PNG (headless picture, optional four-view sheet, missing materials listed) | `render <mdl> -o <png> [--size] [--yaw] [--pitch] [--bodygroup] [--skin] [--lod] [--sequence] [--frame] [--grid] [--background]` (CPU renderer, same meshes and pose as the viewport) | `render_model` (`out`, `inline`, `size`, `yaw`, `pitch`, `bodygroups`, `skin`, `lod`, `sequence`, `frame`, `grid`, `background`) |
+| Model dependencies and bundle | Export screen › Dependencies (file list, origin, missing first) and Bundle… (folder, GMA, VPK; leave out game files) | `deps <inputs> [-r] [-g]`, `bundle <inputs> -o <dir\|gma\|vpk> [--skip-game] [--overwrite] [--allow-missing]` | `model_deps`, `bundle_model` |
 | Games: list, detect, save | Settings › Games | `games [--detect] [--save]` | `games_list`, `config_get` |
 | Games: add, edit, remove one | Settings › Games | edit the config file (`PRYBAR_CONFIG`) | `config_set` (no tool paths, on purpose) |
 | Steam status and signed-in account | Publish avatar badge | `publish --status <game>` | `workshop_status` |

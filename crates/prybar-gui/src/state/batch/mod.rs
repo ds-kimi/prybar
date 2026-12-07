@@ -57,10 +57,11 @@ pub struct Batches {
     pub compile_shallow: bool,
     pub decompile: BatchRun,
     pub compile: BatchRun,
+    pub export: BatchRun,
 }
 
 impl BatchRun {
-    fn started(out: Option<PathBuf>) -> Self {
+    pub(crate) fn started(out: Option<PathBuf>) -> Self {
         BatchRun {
             running: true,
             out,
@@ -80,7 +81,7 @@ impl BatchRun {
 
     /// Sets one item's state; an unknown key (an `$includemodel` pulled
     /// in) is appended. A late "running" never undoes a final state.
-    fn mark(&mut self, key: &str, state: ItemState) {
+    pub(crate) fn mark(&mut self, key: &str, state: ItemState) {
         let Some(item) = self.items.iter_mut().find(|i| i.key == key) else {
             let key = key.to_owned();
             return self.items.push(BatchItem { key, state });
