@@ -34,6 +34,7 @@ fn real_models_list_and_bundle() {
     let opts = DepsOptions {
         recursive: false,
         game_dirs: Some(vec![game.clone()]),
+        with: None,
     };
     let tmp = tempfile::tempdir().unwrap();
     for model in MODELS {

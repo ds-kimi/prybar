@@ -5,6 +5,7 @@ pub fn opts(games: &[&Path]) -> DepsOptions {
     DepsOptions {
         recursive: false,
         game_dirs: Some(games.iter().map(|g| g.to_path_buf()).collect()),
+        with: None,
     }
 }
 
