@@ -39,7 +39,8 @@ fn one(
 ) -> Result<Anims, String> {
     let read = |p: &str| sources.read(p).ok().flatten().map(|f| f.bytes);
     let mdl = read(&inc.path).ok_or(format!("{} not found", inc.path))?;
-    let ani = read(&inc.path.replace(".mdl", ".ani"));
+    let stem = inc.path.strip_suffix(".mdl").unwrap_or(&inc.path);
+    let ani = read(&format!("{stem}.ani"));
     let ir = prybar_mdl::parse_with_ani(&mdl, ani.as_deref()).map_err(|e| e.to_string())?;
     let seqs = ir.sequences.iter().filter(|s| names.insert(lower(s)));
     let new: HashSet<String> = seqs.map(|s| s.name.clone()).collect();

@@ -13,6 +13,7 @@ fn moves_frames_by_bone_name_and_keeps_bind_for_the_rest() {
         sequences: 2,
         shadowed: 0,
         unmatched_bones: 1,
+        truncated: 0,
     };
     assert_eq!(include(&mut ir, &inc), want);
     assert_eq!(ir.sequences.len(), 3);

@@ -60,4 +60,8 @@ fn render_looks_for_an_unknown_sequence_in_includes_then_fails_as_usage() {
     let err = render(&arg, &opts).unwrap_err();
     assert_eq!(err.exit_code(), prybar_service::ExitCode::Usage);
     assert!(err.to_string().contains("run_all_01"), "{err}");
+    // An include that is not found is named in the error.
+    std::fs::remove_file(tmp.path().join("models/test/inc.mdl")).unwrap();
+    let err = render(&arg, &opts).unwrap_err().to_string();
+    assert!(err.contains("$includemodel models/test/inc.mdl"), "{err}");
 }

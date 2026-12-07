@@ -5,6 +5,7 @@ use prybar_mdl::anim::{root_rest, root_to_smd};
 use prybar_mdl::ir::{Animation, Bone, Pose};
 use std::collections::HashMap;
 
+use super::delta::turn;
 use crate::pose::parent;
 
 /// `STUDIO_DELTA`: frames are offsets, so a bone with no data gets the
@@ -27,10 +28,16 @@ pub fn bone_map(bones: &[Bone], inc: &[Bone]) -> Vec<Option<usize>> {
     bones.iter().map(find).collect()
 }
 
-/// `a` with one pose per bone of `bones`. IK rules are dropped: they
+/// `a` with one pose per bone of `bones`; `post` is how the sequence
+/// playing it applies delta rotations (see [`super::delta::turn`]). IK rules are dropped: they
 /// index the included model's bones and chains.
-pub fn animation(a: &Animation, bones: (&[Bone], &[Bone]), map: &[Option<usize>]) -> Animation {
-    let delta = a.flags & DELTA != 0;
+pub fn animation(
+    a: &Animation,
+    bones: (&[Bone], &[Bone]),
+    map: &[Option<usize>],
+    post: bool,
+) -> Animation {
+    let delta = (a.flags & DELTA != 0, post);
     let frames = a.frames.iter().map(|f| frame(f, bones, map, delta));
     Animation {
         name: a.name.clone(),
@@ -45,12 +52,13 @@ pub fn animation(a: &Animation, bones: (&[Bone], &[Bone]), map: &[Option<usize>]
 
 /// One stored frame of the included model as a frame of the model.
 /// Root bones are stored in animation space (turned about Z), so a bone
-/// that is a root on one side only is turned in or out of it.
+/// that is a root on one side only is turned in or out of it, offsets of
+/// delta frames included.
 fn frame(
     f: &[Pose],
     (bones, inc): (&[Bone], &[Bone]),
     map: &[Option<usize>],
-    delta: bool,
+    (delta, post): (bool, bool),
 ) -> Vec<Pose> {
     let each = bones.iter().enumerate();
     each.map(|(i, b)| {
@@ -63,6 +71,8 @@ fn frame(
         match (delta, was_root, root) {
             (false, true, false) => root_to_smd(p, ([0.0; 3], 0.0)),
             (false, false, true) => root_rest(p.position, p.quat),
+            (true, true, false) => turn(p, true, post),
+            (true, false, true) => turn(p, false, post),
             _ => p,
         }
     })

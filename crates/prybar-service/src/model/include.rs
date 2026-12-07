@@ -31,7 +31,8 @@ pub struct Included {
 /// broken include is a note: the model is still worth exporting.
 pub fn merge(ir: &mut ModelIr, sources: &Sources) -> Included {
     let mut out = Included::default();
-    let mut seen = HashSet::new();
+    // The model itself: an include that names it back adds nothing.
+    let mut seen = HashSet::from([game_path(&ir.name)]);
     let first = ir.include_models.iter().rev();
     let mut todo: Vec<(String, usize)> = first.map(|m| (game_path(&m.path), 0)).collect();
     while let Some((path, depth)) = todo.pop() {
@@ -59,7 +60,14 @@ fn add(ir: &mut ModelIr, inc: &ModelIr, path: &str, out: &mut Included) {
     if m.sequences > 0 {
         let (path, sequences) = (path.to_owned(), m.sequences);
         out.files.push(IncludedFile { path, sequences });
-    } else if m.unmatched_bones == ir.bones.len() && !inc.sequences.is_empty() {
+    }
+    if m.truncated > 0 {
+        let n = m.truncated;
+        out.notes.push(format!(
+            "$includemodel {path}: {n} sequences left out, the model has too many animations"
+        ));
+    }
+    if m.sequences == 0 && m.unmatched_bones == ir.bones.len() && !inc.sequences.is_empty() {
         out.notes.push(format!(
             "$includemodel {path}: no bone name in common, its sequences were left out"
         ));
@@ -71,7 +79,7 @@ fn open(sources: &Sources, path: &str) -> crate::Result<ModelIr> {
     let mdl = sources
         .read(path)?
         .ok_or_else(|| crate::ServiceError::NotFound(path.to_owned()))?;
-    let ani_path = format!("{}.ani", path.trim_end_matches(".mdl"));
+    let ani_path = format!("{}.ani", path.strip_suffix(".mdl").unwrap_or(path));
     let ani = sources.read(&ani_path).ok().flatten().map(|f| f.bytes);
     prybar_mdl::parse_with_ani(&mdl.bytes, ani.as_deref())
         .map_err(|e| crate::ServiceError::invalid(path, e))
