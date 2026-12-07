@@ -1,6 +1,7 @@
 //! Window setup: key bindings, launch options and the root view.
 
 mod assets;
+mod exports;
 mod forms;
 mod handlers;
 mod pick;
