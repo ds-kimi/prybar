@@ -46,3 +46,11 @@ impl Viewport {
         self.path.as_deref() == path
     }
 }
+
+#[cfg(test)]
+impl Viewport {
+    /// The newest frame, for tests that save what the view shows.
+    pub fn frame(&self) -> Option<Arc<gpui::RenderImage>> {
+        self.image.clone()
+    }
+}

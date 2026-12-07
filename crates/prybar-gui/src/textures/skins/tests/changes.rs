@@ -2,7 +2,18 @@ use std::path::Path;
 
 use gpui::TestAppContext;
 
-use super::{click, open, work_png};
+use super::{click, open, Open};
+use std::path::PathBuf;
+
+/// The work PNG of the selected material.
+pub fn work_png(o: &Open) -> PathBuf {
+    o.view.read_with(&o.cx, |v, _| {
+        let set = v.set.clone().unwrap();
+        let w = v.skins.work.as_ref().expect("work folder");
+        w.dir
+            .join(&v.skins.file_of(&set, v.selected).expect("work file").file)
+    })
+}
 
 /// A flat `side`x`side` PNG.
 pub fn png(path: &Path, rgb: [u8; 3], side: u32) {

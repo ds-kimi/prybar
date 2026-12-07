@@ -1,7 +1,7 @@
 use gpui::TestAppContext;
 
-use super::changes::png;
-use super::{click, open, work_png};
+use super::changes::{png, work_png};
+use super::{click, open};
 
 /// Build… writes the edited texture under `materials/`, then Pack…
 /// makes a GMA of it; both through their dialogs.

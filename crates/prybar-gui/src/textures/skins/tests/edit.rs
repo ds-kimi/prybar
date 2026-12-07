@@ -1,7 +1,7 @@
 use gpui::TestAppContext;
 
-use super::changes::png;
-use super::{click, open, wait, work_png};
+use super::changes::{png, work_png};
+use super::{click, open, wait};
 
 /// Edit externally extracts the work folder under the skins home and
 /// opens the PNG (tests never start an app).
