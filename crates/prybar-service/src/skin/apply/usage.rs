@@ -63,10 +63,11 @@ fn qc(man: &Manifest, s: &str, varied: &dyn Fn(&str) -> bool) -> String {
 fn replace_lines(model: &str, out: &Path) -> Vec<String> {
     let o = out.display();
     vec![
-        format!("Preview: prybar render {model} --with {o}"),
+        format!("Preview: prybar render \"{model}\" -o after.png --skin <n> --with \"{o}\""),
         format!(
-            "Ship: mount {o} as an addon folder, or pack it (prybar pack {o} -o skin.gma); \
-             the game loads these files instead of the originals, no recompile"
+            "Ship: mount \"{o}\" as an addon folder, or pack it (prybar pack \"{o}\" -o skin.vpk; \
+             a .gma also needs an addon.json in the folder); the game loads these files instead \
+             of the originals, no recompile"
         ),
     ]
 }

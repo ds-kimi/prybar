@@ -1,0 +1,46 @@
+use super::{guides, Prybar};
+use rmcp::model::{
+    Implementation, ListResourcesResult, PaginatedRequestParams, ReadResourceRequestParams,
+    ReadResourceResponse, ServerCapabilities, ServerConfig,
+};
+use rmcp::service::RequestContext;
+use rmcp::{tool_handler, ErrorData, RoleServer, ServerHandler};
+
+const INSTRUCTIONS: &str = "Source engine modding tools. Decompile MDL models (versions 4 to 53) to QC/SMD/VTA/VRD, export them to glTF (.glb) with textures, skeleton, animations and morph targets, render a model to a PNG without a GPU (render_model, optionally returned inline so you can look at it), list every file a model needs and where it was found (model_deps) and bundle them into a folder, GMA or VPK (bundle_model), list/unpack/pack VPK and GMA packages, list/unpack APK and HFS, compile with studiomdl, view with hlmv, publish to the Steam Workshop (list, search and inspect your items, check previews and BBCode descriptions), decode VTF textures to PNG and encode images to VTF (encode_texture, texture_info), reskin a model (list_skins, extract_skins, edit the PNGs, skin_status, apply_skins, then render_model or model_deps with `with` set to the built folder), read or change the desktop app's analytics choice. Guides are resources: read `prybar://guides/skins` before any reskin or texture change, `prybar://guides/usecases` for recipes, `prybar://guides/errors` when a call fails (also `textures`, `troubleshooting`, `parity`, `reporting-bugs`). Every path must be absolute. A model inside a package is written `<absolute package path>:<inner path>`, e.g. `C:/game/pak01_dir.vpk:models/props/crate.mdl`. Results are JSON; failures carry `error`, `kind` and the CLI exit `code`. Write tools that publish or change settings need `confirm: true`: ask the user first. Configure games with games_list (detect=true) or config_set before compile_model or view_model. If prybar itself looks broken (wrong output, crash, internal error code 1), ask the user whether to open an issue on ds-kimi/prybar; file it with `gh issue create` only after a second explicit yes on the exact redacted text, never with game files.";
+
+#[tool_handler(router = self.tool_router)]
+impl ServerHandler for Prybar {
+    /// Written by hand so the instructions can carry the update notice from
+    /// the cached check; `initialize` never waits on the network.
+    fn get_info(&self) -> ServerConfig {
+        let mut text = INSTRUCTIONS.to_string();
+        if let Some(line) = crate::tools::update_notice() {
+            text = format!("{text} {line}");
+        }
+        ServerConfig::new(
+            ServerCapabilities::builder()
+                .enable_tools()
+                .enable_resources()
+                .build(),
+        )
+        .with_server_info(Implementation::new("prybar", env!("CARGO_PKG_VERSION")))
+        .with_instructions(text)
+    }
+    async fn list_resources(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListResourcesResult, ErrorData> {
+        Ok(ListResourcesResult::with_all_items(guides::list()))
+    }
+
+    async fn read_resource(
+        &self,
+        request: ReadResourceRequestParams,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ReadResourceResponse, ErrorData> {
+        guides::read(&request.uri)
+            .map(Into::into)
+            .ok_or_else(|| ErrorData::resource_not_found(request.uri, None))
+    }
+}

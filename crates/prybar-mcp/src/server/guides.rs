@@ -1,0 +1,37 @@
+//! The agent docs served as MCP resources, so an agent that only has the
+//! server (no repo checkout) can still read the tutorials. Compiled in, so
+//! the text always matches the binary's tools.
+
+use rmcp::model::{ReadResourceResult, Resource, ResourceContents};
+
+const SCHEME: &str = "prybar://guides/";
+
+/// `(name, description, text)`; the URI is `prybar://guides/<name>`.
+const GUIDES: [(&str, &str, &str); 7] = [
+    ("skins", "Tutorial: reskin a model (list_skins, extract_skins, edit, skin_status, apply_skins, render before and after, ship) and the mistakes to avoid. Read first for any texture or skin change.", include_str!("../../../../docs/agents/skins.md")),
+    ("textures", "VTF formats (DXT1, DXT5, BGRA8888), sizes, normal maps, flags, and encode_texture with `like`.", include_str!("../../../../docs/agents/textures.md")),
+    ("usecases", "Recipes with exact CLI and MCP calls for every task.", include_str!("../../../../docs/agents/usecases.md")),
+    ("errors", "Every error message, its cause and the fix.", include_str!("../../../../docs/agents/errors.md")),
+    ("troubleshooting", "studiomdl, config, game detection and limits.", include_str!("../../../../docs/agents/troubleshooting.md")),
+    ("parity", "Which feature is in the GUI, the CLI and MCP.", include_str!("../../../../docs/agents/parity.md")),
+    ("reporting-bugs", "How to report a prybar bug: two explicit yeses, redacted paths, no game files.", include_str!("../../../../docs/agents/reporting-bugs.md")),
+];
+
+pub fn list() -> Vec<Resource> {
+    GUIDES
+        .iter()
+        .map(|(name, desc, text)| {
+            Resource::new(format!("{SCHEME}{name}"), *name)
+                .with_description(*desc)
+                .with_mime_type("text/markdown")
+                .with_size(text.len() as u64)
+        })
+        .collect()
+}
+
+pub fn read(uri: &str) -> Option<ReadResourceResult> {
+    let name = uri.strip_prefix(SCHEME)?;
+    let (_, _, text) = GUIDES.iter().find(|(n, _, _)| *n == name)?;
+    let body = ResourceContents::text(*text, uri).with_mime_type("text/markdown");
+    Some(ReadResourceResult::new(vec![body]))
+}

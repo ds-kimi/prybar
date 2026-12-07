@@ -11,7 +11,7 @@ use rmcp::{tool, tool_router};
 #[tool_router(router = skin_router, vis = "pub(crate)")]
 impl Prybar {
     #[tool(
-        description = "Look at a model's skins before changing them: `families` (skin index to material slots), and per material its VMT and where it was found, every texture it names with size, format, version, flags and mips, which body groups and meshes use it, and `alpha_role` (`none`: alpha is free, `transparency`, `alphatest`, `envmap_mask`, `phong_mask`, `selfillum_mask`, `unknown`: do not paint over the alpha channel unless that is the point). Only families that draw a material matter. Reads only. Next: extract_skins.",
+        description = "Look at a model's skins before changing them (guide: resource `prybar://guides/skins`). `families[n]` is skin n (skin 0 is the default, \"the second skin\" is 1): for each material slot, the material index it draws; only the slots in `used_slots` are drawn, the other columns are unused. Per material: and per material its VMT and where it was found, every texture it names with size, format, version, flags and mips, which body groups and meshes use it, and `alpha_role` (`none`: alpha is free, `transparency`, `alphatest`, `envmap_mask`, `phong_mask`, `selfillum_mask`, `unknown`: do not paint over the alpha channel unless that is the point). A material's `families` says which skins draw it. Reads only. Next: render_model with `skin` for a before image, then extract_skins.",
         annotations(read_only_hint = true, idempotent_hint = true, open_world_hint = false)
     )]
     async fn list_skins(&self, Parameters(a): Parameters<ListSkinsArgs>) -> CallToolResult {
@@ -22,7 +22,7 @@ impl Prybar {
     }
 
     #[tool(
-        description = "Write a model's textures as PNG into a work folder, grouped by skin family, with a `<name>_uv.png` wireframe template per material at the same size (transparent: paint on a layer above it, then delete the layer) and `skin.json` that remembers each file's VMT, VTF target and original format, flags and hash. Edit the PNGs in any editor (keep the size, power of two sizes only; higher resolution is fine), then call skin_status and apply_skins. A texture shared by several skins is written once. Cubemap, animated and volume textures are not extracted. `all_maps` adds bump maps and masks. Existing PNGs in `out` are kept unless `overwrite` and `confirm`.",
+        description = "Write a model's textures as PNG into a work folder: `skin<n>/<Material>.png` per skin family (the result lists each family's `files` to edit), with a `<name>_uv.png` wireframe template per material at the same size (transparent: paint on a layer above it, then delete the layer) and `skin.json` that remembers each file's VMT, VTF target and original format, flags and hash. Edit the PNGs of the requested family in place with any editor or script (same file name, keep the size or a higher power of two, keep the alpha channel; never edit `_uv.png`), then call skin_status and apply_skins. A texture shared by several skins is written once. Cubemap, animated and volume textures are not extracted. `all_maps` adds bump maps and masks. Existing PNGs in `out` are kept unless `overwrite` and `confirm`.",
         annotations(
             destructive_hint = true,
             idempotent_hint = true,
@@ -39,7 +39,7 @@ impl Prybar {
     }
 
     #[tool(
-        description = "Which PNGs of a work folder changed since extract_skins, with `problems` per file: errors (size not a power of two, unreadable) block building that file, warnings (aspect ratio changed, alpha changed where `alpha_role` is not `none`) do not. `ok` is false when apply_skins would skip a changed file. `missing` lists work files that were deleted. Reads only.",
+        description = "Which PNGs of a work folder changed since extract_skins, with `problems` per file: errors (size not a power of two, unreadable) block building that file, warnings (aspect ratio changed, alpha changed where `alpha_role` is not `none`) do not. `ok` is false when apply_skins would skip a changed file. `missing` lists work files that were deleted. Reads only. Next: apply_skins.",
         annotations(read_only_hint = true, idempotent_hint = true, open_world_hint = false)
     )]
     async fn skin_status(&self, Parameters(a): Parameters<SkinStatusArgs>) -> CallToolResult {
