@@ -29,7 +29,7 @@ Read the returned log. Frequent causes:
 
 ## Render looks wrong
 
-Read `report.notes` and `report.missing`: pink and black squares are materials or textures that were not found, with the reason (missing VMT, no `$basetexture`, missing VTF). A model seen from behind or too small: change `--yaw` (0 is the front of an HL2 character) and `--pitch`; the camera frames the whole model. A `--sequence` with no frames renders the bind pose with a note. Use `--grid 4` to see several sides in one image. `report.views` gives each view's yaw and cell.
+Read `report.notes` and `report.missing`: pink and black squares are materials or textures that were not found, with the reason (missing VMT, no `$basetexture`, missing VTF). A model seen from behind or too small: change `--yaw` (0 is the front of an HL2 character) and `--pitch`; the camera frames the whole model. A `--sequence` with no frames renders the bind pose with a note. A sequence the model lacks is looked for in its `$includemodel` files; if it is still not found, those files may not be reachable (see `report.notes`). Use `--grid 4` to see several sides in one image. `report.views` gives each view's yaw and cell.
 
 ## Bundle or deps lists missing files
 
@@ -37,7 +37,7 @@ Read `searched`: those folders and packages were tried, in order. Missing materi
 
 ## Export looks wrong
 
-Read each model's `notes`. A pink/black checker in a viewer means a material or texture was not found: export with the game configured (`games --detect --save`) or from a folder that holds `materials/`. A static model with no animations had no `.ani`/sequence data or was exported with `--no-animations`; a huge file can be shrunk with that flag. glTF has no visibility flag, so every body group choice is present: hide the ones whose node lacks `extras.visible`. Check a file with the Khronos validator or Blender before blaming the model.
+Read each model's `notes`. A pink/black checker in a viewer means a material or texture was not found: export with the game configured (`games --detect --save`) or from a folder that holds `materials/`. A static model with no animations had no `.ani`/sequence data or was exported with `--no-animations`; a huge file can be shrunk with that flag. A player model with only a `ragdoll` animation: its shared `$includemodel` (`models/m_anm.mdl`...) was not found, see the `$includemodel ... not found` note; export it from the game package or configure the game. A player model's export is large (about 20 MB) because of those animations; `--no-includes` leaves them out. glTF has no visibility flag, so every body group choice is present: hide the ones whose node lacks `extras.visible`. Check a file with the Khronos validator or Blender before blaming the model.
 
 ## Limits
 

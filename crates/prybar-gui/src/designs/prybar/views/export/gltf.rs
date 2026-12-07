@@ -12,7 +12,7 @@ type Flip = fn(&mut AppState);
 type Get = fn(&AppState) -> bool;
 
 /// Id, label, tooltip, whether it is on, and what a click changes.
-const ROWS: [(&str, &str, &str, Get, Flip); 4] = [
+const ROWS: [(&str, &str, &str, Get, Flip); 5] = [
     (
         "pb-exp-text",
         "Text glTF (.gltf + .bin)",
@@ -40,6 +40,13 @@ const ROWS: [(&str, &str, &str, Get, Flip); 4] = [
         "Skip the sequences: a smaller file with the model in its bind pose",
         |s| s.export.no_animations,
         |s| s.export.no_animations = !s.export.no_animations,
+    ),
+    (
+        "pb-exp-noinc",
+        "Leave out included animations",
+        "Skip the sequences of $includemodel files, where player models keep most of theirs",
+        |s| s.export.no_includes,
+        |s| s.export.no_includes = !s.export.no_includes,
     ),
 ];
 

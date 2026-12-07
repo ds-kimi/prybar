@@ -34,6 +34,7 @@ pub(super) fn options(x: &Panel, b: &Batches, out: PathBuf) -> ExportOptions {
             no_animations: x.no_animations,
             ..Default::default()
         },
+        no_includes: x.no_includes,
         cancel: Some(b.export.cancel.clone()),
     }
 }

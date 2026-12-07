@@ -15,6 +15,7 @@ pub fn render(a: &RenderArgs, out: &Output) -> Result<u8> {
         lod: a.lod,
         sequence: a.sequence.clone(),
         frame: a.frame,
+        no_includes: a.no_includes,
         grid: a.grid,
         background: model::background(&a.background)?,
     };

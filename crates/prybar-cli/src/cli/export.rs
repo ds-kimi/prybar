@@ -52,4 +52,8 @@ pub struct ExportArgs {
     /// Keep delta (additive) sequences, which are skipped by default.
     #[arg(long)]
     pub all_sequences: bool,
+    /// Skip the sequences of `$includemodel` files (a player model's
+    /// shared `m_anm`/`f_anm`/`z_anm` animations), merged in by default.
+    #[arg(long)]
+    pub no_includes: bool,
 }

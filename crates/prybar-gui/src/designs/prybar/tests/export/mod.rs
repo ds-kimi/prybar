@@ -33,7 +33,9 @@ fn export_runs_and_lists_items(cx: &mut TestAppContext) {
     show(&mut cx, &state);
     click(&mut cx, "pb-exp-text");
     click(&mut cx, "pb-exp-lods");
-    assert!(state.read_with(&cx, |s, _| s.export.text && s.export.lods));
+    click(&mut cx, "pb-exp-noinc");
+    let on = |s: &crate::state::AppState| s.export.text && s.export.lods && s.export.no_includes;
+    assert!(state.read_with(&cx, |s, _| on(s)));
     click(&mut cx, "pb-exp-run");
     settle(&mut cx);
     let items = state.read_with(&cx, |s, _| s.batch.export.items.clone());

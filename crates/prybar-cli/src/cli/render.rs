@@ -36,6 +36,10 @@ pub struct RenderArgs {
     /// Frame of the sequence (fractional, clamped to its range).
     #[arg(long, default_value_t = 0.0, allow_negative_numbers = true)]
     pub frame: f32,
+    /// Do not look for `--sequence` in the model's `$includemodel` files
+    /// (where a player model keeps its animations).
+    #[arg(long)]
+    pub no_includes: bool,
     /// Views around the model (1 to 16) as one contact sheet.
     #[arg(long, default_value_t = 1)]
     pub grid: u32,

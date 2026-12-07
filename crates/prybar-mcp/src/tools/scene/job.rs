@@ -48,6 +48,7 @@ fn options(a: &RenderArgs, size: u32) -> prybar_service::Result<RenderOptions> {
         lod: a.lod.unwrap_or(0),
         sequence: a.sequence.clone(),
         frame: a.frame.unwrap_or(0.0),
+        no_includes: !a.with_includes,
         grid: a.grid.unwrap_or(d.grid),
         background: model::background(a.background.as_deref().unwrap_or(""))?,
     })

@@ -29,8 +29,15 @@ pub struct RenderArgs {
     pub sequence: Option<String>,
     /// Frame of the sequence (fractional, clamped to its range). Default 0.
     pub frame: Option<f32>,
+    /// Look for a `sequence` the model lacks in its `$includemodel` files, where a player model keeps its animations (e.g. `idle_all_01`, `run_all_01`). Default true.
+    #[serde(default = "yes")]
+    pub with_includes: bool,
     /// Views around the model, 1 to 16, laid out as one contact sheet (yaw step 360/grid, starting at `yaw`). Default 1.
     pub grid: Option<u32>,
     /// `transparent` (default), `#rrggbb` or `#rrggbbaa`.
     pub background: Option<String>,
+}
+
+fn yes() -> bool {
+    true
 }

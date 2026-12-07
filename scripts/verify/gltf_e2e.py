@@ -6,7 +6,8 @@
    primitive's indices use), bones equal the skin joints, one action per
    animation.
 3. `prybar inspect`: bones equal the model's bones, animations equal the
-   non-delta sequences unless a note says why one was left out.
+   non-delta sequences, plus those added from `$includemodel` files
+   (`included`), unless a note says why one was left out.
 
 Writes `<out>/report.json` and prints one line per model. Optional
 `--render` saves a Blender render next to each model for a human look.
@@ -110,14 +111,16 @@ def take(objects, name):
     return None
 
 
-def check_inspect(doc, info, notes, problems):
+def check_inspect(doc, info, model, problems):
+    notes = model.get("notes", [])
     joints = len(doc["skins"][0]["joints"]) if doc.get("skins") else 0
     if joints:
         compare("joints vs inspect bones", info.get("bones"), joints, problems)
     # "N <what> left out ..." notes name how many sequences were
     # dropped; others (cut, blended, root motion) drop nothing.
     left = sum(int(m.group(1)) for m in (re.match(r"(\d+) .*sequences left out", n) for n in notes) if m)
-    anims, seqs = len(doc.get("animations", [])), info.get("sequences", 0)
+    added = sum(i["sequences"] for i in model.get("included", []))
+    anims, seqs = len(doc.get("animations", [])), info.get("sequences", 0) + added
     # Without bones there is nothing to animate.
     if info.get("bones") and anims + left != seqs:
         problems.append("animations %d + left out %d != sequences %d" % (anims, left, seqs))
@@ -144,8 +147,9 @@ def one(prybar, out, ref, render):
     if val.get("errors", 1) != 0:
         problems.append("validator: %s" % json.dumps(val.get("messages", val))[:600])
     check_blender(doc, bin_chunk, blend, problems)
-    check_inspect(doc, info, notes, problems)
+    check_inspect(doc, info, models[0], problems)
     return {"ref": ref, "version": info.get("version"), "file": glb, "notes": notes,
+            "included": models[0].get("included", []),
             "validator": {k: val.get(k) for k in ("errors", "warnings")},
             "bones": info.get("bones"), "nodes": len(doc.get("meshes", [])),
             "vertices": blend.get("vertices"), "triangles": blend.get("triangles"),

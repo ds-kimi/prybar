@@ -4,6 +4,7 @@ mod batch;
 mod export;
 mod geometry;
 mod goldsrc;
+mod include;
 mod inspect;
 mod load;
 mod open;
@@ -13,6 +14,7 @@ mod write;
 
 pub use batch::{decompile, CANCELLED};
 pub use export::{export, ExportFormat, ExportOptions, ExportReport, ExportedModel};
+pub use include::{game_path as include_path, IncludedFile};
 pub use inspect::inspect;
 pub use load::load;
 pub use open::open;
