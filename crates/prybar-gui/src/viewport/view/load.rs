@@ -29,7 +29,7 @@ pub fn start(path: PathBuf, cx: &mut Context<Viewport>) -> Task<()> {
         let _ = this.update(cx, |v, cx| loaded(v, built, true, cx));
         let Some(ir) = ir else { return };
         let set = cx
-            .background_spawn(async move { crate::textures::load(&path, &ir) })
+            .background_spawn(async move { crate::textures::load(&path, ir) })
             .await;
         let _ = this.update(cx, |v, cx| v.textured(set, cx));
     })
@@ -80,6 +80,9 @@ impl Viewport {
             w.send(Cmd::Materials(set.gpu.clone()));
         }
         self.textures = Some(set);
+        // Fresh stock textures replace any live edit; the texture screen
+        // sends its edits again.
+        self.live.clear();
         self.last = None;
         cx.notify();
     }

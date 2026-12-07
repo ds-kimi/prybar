@@ -18,10 +18,10 @@ mod uv;
 mod watch;
 mod work;
 
-pub use apply::{apply, ApplyMode, ApplyOptions, ApplyReport, Built, Skip};
+pub use apply::{apply, header_of, ApplyMode, ApplyOptions, ApplyReport, Built, Skip};
 pub use edit::{replace, revert, EditReport};
 pub use report::{report, AlphaRole, SkinMaterial, SkinReport, SkinTexture, User, VtfFacts};
-pub use status::{status, FileStatus, Level, Problem, SkinStatus};
+pub use status::{status, work_manifest, FileStatus, Level, Problem, SkinStatus};
 pub use uv::template as uv_template;
 pub use watch::Watch;
 pub use work::{
@@ -56,4 +56,21 @@ fn game_dirs() -> Vec<PathBuf> {
     crate::tools::config_get()
         .map(|c| c.games.into_iter().map(|g| g.game_dir).collect())
         .unwrap_or_default()
+}
+
+/// The report of a model already parsed, searched in `sources`: the
+/// viewer has both open and should not read every game VPK again.
+pub fn report_for(ir: &ModelIr, sources: &Sources, model: &str) -> SkinReport {
+    report::build(ir, sources, model)
+}
+
+/// [`extract`] for a model already parsed, searched in `sources`.
+pub fn extract_for(
+    ir: &ModelIr,
+    sources: &Sources,
+    model: &str,
+    dir: &std::path::Path,
+    o: &ExtractOptions,
+) -> Result<ExtractReport> {
+    work::extract_with(ir, sources, model, dir, o)
 }

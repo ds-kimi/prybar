@@ -134,13 +134,17 @@ fn one(dir: &Path, t: &WorkTexture) -> std::result::Result<Option<Output>, Strin
         let why: Vec<String> = errors.into_iter().map(|p| p.message).collect();
         return Err(why.join("; "));
     };
-    let header = header_bytes(&t.header)
-        .and_then(|b| prybar_vtf::Header::parse(&b).ok())
-        .ok_or("skin.json holds no readable VTF header")?;
+    let header = header_of(t).ok_or("skin.json holds no readable VTF header")?;
     let e =
         encode_image(img, Some(&header), &EncodeSettings::default()).map_err(|e| e.to_string())?;
     let mut notes = e.notes;
     notes.extend(warnings.into_iter().map(|p| p.message));
     #[rustfmt::skip]
     return Ok(Some(Output { path: t.vtf.clone(), bytes: e.bytes, from: Some(t.file.clone()), notes }));
+}
+
+/// The original VTF header `t` was extracted from: the "like" template
+/// its PNG is encoded with. `None` when `skin.json` holds no readable one.
+pub fn header_of(t: &WorkTexture) -> Option<prybar_vtf::Header> {
+    header_bytes(&t.header).and_then(|b| prybar_vtf::Header::parse(&b).ok())
 }

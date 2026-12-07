@@ -72,7 +72,7 @@ impl Render for Root {
                 this.open_paths(paths.paths().to_vec(), cx)
             }))
             .drag_over::<ExternalPaths>(move |s, _, _, _| s.border_2().border_color(t.rust));
-        Self::ui_actions(Self::navigation_actions(root, cx), cx)
+        Self::skin_actions(Self::ui_actions(Self::navigation_actions(root, cx), cx), cx)
             .child(crate::designs::render(
                 self.state.clone(),
                 &self.forms.clone(),

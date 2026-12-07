@@ -4,12 +4,14 @@
 mod chain;
 pub mod editor;
 pub mod pixels;
+pub mod skins;
 pub mod view;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use prybar_mdl::ir::ModelIr;
+use prybar_service::skin::{self, SkinReport};
 use prybar_service::texture::{self, MaterialReport, Sources};
 use prybar_vtf::Image;
 
@@ -49,6 +51,10 @@ pub struct TextureSet {
     /// `chain::GPU_SIDE` wide; empty where the texture is missing.
     pub gpu: Arc<Vec<Vec<Image>>>,
     pub sources: Sources,
+    /// The parsed model, for UV templates.
+    pub ir: Arc<ModelIr>,
+    /// Skin families and what each material's alpha is for.
+    pub skins: SkinReport,
 }
 
 /// The last model's set: the 3D view and the texture screen ask for the
@@ -57,24 +63,21 @@ static LAST: Mutex<Option<Arc<TextureSet>>> = Mutex::new(None);
 
 /// Blocking: call it off the UI thread. The lock is held while loading
 /// so a second caller waits for the first and reuses its result.
-pub fn load(path: &Path, ir: &ModelIr) -> Arc<TextureSet> {
+pub fn load(path: &Path, ir: Arc<ModelIr>) -> Arc<TextureSet> {
     let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(set) = last.as_ref().filter(|s| s.path == path) {
         return set.clone();
     }
     let games = game_dirs();
     let sources = Sources::for_model(&path.to_string_lossy(), &games);
-    let (slots, gpu) = texture::materials(ir, &sources)
+    let (slots, gpu) = texture::materials(&ir, &sources)
         .into_iter()
         .map(|report| chain::slot(report, &sources))
         .unzip();
+    let skins = skin::report_for(&ir, &sources, &path.to_string_lossy());
     let (path, gpu) = (path.to_owned(), Arc::new(gpu));
-    let set = Arc::new(TextureSet {
-        path,
-        slots,
-        gpu,
-        sources,
-    });
+    #[rustfmt::skip]
+    let set = Arc::new(TextureSet { path, slots, gpu, sources, ir, skins });
     *last = Some(set.clone());
     set
 }

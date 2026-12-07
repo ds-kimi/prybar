@@ -1,10 +1,11 @@
-//! Layout: material list (or, for a lone texture, the encode panel) on
-//! the left; on the right the controls, the preview and the facts.
+//! Layout: skins grid, material list or encode panel on the left; on
+//! the right the controls, the preview (and the docked 3D view), the
+//! facts and the actions.
 
-use gpui::{div, prelude::*, Context, Div, Window};
+use gpui::{div, prelude::*, AnyElement, Context, Div, Window};
 
 use super::{canvas, facts, input, side, TextureView};
-use crate::textures::editor;
+use crate::textures::{editor, skins};
 use crate::theme::prybar::{tokens, Light, Tokens};
 
 impl Render for TextureView {
@@ -25,18 +26,45 @@ impl Render for TextureView {
             .overflow_hidden()
             .child(surface.absolute().size_full())
             .children(side::message(self, &t));
-        let right = div().flex_1().min_w_0().flex().flex_col().gap_2();
-        let right = right
-            .child(controls(self, &t, cx))
-            .child(preview)
-            .child(details(self, &t))
-            .children(self.editor.as_ref().map(|ed| editor::actions(ed, &t, cx)));
-        let left = match &self.editor {
-            Some(ed) => editor::panel(ed, &t, cx).into_any_element(),
-            None => side::list(self, &t, cx).into_any_element(),
-        };
-        div().size_full().flex().gap_4().child(left).child(right)
+        let (left, right) = columns(self, preview, &t, cx);
+        div()
+            .key_context("Textures")
+            .size_full()
+            .flex()
+            .gap_4()
+            .child(left)
+            .child(right)
     }
+}
+
+/// Left: the skins grid, the encode panel or the material list. Right:
+/// controls, the 2D preview with the 3D view beside it (or under it when
+/// narrow) once a model is open, the facts and the actions.
+fn columns(
+    v: &TextureView,
+    preview: Div,
+    t: &Tokens,
+    cx: &mut Context<TextureView>,
+) -> (AnyElement, Div) {
+    let model = v.editor.is_none() && v.set.is_some();
+    let dock = skins::dock(v).filter(|_| model);
+    let preview = preview.when(dock.is_some(), |p| p.min_w(gpui::px(280.)));
+    let row = div().flex_1().min_h_0().flex().flex_wrap().gap_2();
+    let row = row.child(preview).children(dock);
+    let right = div().flex_1().min_w_0().flex().flex_col().gap_2();
+    let right = right
+        .child(controls(v, t, cx))
+        .child(row)
+        .child(details(v, t))
+        .children(v.editor.as_ref().map(|ed| editor::actions(ed, t, cx)))
+        .children(model.then(|| skins::actions(v, t, cx)))
+        .children(skins::build_panel(v, t, cx).filter(|_| model));
+    let left = match (&v.editor, model) {
+        (Some(ed), _) => editor::panel(ed, t, cx).into_any_element(),
+        (None, true) => skins::grid(v, t, cx),
+        (None, false) => side::list(v, t, cx).into_any_element(),
+    };
+    (left, right)
 }
 
 type Act = fn(&mut TextureView, &mut Context<TextureView>);

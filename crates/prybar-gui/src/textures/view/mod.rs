@@ -17,11 +17,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use glam::Vec2;
-use gpui::{Bounds, Context, FocusHandle, Pixels, Point, RenderImage, Task};
+use gpui::{Bounds, Context, Entity, FocusHandle, Pixels, Point, RenderImage, Subscription, Task};
 
 use super::editor::Editor;
 use super::pixels::Channels;
+use super::skins::Skins;
 use super::TextureSet;
+use crate::viewport::view::Viewport;
 pub use load::Work;
 pub use pan::Pan;
 pub use side::chip;
@@ -44,7 +46,7 @@ pub struct Shown {
 
 #[derive(Default)]
 pub struct TextureView {
-    path: Option<PathBuf>,
+    pub(crate) path: Option<PathBuf>,
     pub status: Status,
     pub set: Option<Arc<TextureSet>>,
     pub selected: usize,
@@ -65,6 +67,11 @@ pub struct TextureView {
     load: Option<Task<()>>,
     /// Only the newest decode matters.
     pub(crate) decode: Option<Task<()>>,
+    /// Skin families, live edits and the build of a model's textures.
+    pub skins: Skins,
+    /// The app's 3D view, shown beside the preview with a model open.
+    pub dock: Option<Entity<Viewport>>,
+    pub(crate) dock_sub: Option<Subscription>,
 }
 
 impl TextureView {
@@ -77,6 +84,13 @@ impl TextureView {
         self.path = path.clone();
         (self.set, self.shown, self.problem, self.decode) = (None, None, None, None);
         (self.selected, self.mip, self.pan) = (0, 0, Pan::default());
+        let home = self.skins.home.take();
+        self.drops.extend(self.skins.thumbs.drain().map(|t| t.1));
+        self.drops.extend(self.skins.live.drain().map(|t| t.1 .1));
+        self.skins = Skins {
+            home,
+            ..Skins::default()
+        };
         self.status = match path {
             Some(_) => Status::Loading,
             None => Status::Idle,
