@@ -30,6 +30,7 @@ workshop = ["prybar-service/workshop"]
 rmcp = { version = "3.11.0", features = ["client"] }
 tempfile.workspace = true
 prybar-gma = { path = "../prybar-gma" }
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [[test]]
 name = "mcp"

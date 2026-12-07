@@ -23,6 +23,10 @@ pub struct ExportArgs {
     /// (`pak_dir.vpk:models/props`, `addon.gma:models/*.mdl`).
     #[arg(required = true)]
     pub inputs: Vec<String>,
+    /// Folder searched before the model's tree and the games, e.g. the
+    /// output of `skin apply`, to preview files that are not packed yet.
+    #[arg(long)]
+    pub with: Option<PathBuf>,
     /// Output folder; each model gets its own subfolder at its path
     /// relative to the input holding `<name>.glb` (or `.gltf` + `.bin`).
     #[arg(long, short)]

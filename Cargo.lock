@@ -4623,6 +4623,7 @@ version = "0.3.2"
 dependencies = [
  "assert_cmd",
  "clap",
+ "image",
  "prybar-gma",
  "prybar-service",
  "prybar-update",
@@ -4735,6 +4736,7 @@ name = "prybar-mcp"
 version = "0.3.2"
 dependencies = [
  "base64 0.23.1",
+ "image",
  "prybar-gma",
  "prybar-service",
  "prybar-update",

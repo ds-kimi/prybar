@@ -2,21 +2,24 @@ use crate::cli::{BundleArgs, DepsArgs};
 use crate::output::Output;
 use prybar_service::deps::{self, BundleRequest, DepsOptions};
 use prybar_service::{ExitCode, Result};
+use std::path::PathBuf;
 mod text;
 
-fn options(game: &Option<String>, recursive: bool) -> Result<DepsOptions> {
-    match game {
-        Some(g) => deps::options_for_game(g, recursive),
-        None => Ok(DepsOptions {
+fn options(game: &Option<String>, recursive: bool, with: &Option<PathBuf>) -> Result<DepsOptions> {
+    let mut o = match game {
+        Some(g) => deps::options_for_game(g, recursive)?,
+        None => DepsOptions {
             with: None,
             recursive,
             game_dirs: None,
-        }),
-    }
+        },
+    };
+    o.with.clone_from(with);
+    Ok(o)
 }
 
 pub fn deps(a: &DepsArgs, out: &Output) -> Result<u8> {
-    let opts = options(&a.game, a.recursive)?;
+    let opts = options(&a.game, a.recursive, &a.with)?;
     out.progress("resolving dependencies");
     let report = deps::deps(&a.inputs, &opts)?;
     out.emit(&report, text::deps);
@@ -27,7 +30,7 @@ pub fn bundle(a: &BundleArgs, out: &Output) -> Result<u8> {
     let req = BundleRequest {
         models: a.inputs.clone(),
         out: a.out.clone(),
-        deps: options(&a.game, a.recursive)?,
+        deps: options(&a.game, a.recursive, &None)?,
         skip_game: a.skip_game,
         overwrite: a.overwrite,
     };

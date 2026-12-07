@@ -28,6 +28,7 @@ tempfile.workspace = true
 serde_json.workspace = true
 prybar-vpk = { path = "../prybar-vpk" }
 prybar-gma = { path = "../prybar-gma" }
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [[test]]
 name = "cli"

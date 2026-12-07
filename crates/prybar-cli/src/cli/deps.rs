@@ -12,6 +12,10 @@ pub struct DepsArgs {
     /// Search only this configured game after the model's own tree (see `prybar games`); default is every configured game.
     #[arg(long, short)]
     pub game: Option<String>,
+    /// Folder searched before the model's tree and the games, e.g. the
+    /// output of `skin apply`, to list files that are not packed yet.
+    #[arg(long)]
+    pub with: Option<PathBuf>,
 }
 
 #[derive(Debug, Args)]

@@ -7,6 +7,7 @@ mod model;
 mod package;
 mod publish;
 mod render;
+mod texture;
 mod tools;
 mod workshop;
 
@@ -29,7 +30,8 @@ pub fn run(cmd: Command, out: &Output) -> u8 {
         Command::View(a) => tools::view(&a, out),
         Command::Publish(a) => publish::publish(&a, out),
         Command::Workshop(a) => workshop::workshop(&a, out),
-        Command::Texture(a) => workshop::texture(&a, out),
+        Command::Texture(a) => texture::texture(&a, out),
+        Command::Skin(a) => texture::skin(&a, out),
         Command::Privacy(a) => workshop::privacy(&a, out),
         Command::Games(a) => tools::games(&a, out),
         Command::Version(a) => crate::update::version(&a, out),

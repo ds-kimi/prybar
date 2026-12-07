@@ -5,6 +5,10 @@ use std::path::PathBuf;
 pub struct RenderArgs {
     /// One .mdl file or a package ref (`pak_dir.vpk:models/props/crate.mdl`).
     pub model: String,
+    /// Folder searched before the model's tree and the games, e.g. the
+    /// output of `skin apply`, to preview files that are not packed yet.
+    #[arg(long)]
+    pub with: Option<PathBuf>,
     /// PNG file to write; parent folders are created.
     #[arg(long, short)]
     pub out: PathBuf,

@@ -9,7 +9,7 @@ prybar --json inspect <model.mdl>
 prybar --json decompile <inputs...> -o <dir> [-r] [--split-qc] [--flat] [--no-includes]
 prybar --json export <inputs...> -o <dir> [-r] [--flat] [--format glb|gltf] [--units meters|source] [--lods] [--no-animations] [--all-sequences]
 prybar --json render <model> -o <out.png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice] [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background #rrggbb]
-prybar --json deps <inputs...> [-r] [-g game]
+prybar --json deps <inputs...> [-r] [-g game] [--with <folder>]
 prybar --json bundle <inputs...> -o <dir|out.gma|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing]
 prybar --json list <package> [--filter "models/*.mdl"] [--limit N]
 prybar --json unpack <package> -o <dir>
@@ -21,6 +21,9 @@ prybar --json workshop items <game> [--search T] [--sort subscribed]
 prybar --json workshop item <game> <id>
 prybar --json workshop bbcode <desc.txt>
 prybar --json texture <file.vtf> -o <out.png>
+prybar --json texture <image> -o <out.vtf> [--like orig.vtf] [--format auto|dxt1|dxt5|lossless] [--resize pot]
+prybar --json texture <file.vtf> --info
+prybar --json skin list|extract|status|apply <model|workdir> [-o <dir>] [--mode replace|variant]
 prybar --json privacy
 ```
 

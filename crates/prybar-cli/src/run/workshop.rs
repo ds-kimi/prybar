@@ -1,10 +1,10 @@
 use std::io::Read as _;
 
 use super::pretty;
-use crate::cli::{PrivacyArgs, TextureArgs, WorkshopArgs, WorkshopCommand};
+use crate::cli::{PrivacyArgs, WorkshopArgs, WorkshopCommand};
 use crate::output::Output;
 use prybar_service::workshop::{self, ItemQuery};
-use prybar_service::{privacy, texture, tools, Result, ServiceError};
+use prybar_service::{privacy, tools, Result, ServiceError};
 
 pub fn workshop(a: &WorkshopArgs, out: &Output) -> Result<u8> {
     match &a.command {
@@ -46,15 +46,6 @@ fn read_text(file: &std::path::Path) -> Result<String> {
         std::io::ErrorKind::NotFound => ServiceError::NotFound(file.display().to_string()),
         _ => ServiceError::io(file, e),
     })
-}
-
-pub fn texture(a: &TextureArgs, out: &Output) -> Result<u8> {
-    let report = match &a.material {
-        Some(m) => texture::export_material(&a.input, m, a.level, &a.out)?,
-        None => texture::export_file(std::path::Path::new(&a.input), a.level, &a.out)?,
-    };
-    out.emit(&report, pretty);
-    Ok(0)
 }
 
 pub fn privacy(a: &PrivacyArgs, out: &Output) -> Result<u8> {

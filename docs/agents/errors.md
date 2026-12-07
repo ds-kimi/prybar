@@ -29,6 +29,15 @@ When nothing was decompiled or exported the run exits with the failures' shared 
 | `format: `V` is not valid, use glb or gltf` / `units: ... use meters or source` | `export_model` takes only those values |
 | warning `<model>.mdl: already exported in this run, skipped` | the model was named twice; its first file stands |
 | `out: give a path, or set inline to true` | `render_model` needs `out` or `inline: true` |
+| `unknown VTF flag "X"; known: ...` | `texture --flag`, `encode_texture` `flags_set`/`flags_clear`: use a listed name or a number such as `0x200` |
+| `<out> exists; pass --overwrite to replace it` | `texture` / `encode_texture` never replace a file silently; MCP also needs `confirm: true` |
+| `overwrite needs `confirm: true`; ask the user first` / `force needs ...` | `encode_texture`, `extract_skins` `overwrite` and `apply_skins` `force` replace files: ask the user, then pass `confirm: true` |
+| `resize: `V` is not `pot`` / `--resize` | the only resize mode is `pot` |
+| `format: `V` is not valid, use auto, lossless, ...` / `mode: ... use replace or variant` | `encode_texture` `format`, `apply_skins` `mode` take only those values |
+| `<dir> is already a skin work folder; pass overwrite ...` / `<dir> is not empty` | `skin extract` into a new or empty folder, or `--overwrite` (your edited PNGs there are replaced) |
+| `<out> is a file or package; apply writes an addon folder` | `skin apply -o` must be a folder; pack it afterwards with `pack` or `bundle` |
+| `<out> already holds files apply did not write: ...; pass force` | `skin apply` refuses to replace files it did not make: pick an empty `-o` or pass `--force` |
+| `suffix "X": use 1 to 32 of a-z, 0-9 and _` | `skin apply --mode variant --suffix` |
 | `inline: size N is too big to return` | `inline` takes `size` up to 2048; write bigger images to `out` |
 | `background `X`: use transparent, #rrggbb or #rrggbbaa` | pass one of those colors |
 | `body group`/`sequence`/`choice of ... `X` not found; the model has N: ...` | `render` names what the model has; use one of those names or an index (`inspect`) |
@@ -73,6 +82,10 @@ Format of the message: `<input>: <detail>`.
 | `string at offset O has no terminator within M bytes` | corrupt string table |
 | `string at offset O is not valid UTF-8` | corrupt string table |
 | `<file.vtf>: ...` | `texture`: not a VTF, truncated, or a format not decoded; the message names it |
+| `<image>: ... is not a power of two ...` | `texture`, `encode_texture`: resize the image to the nearest power of two named in the message, or pass `--resize pot` / `resize: "pot"` |
+| `<image>: ...` (unreadable image, side over the VTF limit) | `texture`, `encode_texture`: use PNG, TGA, JPEG or BMP |
+| `<a.vtf>: ...` (animated, cubemap or volume) | such files can only be re-flagged (`texture a.vtf -o b.vtf --flag ...`), never re-encoded |
+| `skin.json: ...` | `skin status` / `apply`: the work folder is not from `skin extract`, or its `skin.json` was edited into something invalid; extract again |
 | `<image>: ...` | `workshop preview`: not a readable PNG, JPEG or GIF |
 | `not a VPK directory file` | pass the `_dir.vpk`, not a `_000.vpk` chunk |
 | `unsupported VPK version N` | only v1 and v2 |

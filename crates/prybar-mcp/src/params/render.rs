@@ -5,6 +5,8 @@ use serde::Deserialize;
 pub struct RenderArgs {
     /// One model: an absolute path to a `.mdl` file, or `<absolute package path>:<inner path>` for a model inside a VPK/GMA/APK/HFS package. Materials are searched in the model's own tree or package, then in the games from `games`.
     pub model: String,
+    /// Absolute folder searched before the model's own tree and the games, e.g. the `out` of apply_skins: previews or lists files that are not packed yet (origin `override`).
+    pub with: Option<String>,
     /// Absolute path of the PNG to write (parent folders are created, an existing file is overwritten). Required unless `inline` is true.
     pub out: Option<String>,
     /// Also return the picture as image content so you can look at it. Needs `size` of 2048 or less.

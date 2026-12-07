@@ -37,6 +37,8 @@ fn yes() -> bool {
 pub struct ExportArgs {
     /// Models to export. Each item is an absolute path to a `.mdl` file, a folder, a package (`.vpk`, `.gma`, `.apk`, `.hfs`), or `<package>:<inner path>`. `*` and `?` wildcards are allowed in the file name or inner path. At most 64 items.
     pub inputs: Vec<String>,
+    /// Absolute folder searched before the model's own tree and the games, e.g. the `out` of apply_skins: previews or lists files that are not packed yet (origin `override`).
+    pub with: Option<String>,
     /// Absolute output folder. Each model gets its own sub-folder at its path relative to its input (the source tree is mirrored) holding `<name>.glb`, or `<name>.gltf` and `<name>.bin`.
     pub out: String,
     /// Also search sub-folders of folder or package inputs.
