@@ -7,8 +7,8 @@ Prybar decompiles and packages Source engine content (MDL 04-53, VPK, GMA, APK, 
 ```sh
 prybar --json inspect <model.mdl>
 prybar --json decompile <inputs...> -o <dir> [-r] [--split-qc] [--flat] [--no-includes]
-prybar --json export <inputs...> -o <dir> [-r] [--flat] [--format glb|gltf] [--units meters|source] [--lods] [--no-animations] [--all-sequences]
-prybar --json render <model> -o <out.png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice] [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background #rrggbb]
+prybar --json export <inputs...> -o <dir> [-r] [--flat] [--format glb|gltf] [--units meters|source] [--lods] [--no-animations] [--all-sequences] [--no-includes]
+prybar --json render <model> -o <out.png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice] [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background #rrggbb] [--no-includes]
 prybar --json deps <inputs...> [-r] [-g game] [--with <folder>]
 prybar --json bundle <inputs...> -o <dir|out.gma|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing]
 prybar --json list <package> [--filter "models/*.mdl"] [--limit N]

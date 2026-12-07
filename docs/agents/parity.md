@@ -6,7 +6,7 @@ Everything the desktop app does can be done from the CLI (`prybar --json ...`) a
 |---|---|---|---|
 | Model summary (version, bones, meshes, sequences, materials, companions) | Model screen | `inspect <model>` | `inspect_model` |
 | Decompile to QC/SMD/VTA/VRD (tree, includes) | Decompile screen (file, package, or a picked/dropped folder; switches for subfolders, tree, includes, split QC; item list, cancel) | `decompile <inputs> -o <dir> [--flat] [--no-includes]` | `decompile_model` (`flat`, `with_includes`) |
-| Export to glTF (.glb/.gltf, textures, skins, animations, morph targets) | Export screen › Export glTF (switches for text glTF, Source units, LODs, animations; item list, cancel, Open output) | `export <inputs> -o <dir> [--format] [--units] [--lods] [--no-animations] [--all-sequences] [--flat]` | `export_model` (`format`, `units`, `lods`, `animations`, `all_sequences`, `flat`) |
+| Export to glTF (.glb/.gltf, textures, skins, animations, morph targets) | Export screen › Export glTF (switches for text glTF, Source units, LODs, animations, included animations; item list, cancel, Open output) | `export <inputs> -o <dir> [--format] [--units] [--lods] [--no-animations] [--all-sequences] [--no-includes] [--flat]` | `export_model` (`format`, `units`, `lods`, `animations`, `all_sequences`, `with_includes`, `flat`) |
 | Browse a package (search) | Package screen | `list <pkg> --filter <wildcard>` | `list_package` |
 | Extract a package | Package screen › Extract | `unpack <pkg> -o <dir>` | `unpack_package` |
 | Build a VPK or GMA | Package screen | `pack <dir> -o <out>` | `pack_package` |

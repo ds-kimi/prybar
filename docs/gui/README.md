@@ -169,7 +169,9 @@ with each item's state (the reason of a failure on hover), progress, Cancel and
 Export screen (bar entry "Export", or the palette): the same input as
 Decompile (the open model, a package, or a picked folder) and an output
 folder. Three panels. "glTF" writes one `.glb` (or `.gltf` + `.bin`) per model
-with switches for Source units, every LOD and no animations, and shows the
+with switches for Source units, every LOD, no animations and no included
+animations (the `$includemodel` sequences a player model keeps in `m_anm`,
+merged in by default), and shows the
 item list with Cancel and "Open output". "Render PNG" draws the open model on
 the CPU (no graphics card), optionally as a four-view sheet, shows the picture
 and lists the materials drawn as the pink and black checker; it needs a single

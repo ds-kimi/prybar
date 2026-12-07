@@ -89,6 +89,12 @@ prybar --json export "pak01_dir.vpk:models/props/crate.mdl" -o out
 prybar --json export models -r -o out --format gltf --lods
 ```
 
+A player model keeps almost all its animations in a shared `$includemodel` file (`models/m_anm.mdl`, `f_anm`, `z_anm`); they are merged in by default, bones matched by name, and listed in `models[].included` (`{path, sequences}`). Export from the game package, or with the game configured, so the shared file is found; `--no-includes` (MCP `with_includes: false`) gives only the model's own sequences.
+
+```sh
+prybar --json export "garrysmod_dir.vpk:models/player/kleiner.mdl" -o out
+```
+
 MCP: `export_model {"inputs": ["/abs/pak01_dir.vpk:models/props/crate.mdl"], "out": "/abs/out"}`. Read `models[].notes` for anything drawn as a stand-in (pink/black checker) or left out. Do not commit or redistribute the exported files of game models.
 
 ## Recompile a whole decompiled folder
@@ -175,6 +181,7 @@ Renders a PNG on the CPU: no GPU, no window.
 ```sh
 prybar --json render "pak01_dir.vpk:models/props/crate.mdl" -o crate.png
 prybar --json render zombie.mdl -o sheet.png --grid 4 --sequence idle01 --bodygroup head=headcrab
+prybar --json render "garrysmod_dir.vpk:models/player/kleiner.mdl" -o run.png --sequence run_all_01 --frame 5
 ```
 
 MCP: `render_model {"model": "/abs/crate.mdl", "out": "/abs/crate.png", "inline": true}` returns the image so you can look at it. Check `report.missing` (drawn as pink/black checker) before trusting colors. Do not commit or share renders of game models.

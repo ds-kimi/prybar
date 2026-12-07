@@ -52,6 +52,8 @@ When nothing was decompiled or exported the run exits with the failures' shared 
 | render `report.missing` lists a material | drawn as the pink/black checker; see `report.notes` for the cause, then configure the game (`games --detect --save`) or render from a folder that holds `materials/` |
 | note `Material <name> not found (tried ...)` or `texture ... not found` | the export drew the pink/black checker; put the game's materials where the model's tree or a configured game can see them (`games --detect --save`) |
 | note `delta (additive) sequences left out, --all-sequences keeps them` | pass `--all-sequences` (MCP `all_sequences`) to keep them |
+| export note `$includemodel models/<name>.mdl: not found: ...` | the shared animation model is not in the model's tree or package nor a configured game; the glb has only the model's own sequences. Export from the game package or run `games --detect --save` |
+| export note `$includemodel <path>: no bone name in common, its sequences were left out` | the included model animates another skeleton; nothing to fix, the rest of the export is complete |
 | warning `<model>.mdl: $includemodel <name> not found` | the shared model is not in the package or under the game folder; decompile it separately or add its folder as an input. The including model is still complete |
 | warning `<model>.mdl: included <name>.mdl failed: ...` | the shared model exists but cannot be decompiled; the including model is still written and the exit code is not changed |
 | warning `<model>.mdl: already decompiled in this run, skipped` | the model was named twice or already pulled in as an include; its first output folder holds it |
