@@ -53,6 +53,14 @@ fn foreign_files_need_force() {
     apply(&dir, &out, &o).unwrap();
     let vtf = Vtf::parse(std::fs::read(&target).unwrap()).unwrap();
     assert_eq!(vtf.format_name(), "DXT1");
+    let man = std::fs::read_to_string(dir.join("skin.json")).unwrap();
+    std::fs::write(
+        dir.join("skin.json"),
+        man.replace("materials/models/t/b_alt", "materials/../../b_alt"),
+    )
+    .unwrap();
+    let escape = apply(&dir, &out, &o).unwrap_err();
+    assert!(escape.to_string().contains("not a path under"), "{escape}");
     let pkg = apply(&dir, &tmp.path().join("x.gma"), &o).unwrap_err();
     assert!(pkg.to_string().contains("addon folder"), "{pkg}");
 }

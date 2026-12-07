@@ -25,6 +25,10 @@ pub fn out_folder(out: &Path) -> Result<PathBuf> {
 /// Refuses when a target exists that apply did not write, or that was
 /// changed since: someone else's file is never replaced without `force`.
 pub fn check(out: &Path, man: &Manifest, outputs: &[Output], force: bool) -> Result<()> {
+    if let Some(bad) = outputs.iter().find(|o| !inside(&o.path)) {
+        let why = format!("target {} is not a path under materials/", bad.path);
+        return Err(ServiceError::invalid("skin.json", why));
+    }
     let ours = |f: &Path| {
         let now = std::fs::read(f).map(|b| png::hash(&b)).ok();
         man.built
@@ -67,4 +71,12 @@ pub fn write(out: &Path, man: &mut Manifest, outputs: Vec<Output>) -> Result<Vec
         built.push(Built { file, path: o.path, from: o.from, notes: o.notes });
     }
     Ok(built)
+}
+
+/// `skin.json` is a file anyone can edit: a target must stay a plain
+/// relative path under `materials/` so nothing lands outside `out`.
+fn inside(path: &str) -> bool {
+    let mut segs = path.split(['/', '\\']);
+    segs.next() == Some("materials")
+        && segs.all(|s| !s.is_empty() && s != "." && s != ".." && !s.contains(':'))
 }
