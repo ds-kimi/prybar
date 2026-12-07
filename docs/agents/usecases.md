@@ -178,3 +178,29 @@ prybar --json render zombie.mdl -o sheet.png --grid 4 --sequence idle01 --bodygr
 ```
 
 MCP: `render_model {"model": "/abs/crate.mdl", "out": "/abs/crate.png", "inline": true}` returns the image so you can look at it. Check `report.missing` (drawn as pink/black checker) before trusting colors. Do not commit or share renders of game models.
+
+## Reskin a model (make skin 1 dark blue)
+
+Full tutorial with the mistakes to avoid: `skins.md` (MCP resource `prybar://guides/skins`).
+
+```sh
+prybar --json skin list "pak01_dir.vpk:models/props_c17/oildrum001.mdl"     # families, used_slots, alpha_role
+prybar --json render "pak01_dir.vpk:models/props_c17/oildrum001.mdl" -o before.png --skin 1
+prybar --json skin extract "pak01_dir.vpk:models/props_c17/oildrum001.mdl" -o work
+# edit work/skin1/*.png in place: same size, keep alpha (not *_uv.png)
+prybar --json skin status work                                               # changed + ok: true
+prybar --json skin apply work -o addon                                       # addon/materials/...
+prybar --json render "pak01_dir.vpk:models/props_c17/oildrum001.mdl" -o after.png --skin 1 --with addon
+prybar --json pack addon -o oildrum_blue.vpk
+```
+
+MCP: `list_skins {"model"}`, `render_model {"model", "out", "skin": 1, "inline": true}`, `extract_skins {"model", "out"}`, edit the PNGs with your own tools, `skin_status {"dir"}`, `apply_skins {"dir", "out"}`, `render_model {..., "with": "/abs/addon"}`, `pack_package`. Use `"mode": "variant", "suffix": "blue"` to keep the stock texture and get new material names instead.
+
+## Replace one texture
+
+```sh
+prybar --json texture oil_drum001c.vtf --info
+prybar --json texture my_drum.png -o addon/materials/models/props_c17/oil_drum001c.vtf --like oil_drum001c.vtf
+```
+
+MCP: `texture_info {"file"}`, `encode_texture {"input", "out", "like"}`. Formats, sizes, normal maps and flags: `textures.md`.
