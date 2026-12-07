@@ -36,6 +36,9 @@ pub struct ExportOptions {
     pub flat: bool,
     pub format: ExportFormat,
     pub gltf: prybar_gltf::Options,
+    /// Folder searched before the model's tree and the games (`--with`),
+    /// so built textures are embedded before they are packed.
+    pub with: Option<PathBuf>,
     /// Set by a GUI cancel: models not started yet fail as "cancelled".
     pub cancel: Option<Arc<AtomicBool>>,
 }
@@ -70,6 +73,7 @@ pub fn export(
     opts: &ExportOptions,
     progress: &(dyn Fn(&str) + Sync),
 ) -> Result<ExportReport> {
+    crate::texture::Sources::check_override(opts.with.as_deref())?;
     let games = games();
     let mut report = ExportReport::default();
     let mut run = (Placed::default(), HashSet::new());

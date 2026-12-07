@@ -9,12 +9,18 @@ use std::sync::atomic::Ordering;
 
 /// Where textures are searched for `stem`: the model's own tree or
 /// package first, then the configured games.
-fn sources(origin: Origin, batch: &Batch, stem: &str, games: &[PathBuf]) -> Sources {
+fn sources(
+    origin: Origin,
+    batch: &Batch,
+    stem: &str,
+    opts: &ExportOptions,
+    games: &[PathBuf],
+) -> Sources {
     let arg = match (origin, &batch.package) {
         (Origin::Package(p), _) | (_, Some(p)) => format!("{}:{stem}.mdl", p.path().display()),
         _ => format!("{stem}.mdl"),
     };
-    Sources::for_model(&arg, games)
+    Sources::for_model(&arg, games).with_override(opts.with.as_deref())
 }
 
 pub fn run(
@@ -60,7 +66,7 @@ fn convert(
     games: &[PathBuf],
 ) -> crate::Result<Converted> {
     let ir = load(origin, &job.stem)?;
-    let sources = sources(origin, batch, &job.stem, games);
+    let sources = sources(origin, batch, &job.stem, opts, games);
     let doc = prybar_gltf::export_with(&ir, &opts.gltf, &mut GltfTextures { sources: &sources });
     let name = job.stem.rsplit(['/', '\\']).next().unwrap_or(&job.stem);
     let (file, bytes) = save::write(&doc, &job.dir, name, opts.format)?;

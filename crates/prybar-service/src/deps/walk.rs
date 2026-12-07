@@ -77,6 +77,7 @@ impl Dep {
             Some(Place::Package) => DepOrigin::Package,
             Some(Place::GameFolder) => DepOrigin::GameFolder,
             Some(Place::GameVpk) => DepOrigin::GameVpk,
+            Some(Place::Override) => DepOrigin::Override,
             None => DepOrigin::Missing,
         };
         Dep {

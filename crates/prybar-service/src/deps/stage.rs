@@ -26,7 +26,10 @@ pub(super) fn copy(deps: &[&Dep], dir: &Path) -> Result<Vec<String>> {
 fn read(d: &Dep, open: &mut HashMap<PathBuf, Package>) -> Result<Vec<u8>> {
     let gone = || ServiceError::NotFound(d.path.clone());
     let file = d.file.as_ref().ok_or_else(gone)?;
-    if matches!(d.origin, DepOrigin::Loose | DepOrigin::GameFolder) {
+    if matches!(
+        d.origin,
+        DepOrigin::Loose | DepOrigin::GameFolder | DepOrigin::Override
+    ) {
         return std::fs::read(file).map_err(|e| ServiceError::io(file, e));
     }
     if !open.contains_key(file) {
