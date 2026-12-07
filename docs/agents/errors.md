@@ -33,6 +33,10 @@ When nothing was decompiled or exported the run exits with the failures' shared 
 | `background `X`: use transparent, #rrggbb or #rrggbbaa` | pass one of those colors |
 | `body group`/`sequence`/`choice of ... `X` not found; the model has N: ...` | `render` names what the model has; use one of those names or an index (`inspect`) |
 | `size`, `grid`, `skin`, `lod` out of range on render | size 16-4096, grid 1-16 (cells at least 16 px), skin and LOD must exist in the model |
+| `<out> already exists; allow overwrite to replace it` | `bundle` refuses a file or non-empty folder; pass `--overwrite` (MCP `overwrite` and `confirm: true`) after checking with the user |
+| `can bundle into a folder, a .gma or a .vpk` | `bundle -o` takes a folder, `.gma` or `.vpk`, not another package type |
+| `bundle` exit 7, `missing` not empty | the models need files nobody holds; add the game with `-g`/`games --detect --save`, include the files, or `--allow-missing` |
+| `unknown game` on `deps -g` | use a name from `prybar games` |
 | render `report.missing` lists a material | drawn as the pink/black checker; see `report.notes` for the cause, then configure the game (`games --detect --save`) or render from a folder that holds `materials/` |
 | note `Material <name> not found (tried ...)` or `texture ... not found` | the export drew the pink/black checker; put the game's materials where the model's tree or a configured game can see them (`games --detect --save`) |
 | note `delta (additive) sequences left out, --all-sequences keeps them` | pass `--all-sequences` (MCP `all_sequences`) to keep them |

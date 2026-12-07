@@ -31,6 +31,10 @@ Read the returned log. Frequent causes:
 
 Read `report.notes` and `report.missing`: pink and black squares are materials or textures that were not found, with the reason (missing VMT, no `$basetexture`, missing VTF). A model seen from behind or too small: change `--yaw` (0 is the front of an HL2 character) and `--pitch`; the camera frames the whole model. A `--sequence` with no frames renders the bind pose with a note. Use `--grid 4` to see several sides in one image. `report.views` gives each view's yaw and cell.
 
+## Bundle or deps lists missing files
+
+Read `searched`: those folders and packages were tried, in order. Missing materials usually mean the game is not configured (`games --detect --save`) or the model sits outside its `models/` tree so the folder is not found; run `deps` on `pkg.vpk:models/...` for packaged models. A GMA drops files the Garry's Mod whitelist rejects; they are listed in `skipped`.
+
 ## Export looks wrong
 
 Read each model's `notes`. A pink/black checker in a viewer means a material or texture was not found: export with the game configured (`games --detect --save`) or from a folder that holds `materials/`. A static model with no animations had no `.ani`/sequence data or was exported with `--no-animations`; a huge file can be shrunk with that flag. glTF has no visibility flag, so every body group choice is present: hide the ones whose node lacks `extras.visible`. Check a file with the Khronos validator or Blender before blaming the model.

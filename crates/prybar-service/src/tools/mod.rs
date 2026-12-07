@@ -14,6 +14,7 @@ pub use compile::{
     CompileOptions, ItemStatus,
 };
 pub use config::{config_get, config_remove, config_set, ConfigReport};
+pub(crate) use games::game;
 pub use games::{games, GamesReport};
 pub use prybar_tools::config::{Game, Packer};
 pub use prybar_tools::paths::steam_libraries;
