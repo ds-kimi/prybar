@@ -45,7 +45,7 @@ fn zone(t: Tokens) -> impl IntoElement {
         .bg(t.surface)
         .text_color(t.muted)
         .hover(move |st| st.border_color(t.muted).text_color(t.text))
-        .child("Drop a .mdl, .vpk, .gma, .apk or .hfs anywhere in the window")
+        .child("Drop a .mdl, .vpk, .gma, .apk, .hfs or a .vtf, .png or .tga anywhere in the window")
         .child(open)
         .child(div().text_xs().child(format!("or press {MOD}-o")))
 }

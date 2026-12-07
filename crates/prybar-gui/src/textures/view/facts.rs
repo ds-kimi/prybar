@@ -39,3 +39,15 @@ pub fn missing(s: &Slot, v: &TextureView) -> Vec<SharedString> {
         format!("In {roots}").into(),
     ]
 }
+
+impl TextureView {
+    /// Mip levels of what the preview shows: the lone texture's chosen
+    /// side, or the selected material's file.
+    pub fn mip_count(&self) -> u8 {
+        if let Some(ed) = &self.editor {
+            return ed.mips();
+        }
+        let slot = self.set.as_ref().and_then(|s| s.slots.get(self.selected));
+        slot.and_then(|s| s.info.as_ref()).map_or(1, |i| i.mips)
+    }
+}

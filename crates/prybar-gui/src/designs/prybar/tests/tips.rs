@@ -43,7 +43,7 @@ fn tip_shows_after_the_pause_and_hides(cx: &mut TestAppContext) {
 fn every_clickable_has_a_tip() {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut missing = Vec::new();
-    for dir in ["designs/prybar", "viewport/view", "textures/view"] {
+    for dir in ["designs/prybar", "viewport/view", "textures"] {
         walk(&src, &src.join(dir), &mut missing);
     }
     assert!(missing.is_empty(), "clicks without a tooltip: {missing:#?}");

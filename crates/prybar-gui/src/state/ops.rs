@@ -21,6 +21,7 @@ impl AppState {
                 let screen = match doc {
                     Document::Model { .. } => Screen::Inspector,
                     Document::Package { .. } => Screen::Package,
+                    Document::Texture { .. } => Screen::TexturePreview,
                 };
                 let title = doc.title();
                 state.recent.retain(|p| p != &path);
@@ -47,6 +48,9 @@ impl AppState {
             let Some(doc) = self.selected.and_then(|i| self.documents.get(i)) else {
                 return;
             };
+            if matches!(doc, Document::Texture { .. }) {
+                return;
+            }
             let mut arg = doc.path().to_string_lossy().into_owned();
             if matches!(doc, Document::Package { .. }) {
                 // An empty inner path names every model in the package.

@@ -16,6 +16,7 @@ pub fn list(v: &TextureView, t: &Tokens, cx: &mut Context<TextureView>) -> impl 
         .collect();
     div()
         .id("pb-tex-list")
+        .debug_selector(|| "pb-tex-list".into())
         .w_64()
         .flex_none()
         .flex()
@@ -65,6 +66,7 @@ pub fn message(v: &TextureView, t: &Tokens) -> Option<impl IntoElement> {
         Status::Loading => ("Finding textures".to_owned(), t.muted),
         Status::Failed(e) => (e.clone(), t.danger),
         Status::Ready if v.shown.is_some() => return None,
+        Status::Ready if v.editor.is_some() => ("Nothing encoded yet".to_owned(), t.muted),
         Status::Ready if v.set.as_ref().is_some_and(|s| s.slots.is_empty()) => {
             ("This model has no materials".to_owned(), t.muted)
         }

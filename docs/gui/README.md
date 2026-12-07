@@ -16,6 +16,7 @@ cargo run -p prybar-gui --release -- --sample
   `900x600`), to check layouts at a fixed size.
 - Other arguments are files to open, including a model inside a package:
   `pak_dir.vpk:models/props/crate.mdl`. Files can also be dropped on the window.
+  A `.vtf`, `.png`, `.tga`, `.jpg` or `.bmp` opens on the Textures screen.
 
 The app is dark by default. The theme choice is saved in `gui.txt` next to the
 games config (`PRYBAR_CONFIG` moves both).
@@ -55,6 +56,38 @@ In the 3D preview, once it has focus (click it):
 - In the texture preview, drag or two fingers pan, wheel or pinch zooms
   toward the cursor, double-click or Fit shows the whole texture.
 
+## Textures
+
+One screen for both entry points. With a model open it lists the
+materials and previews each base texture. With a lone `.vtf` or image
+open it is a VTF editor:
+
+- Left, the encode panel: format (Auto, DXT1, DXT5, BGR888, BGRA8888),
+  version (7.2 to 7.5), mipmaps, normal map, resize to a power of two
+  (only when the size needs it), and the common flags. Every chip has a
+  one-line tooltip. A VTF starts from its own settings; an image starts
+  as `auto`, 7.4, full mips, like `prybar texture <image> -o out.vtf`.
+- Every change encodes again off the UI thread; Cancel stops waiting for
+  a slow one.
+- Source / Compressed shows the file as opened or the VTF the settings
+  make, at the same mip. R, G, B, A toggle channels; one channel alone
+  shows as grey.
+- Under the preview: source and result side by side (size, format,
+  version, mips, size on disk), what the format drops (alpha), and the
+  last save.
+- Save as VTF… writes the compressed result byte for byte. Save flags…
+  (VTF only) writes only the flag changes and copies the rest, so it also
+  works on animated and cubemap files, which cannot be re-encoded.
+  Export PNG… writes the side on screen at full size.
+
+Layout decisions for the skins grid (lot T): the material list on the
+left becomes skin family tabs over a slot thumbnail grid; the encode
+panel stays the editor's left column and shows for the selected slot's
+texture; the 2D preview keeps its place and controls (UV overlay joins
+the channel chips); the docked 3D view sits under or beside the preview
+depending on width; slot actions (Edit externally, Replace…, Revert,
+Build…) join the action row under the preview.
+
 ## What needs a game install
 
 Nothing to browse: models, packages, decompile, the 3D preview and the
@@ -78,7 +111,7 @@ meshes, sequences, materials, flex, body parts, companions found or missing),
 package listing with filter and extract, decompile to a folder with split QC,
 folder batches (see below),
 game list in settings and compile, live 3D preview with sequences, skins,
-body groups and LODs, texture preview with mips and alpha.
+body groups and LODs, texture preview with mips and R, G, B, A channels.
 
 Folder batches: drop a folder on the window (or use "Folder…") and the
 Decompile screen takes every model in it, keeping the folder tree and pulling

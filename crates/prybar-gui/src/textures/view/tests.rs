@@ -2,6 +2,7 @@ use glam::Vec2;
 use gpui::{AppContext as _, TestAppContext};
 
 use super::*;
+use crate::textures::pixels;
 
 #[test]
 fn zoom_keeps_the_point_under_the_cursor() {
@@ -35,16 +36,27 @@ fn glide_slows_down_and_stops() {
 }
 
 #[test]
-fn alpha_channel_shows_as_grey() {
+fn channels_show_as_grey_alone_and_mask_together() {
     let img = prybar_vtf::Image {
         width: 1,
         height: 1,
         rgba: vec![10, 20, 30, 77],
     };
-    let rgb = load::image(img.clone(), Channel::Rgb).unwrap();
-    let alpha = load::image(img, Channel::Alpha).unwrap();
-    assert_eq!(rgb.as_bytes(0).unwrap(), &[30, 20, 10, 255]);
-    assert_eq!(alpha.as_bytes(0).unwrap(), &[77, 77, 77, 255]);
+    let bytes = |ch: [bool; 4]| {
+        let shown = pixels::image(img.clone(), pixels::Channels(ch)).unwrap();
+        shown.as_bytes(0).unwrap().to_vec()
+    };
+    assert_eq!(bytes([true, true, true, false]), [30, 20, 10, 255]);
+    assert_eq!(bytes([false, false, false, true]), [77, 77, 77, 255]);
+    assert_eq!(bytes([false, true, false, false]), [20, 20, 20, 255]);
+    assert_eq!(bytes([true, false, false, true]), [0, 0, 10, 77]);
+    let mut ch = pixels::Channels([false, false, false, true]);
+    ch.toggle(3);
+    assert_eq!(
+        ch.0,
+        [false, false, false, true],
+        "the last channel stays on"
+    );
 }
 
 /// The sample model's material is found next to it and decodes; the

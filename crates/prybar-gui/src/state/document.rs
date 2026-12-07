@@ -16,6 +16,11 @@ pub enum Document {
         path: PathBuf,
         report: ListReport,
     },
+    /// A lone VTF or image, opened on the Textures screen to edit.
+    Texture {
+        path: PathBuf,
+        summary: String,
+    },
 }
 
 /// Companion files a model needs next to it, by extension suffix.
@@ -29,6 +34,11 @@ impl Document {
             .extension()
             .and_then(|e| e.to_str())
             .is_some_and(|e| e.eq_ignore_ascii_case("mdl"));
+        if crate::textures::editor::is_texture(path) {
+            let summary = crate::textures::editor::probe(path)?;
+            let path = path.to_owned();
+            return Ok(Document::Texture { path, summary });
+        }
         let text = path.to_string_lossy();
         if is_model {
             let summary = prybar_service::model::inspect(&text).map_err(|e| e.to_string())?;
@@ -47,7 +57,9 @@ impl Document {
 
     pub fn path(&self) -> &Path {
         match self {
-            Document::Model { path, .. } | Document::Package { path, .. } => path,
+            Document::Model { path, .. }
+            | Document::Package { path, .. }
+            | Document::Texture { path, .. } => path,
         }
     }
 
@@ -63,7 +75,7 @@ impl Document {
     pub fn companions(&self) -> Vec<(&'static str, bool)> {
         match self {
             Document::Model { companions, .. } => companions.clone(),
-            Document::Package { .. } => Vec::new(),
+            Document::Package { .. } | Document::Texture { .. } => Vec::new(),
         }
     }
 }
