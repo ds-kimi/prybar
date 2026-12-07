@@ -1,3 +1,6 @@
+//! The MCP handler: server info and instructions, tools from the router,
+//! and the agent guides as resources.
+
 use super::{guides, Prybar};
 use rmcp::model::{
     Implementation, ListResourcesResult, PaginatedRequestParams, ReadResourceRequestParams,
@@ -26,6 +29,7 @@ impl ServerHandler for Prybar {
         .with_server_info(Implementation::new("prybar", env!("CARGO_PKG_VERSION")))
         .with_instructions(text)
     }
+
     async fn list_resources(
         &self,
         _request: Option<PaginatedRequestParams>,
