@@ -36,6 +36,9 @@ pub struct ExportOptions {
     pub flat: bool,
     pub format: ExportFormat,
     pub gltf: prybar_gltf::Options,
+    /// Leave out the sequences of `$includemodel` files (`--no-includes`);
+    /// by default they are merged in, bones matched by name.
+    pub no_includes: bool,
     /// Folder searched before the model's tree and the games (`--with`),
     /// so built textures are embedded before they are packed.
     pub with: Option<PathBuf>,
@@ -50,6 +53,9 @@ pub struct ExportedModel {
     pub file: PathBuf,
     /// Size of everything written for this model.
     pub bytes: u64,
+    /// `$includemodel` files whose sequences were added as animations.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub included: Vec<crate::model::IncludedFile>,
     /// What was left out or drawn with a stand-in; the file is usable.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
@@ -66,8 +72,8 @@ pub struct ExportReport {
 
 /// Exports every model the arguments name, in parallel. A bad model or
 /// an argument that names nothing lands in `failures` and never stops
-/// the batch; `$includemodel` files hold only animations and are not
-/// followed (their sequences are in the main model's `.ani`/glTF).
+/// the batch. `$includemodel` files are not exported on their own: their
+/// sequences become animations of the model that names them.
 pub fn export(
     args: &[String],
     opts: &ExportOptions,

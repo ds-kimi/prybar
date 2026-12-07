@@ -72,13 +72,7 @@ fn body(walk: &mut Walk, sources: &Sources, ir: &ModelIr, path: &str, depth: usi
 /// An `$includemodel`: found by game path like the engine does, then
 /// walked for its own companions, materials, sounds and includes.
 fn included(walk: &mut Walk, sources: &Sources, raw: &str, by: &str, depth: usize) {
-    let mut path = normalize(raw);
-    if !path.starts_with("models/") {
-        path = format!("models/{path}");
-    }
-    if !path.ends_with(".mdl") {
-        path.push_str(".mdl");
-    }
+    let path = crate::model::include_path(raw);
     let found = sources.read(&path).ok().flatten();
     let at = found.as_ref().map(located);
     if !walk.add(Dep::at(Kind::IncludedModel, &path, at, Some(by))) || depth > MAX_DEPTH {

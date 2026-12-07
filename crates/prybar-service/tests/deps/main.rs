@@ -3,6 +3,7 @@
 //! checks real models when `PRYBAR_E2E_GAME_DIR` is set.
 
 mod bundle;
+mod include;
 mod over;
 mod over_tree;
 mod real;

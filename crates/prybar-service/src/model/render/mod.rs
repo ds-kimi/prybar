@@ -4,6 +4,7 @@
 mod color;
 mod pick;
 mod save;
+mod seq;
 
 pub use color::background;
 pub use save::save_png;
@@ -38,6 +39,9 @@ pub struct RenderOptions {
     /// Folder searched before the model's tree and the games (`--with`),
     /// to preview textures that are not packed yet.
     pub with: Option<PathBuf>,
+    /// Do not look for `sequence` in the model's `$includemodel` files
+    /// (`--no-includes`); by default a sequence the model lacks is.
+    pub no_includes: bool,
 }
 
 impl Default for RenderOptions {
@@ -55,6 +59,7 @@ impl Default for RenderOptions {
             grid: d.grid,
             background: None,
             with: None,
+            no_includes: false,
         }
     }
 }
@@ -78,23 +83,25 @@ pub struct RenderedFile {
 /// report; a bad option or a pick the model lacks is an error.
 pub fn render(arg: &str, o: &RenderOptions) -> Result<Rendered> {
     Sources::check_override(o.with.as_deref())?;
-    let ir = open(arg)?;
+    let mut ir = open(arg)?;
+    let sources = Sources::for_model(arg, &games()).with_override(o.with.as_deref());
+    let (sequence, notes) = seq::resolve(&mut ir, o, &sources)?;
     let opts = Options {
         size: o.size,
         yaw: o.yaw,
         pitch: o.pitch,
         pick: pick::pick(&ir, &o.bodygroups, o.skin, o.lod)?,
-        sequence: pick::sequence(&ir, o.sequence.as_deref())?,
+        sequence,
         frame: o.frame,
         background: o
             .background
             .map_or(Background::Transparent, Background::Solid),
         grid: o.grid,
     };
-    let sources = Sources::for_model(arg, &games()).with_override(o.with.as_deref());
     let mut tex = GltfTextures { sources: &sources };
-    let r = prybar_render::render(&ir, &opts, &mut tex).map_err(|e| failure(arg, e))?;
+    let mut r = prybar_render::render(&ir, &opts, &mut tex).map_err(|e| failure(arg, e))?;
     let png = r.image.png().map_err(|e| ServiceError::invalid(arg, e))?;
+    r.report.notes.extend(notes);
     Ok(Rendered {
         png,
         report: r.report,

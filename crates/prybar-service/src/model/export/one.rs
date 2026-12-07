@@ -1,7 +1,8 @@
 use super::jobs::Job;
 use super::{save, ExportOptions, ExportedModel};
 use crate::model::batch::{failure, CANCELLED};
-use crate::model::{load, Failure};
+use crate::model::include::{merge, Included};
+use crate::model::{load, Failure, IncludedFile};
 use crate::source::{Batch, Origin};
 use crate::texture::{GltfTextures, Sources};
 use std::path::PathBuf;
@@ -37,10 +38,11 @@ pub fn run(
     }
     progress(&input);
     convert(origin, batch, job, opts, games)
-        .map(|(file, bytes, notes)| ExportedModel {
+        .map(|(file, bytes, included, notes)| ExportedModel {
             input: input.clone(),
             file,
             bytes,
+            included,
             notes,
         })
         .map_err(|e| failure(&input, &e))
@@ -56,7 +58,7 @@ fn cancel_failure(opts: &ExportOptions, input: &str) -> Option<Failure> {
     })
 }
 
-type Converted = (PathBuf, u64, Vec<String>);
+type Converted = (PathBuf, u64, Vec<IncludedFile>, Vec<String>);
 
 fn convert(
     origin: Origin,
@@ -65,12 +67,17 @@ fn convert(
     opts: &ExportOptions,
     games: &[PathBuf],
 ) -> crate::Result<Converted> {
-    let ir = load(origin, &job.stem)?;
+    let mut ir = load(origin, &job.stem)?;
     let sources = sources(origin, batch, &job.stem, opts, games);
+    let inc = match opts.no_includes || opts.gltf.no_animations {
+        true => Included::default(),
+        false => merge(&mut ir, &sources),
+    };
     let doc = prybar_gltf::export_with(&ir, &opts.gltf, &mut GltfTextures { sources: &sources });
     let name = job.stem.rsplit(['/', '\\']).next().unwrap_or(&job.stem);
     let (file, bytes) = save::write(&doc, &job.dir, name, opts.format)?;
     let mut notes = ir.notes;
+    notes.extend(inc.notes);
     notes.extend(doc.notes);
-    Ok((file, bytes, notes))
+    Ok((file, bytes, inc.files, notes))
 }
