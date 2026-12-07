@@ -60,6 +60,9 @@ pub struct ExportArgs {
     /// Also write delta (additive) sequences, which are skipped by default with a note.
     #[serde(default)]
     pub all_sequences: bool,
+    /// Merge the sequences of the models named by `$includemodel` (a player model's shared `m_anm`/`f_anm`/`z_anm` animations), bones matched by name; listed per model in `included` as `{path, sequences}` (sequences added). Default true.
+    #[serde(default = "yes")]
+    pub with_includes: bool,
 }
 
 impl ExportArgs {

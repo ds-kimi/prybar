@@ -15,7 +15,7 @@ const SHOWN: usize = 50;
 #[tool_router(router = export_router, vis = "pub(crate)")]
 impl Prybar {
     #[tool(
-        description = "Export models to glTF 2.0 for Blender, three.js or Windows 3D Viewer: meshes, skeleton and skin weights, body groups (nodes named `<body part>/<choice>`, default choice has extras.visible), embedded textures (VMT/VTF to PNG; missing ones are a pink/black checker and listed in `notes`), skins as KHR_materials_variants, sequences as animations (delta sequences only with `all_sequences`) and flexes as morph targets. `with` (the `out` of apply_skins) puts built textures first. Writes `<out>/<model path>/<name>.glb` (or `.gltf` + `.bin`); existing files are overwritten. Inputs work as in decompile_model (file, folder, wildcard, `<package>:<path>`); one bad model does not stop the others. Returns counts, the first 50 results with `file`, `bytes` and `notes`, failures and warnings.",
+        description = "Export models to glTF 2.0 for Blender, three.js or Windows 3D Viewer: meshes, skeleton and skin weights, body groups (nodes named `<body part>/<choice>`, default choice has extras.visible), embedded textures (VMT/VTF to PNG; missing ones are a pink/black checker and listed in `notes`), skins as KHR_materials_variants, sequences as animations (delta sequences only with `all_sequences`; sequences of `$includemodel` files such as a player model's m_anm/f_anm/z_anm are merged in, bones matched by name, unless `with_includes` is false) and flexes as morph targets. `with` (the `out` of apply_skins) puts built textures first. Writes `<out>/<model path>/<name>.glb` (or `.gltf` + `.bin`); existing files are overwritten. Inputs work as in decompile_model (file, folder, wildcard, `<package>:<path>`); one bad model does not stop the others. Returns counts, the first 50 results with `file`, `bytes`, `included` and `notes`, failures and warnings.",
         annotations(
             destructive_hint = false,
             idempotent_hint = true,
@@ -54,6 +54,7 @@ fn options(a: &ExportArgs) -> prybar_service::Result<ExportOptions> {
             no_animations: !a.animations,
             all_sequences: a.all_sequences,
         },
+        no_includes: !a.with_includes,
         cancel: None,
     })
 }

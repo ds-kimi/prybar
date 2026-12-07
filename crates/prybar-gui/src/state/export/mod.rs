@@ -28,6 +28,8 @@ pub struct Panel {
     pub source_units: bool,
     pub lods: bool,
     pub no_animations: bool,
+    /// Skip `$includemodel` sequences (merged in by default).
+    pub no_includes: bool,
     /// Four views on one image instead of a single one.
     pub sheet: bool,
     /// Leave out files the game already ships.

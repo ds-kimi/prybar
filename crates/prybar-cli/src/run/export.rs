@@ -24,6 +24,7 @@ pub fn export(a: &ExportArgs, out: &Output) -> Result<u8> {
             no_animations: a.no_animations,
             all_sequences: a.all_sequences,
         },
+        no_includes: a.no_includes,
         cancel: None,
     };
     let report = model::export(&a.inputs, &opts, &|m| {
@@ -43,6 +44,9 @@ fn text(r: &ExportReport) -> String {
             m.file.display(),
             m.bytes
         );
+        for i in &m.included {
+            let _ = writeln!(s, "     {} sequences from {}", i.sequences, i.path);
+        }
         for n in &m.notes {
             let _ = writeln!(s, "     note: {n}");
         }
