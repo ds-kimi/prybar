@@ -34,6 +34,9 @@ impl TextureView {
     /// stays until the new one lands so switching never flashes.
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
         let (mip, ch) = (self.mip, self.channels);
+        if self.editor.is_some() {
+            self.problem = None;
+        }
         let work = match &self.editor {
             Some(ed) => ed.work(mip, ch),
             None => self.slot_work(mip, ch),
