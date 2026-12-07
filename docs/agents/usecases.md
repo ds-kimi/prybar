@@ -159,6 +159,15 @@ MCP: `privacy {}` to read; `privacy {"set": false, "confirm": true}` after the u
 
 See `reporting-bugs.md`: ask, check `gh auth status`, search duplicates, draft redacted, ask again, `gh issue create`.
 
+## Find what a model needs, and ship it complete
+
+```sh
+prybar --json deps zombie.mdl -g garrysmod
+prybar --json bundle zombie.mdl -o zombie_addon.gma --skip-game
+```
+
+`deps` reads each file's `origin`: `missing` entries are materials, textures, included models or sounds that no folder, package or configured game holds. `bundle` writes only what was found; it exits 7 when something is missing (use `--allow-missing` to accept that) and lists files a GMA cannot hold under `skipped`. MCP: `model_deps {"inputs": ["/abs/zombie.mdl"]}`, `bundle_model {"inputs": [...], "out": "/abs/zombie_addon.gma"}`. Sound script names (`Zombie.Pain`) are listed as `not_a_file`: the game's sound scripts resolve them, prybar does not.
+
 ## Look at a model without a viewer
 
 Renders a PNG on the CPU: no GPU, no window.

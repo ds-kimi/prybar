@@ -50,6 +50,8 @@ prybar inspect models/props/crate.mdl                       # what is in this mo
 prybar decompile crate.mdl -o out                           # QC + SMD (+ VTA, VRD)
 prybar export crate.mdl -o out                              # glTF (.glb) for Blender
 prybar render crate.mdl -o crate.png                          # headless PNG, missing textures as a pink/black checker
+prybar deps crate.mdl                                         # every file it needs, found or missing
+prybar bundle crate.mdl -o crate_addon.gma                    # copy or pack the model with those files
 prybar list pak01_dir.vpk --filter "models/*.mdl" --limit 20
 prybar unpack addon.gma -o addon_src
 prybar games --detect --save                                # find Steam games once
@@ -73,7 +75,7 @@ About **30× faster** than Crowbar on a multi-core machine and about **8× faste
 
 ## MCP server
 
-`prybar-mcp` speaks MCP over stdio and exposes the same operations as tools (`inspect_model`, `decompile_model`, `export_model`, `render_model`, `list_package`, `unpack_package`, `pack_package`, `compile_model`, `view_model`, `publish_workshop`, `games_list`, `config_get`, `config_set`). Client snippets for Claude Desktop, Claude Code, Cursor, Codex and VS Code: [docs/agents/mcp-config.md](docs/agents/mcp-config.md).
+`prybar-mcp` speaks MCP over stdio and exposes the same operations as tools (`inspect_model`, `decompile_model`, `export_model`, `render_model`, `model_deps`, `bundle_model`, `list_package`, `unpack_package`, `pack_package`, `compile_model`, `view_model`, `publish_workshop`, `games_list`, `config_get`, `config_set`). Client snippets for Claude Desktop, Claude Code, Cursor, Codex and VS Code: [docs/agents/mcp-config.md](docs/agents/mcp-config.md).
 
 ## For AI agents
 

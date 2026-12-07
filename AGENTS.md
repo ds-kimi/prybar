@@ -9,6 +9,8 @@ prybar --json inspect <model.mdl>
 prybar --json decompile <inputs...> -o <dir> [-r] [--split-qc] [--flat] [--no-includes]
 prybar --json export <inputs...> -o <dir> [-r] [--flat] [--format glb|gltf] [--units meters|source] [--lods] [--no-animations] [--all-sequences]
 prybar --json render <model> -o <out.png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice] [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background #rrggbb]
+prybar --json deps <inputs...> [-r] [-g game]
+prybar --json bundle <inputs...> -o <dir|out.gma|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing]
 prybar --json list <package> [--filter "models/*.mdl"] [--limit N]
 prybar --json unpack <package> -o <dir>
 prybar --json pack <dir> -o <out.vpk|out.gma>
