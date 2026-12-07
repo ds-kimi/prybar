@@ -68,6 +68,10 @@ Read each model's `notes`. A pink/black checker in a viewer means a material or 
 
 `workshop item` / `workshop_item` read the version history from the public changelog page, which Steam rate-limits hard. A failed read keeps the item and fills `history_error`; an older cached copy is returned with `history_stale: true`. Wait a minute and retry. The `stats` points grow by one per day an item list is read (from the app, `workshop items` or `workshop_item`); a fresh machine starts with one.
 
+## A reskin does not show, or looks wrong
+
+Build with `skin apply`, then look through the built folder: `render <model> -o after.png --with <out>` (MCP `render_model` with `with`), and `deps <model> --with <out>` should list your VTF as `override`. If it is still the old texture, the built path differs from the one the material names: compare `built[].path` with `skin list`. Check `skin status` before applying: a changed PNG with an error (size not a power of two) is skipped, listed in `skipped`. A texture that turned transparent or shiny in the wrong places had its alpha channel painted over while its `alpha_role` was not `none`: restore the alpha from the extracted original. A VTF that loads in game but looks blocky was encoded as DXT1; encode with `--format dxt5` or `lossless`, or give `--like` the original.
+
 ## Texture not found (`texture --material`)
 
 The material is looked up like the engine: the model's own tree (folder above `models/`), its package, then every configured game folder and its VPKs. Run `games --detect --save` so the game's VPKs are searched, or pass the `.vtf` file directly.
