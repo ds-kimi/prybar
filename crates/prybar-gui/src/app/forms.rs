@@ -40,6 +40,7 @@ impl Forms {
     pub fn new(cx: &mut App) -> Forms {
         let out = exports::temp("decompile");
         let (export_out, bundle_out) = exports::fields(cx);
+        let viewport = cx.new(|_| Viewport::default());
         Forms {
             search: field(cx, "Filter files", "", false, any),
             out: field(cx, "/path/to/output", &out, false, checks::out_dir),
@@ -57,8 +58,8 @@ impl Forms {
             ),
             compile_log: ScrollHandle::new(),
             items_width: std::rc::Rc::default(),
-            viewport: cx.new(|_| Viewport::default()),
-            textures: cx.new(|_| TextureView::default()),
+            textures: cx.new(|cx| TextureView::docked(viewport.clone(), cx)),
+            viewport,
         }
     }
 

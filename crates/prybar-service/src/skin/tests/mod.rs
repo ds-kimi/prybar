@@ -1,4 +1,5 @@
 mod apply;
+mod edit;
 mod fixtures;
 mod report;
 mod tree;

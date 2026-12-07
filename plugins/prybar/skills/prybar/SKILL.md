@@ -43,6 +43,7 @@ Tutorial: `docs/agents/skins.md` (MCP resource `prybar://guides/skins`; textures
 3. `skin extract <model> -o <work>` (MCP `extract_skins`): `skin<N>/<Material>.png`, `<Material>_uv.png` (guide only), `skin.json`.
 4. Edit `skin<N>/*.png` in place, same size (or a higher power of two), alpha kept. Agents: a Pillow script (colorize the grayscale to keep the detail); never flat-fill.
 5. `skin status <work>` (MCP `skin_status`): your files under `changed`, `ok: true`.
+   Without an image editor: `skin replace <work> <file> <image>` or `skin revert <work> <file>` (MCP `edit_skin_file`, `confirm: true`).
 6. `skin apply <work> -o <addon> [--mode replace|variant] [--suffix S]` (MCP `apply_skins`): `built`, empty `skipped`. `confirm: true` only with `force`/`overwrite`, after asking the user.
 7. `render ... --skin N --with <addon>` (MCP `with`) for the after image; `deps ... --with <addon>` to check origins.
 8. Ship the folder as a GMod addon, or `pack <addon> -o x.vpk` (`.gma` needs `addon.json`). Only your own textures go in it.

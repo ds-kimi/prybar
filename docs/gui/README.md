@@ -46,6 +46,14 @@ In the 3D preview, once it has focus (click it):
 | b | Bones |
 | space | Play or pause the sequence |
 
+On the Textures screen with a model open, once the preview has focus:
+
+| Key | Action |
+|---|---|
+| e | Edit the slot's texture in your image editor |
+| u | UV wireframe over the texture |
+| c | Compressed view of an edited texture |
+
 ## Mouse and trackpad
 
 - Left drag orbits; the camera keeps gliding briefly after release.
@@ -58,9 +66,48 @@ In the 3D preview, once it has focus (click it):
 
 ## Textures
 
-One screen for both entry points. With a model open it lists the
-materials and previews each base texture. With a lone `.vtf` or image
-open it is a VTF editor:
+One screen for both entry points: a model's skins, or a lone `.vtf` or
+image in the VTF editor.
+
+### A model's skins
+
+- Left, one tab per skin family (Skin 0, Skin 1…, numbered like
+  `--skin`) over the family's material slots as thumbnails. The tabs and
+  the docked 3D view's skin chip follow each other.
+- Right, the 2D preview with the 3D view beside it (under it when the
+  window is narrow), the facts, and the slot actions:
+  - Edit externally (key `e`): the first time, the model's textures are
+    extracted as PNG into a work folder (`skins/<model>-<hash>` next to
+    the config file, the same layout as `prybar skin extract`), then the
+    slot's PNG opens in the app your system uses for PNGs. Every save
+    there shows in the grid, the 2D preview and the 3D view within half a
+    second (the files are polled four times a second; only that slot's
+    texture is uploaded again).
+  - Replace…: pick a PNG, TGA, JPEG, BMP or VTF, or drop one on a slot.
+  - Revert: the original texture back, every edit dropped.
+  - UV (key `u`) draws the material's UV wireframe over the texture;
+    Compressed (key `c`) shows an edited slot as the game will get it,
+    encoded like the original VTF.
+  - Build…: Replace originals (same paths, the folder overrides the stock
+    files as an addon) or Variant (new `_custom` names), Build to… a
+    folder, then Pack… into a `.gma` (a minimal `addon.json` is added
+    when the folder has none) or `.vpk`.
+- Badges on a slot: Edited once its PNG differs from the extract; Alpha
+  when the edit changed an alpha channel the material uses (holes,
+  shine, glow); Error when the file cannot be built (size not a power of
+  two, unreadable).
+- Edits are kept: opening the model again picks the work folder up.
+- The command palette has Edit texture externally, Replace texture…,
+  Revert texture and Build skin….
+
+The same steps from the CLI are `skin extract`, `skin replace`,
+`skin revert`, `skin status`, `skin apply` and `pack`; from MCP
+`extract_skins`, `edit_skin_file`, `skin_status`, `apply_skins` and
+`pack_package`.
+
+### A lone texture
+
+The VTF editor:
 
 - Left, the encode panel: format (Auto, DXT1, DXT5, BGR888, BGRA8888),
   version (7.2 to 7.5), mipmaps, normal map, resize to a power of two
@@ -80,13 +127,11 @@ open it is a VTF editor:
   works on animated and cubemap files, which cannot be re-encoded.
   Export PNG… writes the side on screen at full size.
 
-Layout decisions for the skins grid (lot T): the material list on the
-left becomes skin family tabs over a slot thumbnail grid; the encode
-panel stays the editor's left column and shows for the selected slot's
-texture; the 2D preview keeps its place and controls (UV overlay joins
-the channel chips); the docked 3D view sits under or beside the preview
-depending on width; slot actions (Edit externally, Replace…, Revert,
-Build…) join the action row under the preview.
+Layout decisions: the skins grid replaces the material list; it has no
+encode panel, because building encodes every texture like the one it
+replaces (`skin apply`), so there is nothing to choose per slot. UV and
+Compressed sit in the slot action row, the channel chips stay above the
+preview.
 
 ## What needs a game install
 
@@ -111,7 +156,8 @@ meshes, sequences, materials, flex, body parts, companions found or missing),
 package listing with filter and extract, decompile to a folder with split QC,
 folder batches (see below),
 game list in settings and compile, live 3D preview with sequences, skins,
-body groups and LODs, texture preview with mips and R, G, B, A channels.
+body groups and LODs, texture preview with mips and R, G, B, A channels,
+skin editing with live update, build and pack, VTF editor.
 
 Folder batches: drop a folder on the window (or use "Folder…") and the
 Decompile screen takes every model in it, keeping the folder tree and pulling

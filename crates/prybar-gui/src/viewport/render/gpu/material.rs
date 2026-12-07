@@ -6,6 +6,11 @@ use prybar_vtf::Image;
 use super::texels::{checker, entry};
 use super::Gpu;
 
+pub enum Change<'a> {
+    All(&'a [Vec<Image>]),
+    One(usize, &'a [Image]),
+}
+
 pub struct Materials {
     pub layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
@@ -50,14 +55,27 @@ impl Materials {
         }
     }
 
-    /// `None` levels draw the checker; an empty list goes back to clay.
-    pub fn set(&mut self, gpu: &Gpu, slots: &[Vec<Image>]) {
-        self.slots = (!slots.is_empty()).then(|| {
-            slots
-                .iter()
-                .map(|l| (!l.is_empty()).then(|| group(gpu, &self.layout, &self.sampler, l, true)))
-                .collect()
-        });
+    /// A whole set (`None` levels draw the checker, an empty list goes
+    /// back to clay), or one slot's new levels after a live edit, which
+    /// leaves the other slots' GPU textures alone.
+    pub fn update(&mut self, gpu: &Gpu, change: Change) {
+        match change {
+            Change::All(slots) => {
+                self.slots = (!slots.is_empty()).then(|| {
+                    let one = |l: &Vec<Image>| {
+                        (!l.is_empty()).then(|| group(gpu, &self.layout, &self.sampler, l, true))
+                    };
+                    slots.iter().map(one).collect()
+                });
+            }
+            Change::One(slot, levels) => {
+                let made = (!levels.is_empty())
+                    .then(|| group(gpu, &self.layout, &self.sampler, levels, true));
+                if let Some(s) = self.slots.as_mut().and_then(|s| s.get_mut(slot)) {
+                    *s = made;
+                }
+            }
+        }
     }
 
     pub fn get(&self, slot: usize) -> &wgpu::BindGroup {

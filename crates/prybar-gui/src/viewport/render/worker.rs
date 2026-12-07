@@ -1,5 +1,6 @@
 use std::sync::mpsc;
 
+use super::gpu::material::Change;
 use super::{Frame, Renderer, Request};
 use crate::viewport::mesh::Scene;
 
@@ -8,6 +9,8 @@ pub enum Cmd {
     Scene(Box<Scene>),
     Frame(Request),
     Materials(std::sync::Arc<Vec<Vec<prybar_vtf::Image>>>),
+    /// New levels for one material slot, from a live texture edit.
+    Slot(usize, std::sync::Arc<Vec<prybar_vtf::Image>>),
 }
 
 pub enum Output {
@@ -61,7 +64,8 @@ fn run(cmds: &mpsc::Receiver<Cmd>, out: &async_channel::Sender<Output>) {
             match cmd {
                 Cmd::Scene(s) => r.set_scene(&s),
                 Cmd::Frame(q) => req = Some(q),
-                Cmd::Materials(m) => r.materials.set(&r.gpu, &m),
+                Cmd::Materials(m) => r.materials.update(&r.gpu, Change::All(&m)),
+                Cmd::Slot(i, l) => r.materials.update(&r.gpu, Change::One(i, &l)),
             }
         }
         if let Some(q) = req {

@@ -21,6 +21,17 @@ pub fn skin(a: &SkinArgs, out: &Output) -> Result<u8> {
         }
         SkinCommand::Status(s) => status(&s.dir, out),
         SkinCommand::Apply(p) => apply(p, out),
+        SkinCommand::Replace(r) => {
+            out.emit(&skin::replace(&r.dir, &r.file, &r.image)?, pretty);
+            Ok(0)
+        }
+        SkinCommand::Revert(r) => {
+            out.emit(
+                &skin::revert(&r.dir, &r.file, &SkinOptions::default())?,
+                pretty,
+            );
+            Ok(0)
+        }
     }
 }
 

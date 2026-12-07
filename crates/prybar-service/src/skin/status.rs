@@ -132,3 +132,9 @@ fn problems(t: &WorkTexture, img: &Image) -> Vec<Problem> {
     }
     out
 }
+
+/// `dir/skin.json` as extract wrote it, for a viewer that maps work
+/// files back to materials.
+pub fn work_manifest(dir: &Path) -> Result<manifest::Manifest> {
+    manifest::read(dir)
+}

@@ -57,7 +57,7 @@ fn model_links_and_empty_open(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(cx.debug_bounds("pb-tex-preview").is_some());
     assert!(
-        cx.debug_bounds("pb-tex-0").is_some(),
+        cx.debug_bounds("pb-skin-slot-0").is_some(),
         "sample material listed"
     );
 }

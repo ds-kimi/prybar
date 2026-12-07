@@ -39,7 +39,13 @@ pub fn view(screen: Screen, doc: Option<&Document>, f: &Forms, t: Tokens) -> Any
 /// The model the 3D view should show, once a screen with it is open:
 /// the GPU only starts for people who look at a model.
 pub fn wanted(s: &AppState) -> Option<PathBuf> {
-    matches!(s.screen, Screen::Inspector | Screen::ModelPreview)
+    let screens = [
+        Screen::Inspector,
+        Screen::ModelPreview,
+        Screen::TexturePreview,
+    ];
+    screens
+        .contains(&s.screen)
         .then(|| super::pick(s, super::MODEL))
         .flatten()
         .map(|d| d.path().to_owned())

@@ -15,13 +15,16 @@ pub type Work = Box<dyn FnOnce() -> Result<Shown, String> + Send>;
 pub fn start(path: PathBuf, cx: &mut Context<TextureView>) -> Task<()> {
     let job = cx.background_spawn(async move {
         let ir = prybar_service::model::open(&path.to_string_lossy()).map_err(|e| e.to_string())?;
-        Ok::<_, String>(crate::textures::load(&path, &ir))
+        Ok::<_, String>(crate::textures::load(&path, std::sync::Arc::new(ir)))
     });
     cx.spawn(async move |this, cx| {
         let set = job.await;
         let _ = this.update(cx, |v, cx| {
             match set {
-                Ok(set) => (v.set, v.status) = (Some(set), Status::Ready),
+                Ok(set) => {
+                    (v.set, v.status) = (Some(set), Status::Ready);
+                    v.skins_loaded(cx);
+                }
                 Err(e) => v.status = Status::Failed(e),
             }
             v.select(0, cx)
@@ -64,6 +67,9 @@ impl TextureView {
         let set = self.set.clone()?;
         let slot = set.slots.get(self.selected);
         self.problem = slot.and_then(|s| s.error.clone());
+        if let Some(work) = crate::textures::skins::decode_work(self, mip, ch) {
+            return Some(work);
+        }
         let base = slot
             .filter(|s| s.info.is_some())
             .and_then(|s| s.report.base_texture.clone())?;

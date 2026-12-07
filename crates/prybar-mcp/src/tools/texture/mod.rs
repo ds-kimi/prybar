@@ -3,6 +3,7 @@
 
 mod prep;
 mod skin;
+mod skin_edit;
 mod skin_prep;
 
 use crate::guard;

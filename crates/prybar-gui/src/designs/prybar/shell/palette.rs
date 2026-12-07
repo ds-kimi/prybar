@@ -4,7 +4,7 @@ use gpui::{div, prelude::*, Action, AnyElement, Context};
 
 use super::super::widgets::Tipped as _;
 use super::super::{motion, widgets};
-use crate::actions::{Open, ToggleTheme};
+use crate::actions::{BuildSkin, EditTexture, Open, ReplaceTexture, RevertTexture, ToggleTheme};
 use crate::app::Root;
 use crate::state::Screen;
 use crate::theme::prybar::Tokens;
@@ -20,6 +20,10 @@ fn commands() -> Vec<Command> {
     out.extend([
         Command::Run("Open file", || Box::new(Open)),
         Command::Run("Switch theme", || Box::new(ToggleTheme)),
+        Command::Run("Edit texture externally", || Box::new(EditTexture)),
+        Command::Run("Replace texture…", || Box::new(ReplaceTexture)),
+        Command::Run("Revert texture", || Box::new(RevertTexture)),
+        Command::Run("Build skin…", || Box::new(BuildSkin)),
     ]);
     out
 }

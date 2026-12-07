@@ -81,6 +81,8 @@ pub struct Viewport {
     rebuild: Option<Task<()>>,
     /// Materials and base textures of the open model, once found.
     pub textures: Option<Arc<crate::textures::TextureSet>>,
+    /// Material slots drawn from a live edit instead of the stock texture.
+    pub live: Vec<usize>,
 }
 
 /// Asks the host to switch between the side-by-side and full-size view.
@@ -112,6 +114,7 @@ impl Viewport {
         self.last = None;
         self.drops.extend(self.image.take());
         (self.ir, self.bind, self.rebuild, self.textures) = (None, None, None, None);
+        self.live.clear();
         (self.pick, self.play) = (Pick::default(), Play::default());
         self.status = if path.is_some() {
             Status::Loading

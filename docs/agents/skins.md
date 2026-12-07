@@ -30,6 +30,7 @@ A tutorial for agents and people: change how a Source model looks without recomp
 
    Colorizing the grayscale keeps the dirt, rust and edges of the original; flat-filling the image loses them. No Pillow: `python3 -m pip install --user pillow`, or ImageMagick `magick p.png -colorspace gray +level-colors "#000014,#3c5ac8" p.png`.
 5. **Status**: `prybar --json skin status <work>` (MCP `skin_status {"dir"}`). `changed` must list your files, `ok` must be true. Errors (not a power of two, unreadable) block the file; warnings (alpha changed where `alpha_role` is not `none`) mean you probably broke a mask.
+   No image tool at hand: `prybar --json skin replace <work> skin0/body.png new.png` puts any picture in place of a work file, `skin revert <work> skin0/body.png` undoes every edit to it (MCP `edit_skin_file {"dir", "file", "action": "replace" | "revert", "image", "confirm": true}`).
 6. **Apply**: `prybar --json skin apply <work> -o <addon>` (MCP `apply_skins {"dir", "out"}`). Default mode `replace`: original material paths, encoded like the original VTF (version, format, flags, mips). `built` lists the files written; `skipped` must be empty.
 7. **Render after**: the same render with `--with <addon>` (MCP `"with": "/abs/addon"`). The override folder is searched first, so this shows exactly what the game will show. Compare with the before render.
 8. **Check what ships**: `prybar --json deps <model> --with <addon>`: your textures have the addon folder as origin.

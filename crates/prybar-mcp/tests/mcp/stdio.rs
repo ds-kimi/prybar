@@ -2,7 +2,7 @@ use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-const TOOLS: [&str; 29] = [
+const TOOLS: [&str; 30] = [
     "inspect_model",
     "decompile_model",
     "export_model",
@@ -32,6 +32,7 @@ const TOOLS: [&str; 29] = [
     "extract_skins",
     "skin_status",
     "apply_skins",
+    "edit_skin_file",
 ];
 
 /// Replays `scripts/mcp/handshake.jsonl` (the same file a person pipes

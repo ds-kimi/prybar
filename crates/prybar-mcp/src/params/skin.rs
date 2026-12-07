@@ -47,3 +47,18 @@ pub struct ApplySkinsArgs {
     #[serde(default)]
     pub confirm: bool,
 }
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct EditSkinFileArgs {
+    /// Absolute work folder made by extract_skins.
+    pub dir: String,
+    /// Work file as listed by extract_skins `files` (`skin0/body.png`). Templates (`_uv.png`) and other files are refused.
+    pub file: String,
+    /// `replace`: write `image` in place of the work file. `revert`: write the extracted original again, undoing every edit.
+    pub action: String,
+    /// For `replace`: absolute path of the picture to use (png, tga, jpg, bmp or vtf).
+    pub image: Option<String>,
+    /// Must be true: the work file's current pixels are lost. Ask the user first when they painted it.
+    #[serde(default)]
+    pub confirm: bool,
+}

@@ -19,7 +19,13 @@ actions!(
         ToggleWire,
         ToggleBones,
         TogglePlay,
-        FormatLink
+        FormatLink,
+        EditTexture,
+        ReplaceTexture,
+        RevertTexture,
+        BuildSkin,
+        ToggleUv,
+        ToggleCompressed
     ]
 );
 
@@ -64,5 +70,9 @@ pub fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new("w", ToggleWire, Some("Viewport")),
         KeyBinding::new("b", ToggleBones, Some("Viewport")),
         KeyBinding::new("space", TogglePlay, Some("Viewport")),
+        // Same rule on the Textures screen once its preview has focus.
+        KeyBinding::new("e", EditTexture, Some("Textures")),
+        KeyBinding::new("u", ToggleUv, Some("Textures")),
+        KeyBinding::new("c", ToggleCompressed, Some("Textures")),
     ]
 }
