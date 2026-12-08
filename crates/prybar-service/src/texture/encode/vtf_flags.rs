@@ -26,7 +26,7 @@ impl EncodeSettings {
         let given = [
             ("format", self.format.is_some()),
             ("version", self.version.is_some()),
-            ("mips/no-mips", self.mips.is_some()),
+            ("mips", self.mips.is_some()),
             ("normal", self.normal.is_some()),
             ("resize", self.resize_pot),
             ("like", like),

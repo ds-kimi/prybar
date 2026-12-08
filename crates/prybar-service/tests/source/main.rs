@@ -47,6 +47,7 @@ fn numbered_vpk_archive_is_not_a_whole_package() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("pak01_000.vpk");
     std::fs::write(&data, b"not a directory").unwrap();
+    std::fs::write(dir.path().join("pak01_dir.vpk"), b"").unwrap();
     let err = prybar_service::source::expand(data.to_str().unwrap(), false).unwrap_err();
     assert!(
         matches!(err, prybar_service::ServiceError::NotFound(_)),
