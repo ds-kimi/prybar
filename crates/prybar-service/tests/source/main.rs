@@ -45,9 +45,9 @@ fn numbered_vpk_archive_is_not_a_whole_package() {
     // A data archive has no directory: reading it as one would give a
     // parse error instead of the usual "no .mdl matches".
     let dir = tempfile::tempdir().unwrap();
-    let data = dir.path().join("pak01_000.vpk");
+    // Upper case and no `_dir.vpk` next to it: still a data archive.
+    let data = dir.path().join("PAK01_000.VPK");
     std::fs::write(&data, b"not a directory").unwrap();
-    std::fs::write(dir.path().join("pak01_dir.vpk"), b"").unwrap();
     let err = prybar_service::source::expand(data.to_str().unwrap(), false).unwrap_err();
     assert!(
         matches!(err, prybar_service::ServiceError::NotFound(_)),
