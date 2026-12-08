@@ -6,6 +6,7 @@ pub mod changes;
 mod edit;
 mod grid;
 mod real;
+mod real_pack;
 
 use std::path::PathBuf;
 use std::time::Duration;
