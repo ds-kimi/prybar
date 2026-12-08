@@ -96,9 +96,11 @@ pub fn apply(dir: &Path, out: &Path, o: &ApplyOptions) -> Result<ApplyReport> {
     guard::check(out, &man, &outputs, o.force)?;
     // Recorded even when a write fails midway, so a retry still knows
     // the files already written are its own.
+    // The first failure is the one reported: a full disk fails both.
     let written = guard::write(out, &mut man, outputs);
-    manifest::write(dir, &man)?;
+    let saved = manifest::write(dir, &man);
     let built = written?;
+    saved?;
     let (how_to_use, qc) = usage::usage(&man, &done, out, suffix.as_deref());
     #[rustfmt::skip]
     return Ok(ApplyReport { dir: dir.to_owned(), out: out.to_owned(), mode: o.mode, built, unchanged, skipped, how_to_use, qc });

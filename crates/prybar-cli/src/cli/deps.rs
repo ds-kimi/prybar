@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 #[derive(Debug, Args)]
 pub struct DepsArgs {
-    /// Models: `.mdl` files, folders, wildcards `pak_dir.vpk:models/props/crate.mdl`, or `addon.gma` for every model in it.
+    /// Models: `.mdl` files, folders, wildcards, `pak_dir.vpk:models/props/crate.mdl`, or `addon.gma` for every model in it.
     #[arg(required = true)]
     pub inputs: Vec<String>,
     /// Also search sub-folders of folder or package inputs.

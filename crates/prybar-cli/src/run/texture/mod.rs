@@ -43,12 +43,16 @@ pub fn texture(a: &TextureArgs, out: &Output) -> Result<u8> {
 
 fn to_vtf(a: &TextureArgs, input: &Path, dest: &Path, out: &Output) -> Result<()> {
     let s = settings::settings(a)?;
+    // Refused options first: asking for --overwrite only to refuse again
+    // would cost a second try.
+    if is_vtf(input) {
+        s.flags_only(a.like.is_some())?;
+    }
     if dest.exists() && !a.overwrite {
         let msg = format!("{} exists; pass --overwrite to replace it", dest.display());
         return Err(ServiceError::Usage(msg));
     }
     if is_vtf(input) {
-        s.flags_only(a.like.is_some())?;
         let edit = s.flags.clone();
         out.emit(&texture::edit_vtf_flags(input, &edit, Some(dest))?, pretty);
     } else {

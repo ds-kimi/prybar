@@ -26,7 +26,7 @@ impl EncodeSettings {
         let given = [
             ("format", self.format.is_some()),
             ("version", self.version.is_some()),
-            ("mips", self.mips.is_some()),
+            ("mips/no-mips", self.mips.is_some()),
             ("normal", self.normal.is_some()),
             ("resize", self.resize_pot),
             ("like", like),
@@ -36,9 +36,10 @@ impl EncodeSettings {
             return Ok(());
         }
         Err(ServiceError::Usage(format!(
-            "a .vtf input is only re-saved with changed flags; {} need an image: \
+            "a .vtf input is only re-saved with changed flags; {} {} an image: \
              decode the VTF to PNG and encode that",
-            used.join(", ")
+            used.join(", "),
+            if used.len() == 1 { "needs" } else { "need" }
         )))
     }
 }
