@@ -1,12 +1,13 @@
+mod collect;
 mod place;
 mod placer;
 
 use crate::format::{archive_path, write_header, write_tree};
 use crate::{Error, Result};
+use collect::collect;
 use place::place;
 use prybar_io::Writer;
-use std::path::{Path, PathBuf};
-use walkdir::WalkDir;
+use std::path::Path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PackOptions {
@@ -25,7 +26,7 @@ pub fn pack(src: &Path, out: &Path, opts: &PackOptions) -> Result<usize> {
     if opts.chunk_size.is_some() && archive_path(out, 0).is_none() {
         return Err(Error::BadOutputName);
     }
-    let files = collect(src)?;
+    let files = collect(src, out, opts.chunk_size.is_some())?;
     let (entries, embedded) = place(&files, out, opts.chunk_size)?;
     let tree = write_tree(&entries)?;
     let tree_size = u32::try_from(tree.len()).map_err(|_| Error::TooLarge)?;
@@ -35,19 +36,4 @@ pub fn pack(src: &Path, out: &Path, opts: &PackOptions) -> Result<usize> {
     w.put_bytes(&tree).put_bytes(&embedded);
     std::fs::write(out, w.into_inner())?;
     Ok(entries.len())
-}
-
-/// Sorted so output is deterministic across filesystems.
-fn collect(src: &Path) -> Result<Vec<(String, PathBuf)>> {
-    let mut out = Vec::new();
-    for item in WalkDir::new(src).sort_by_file_name() {
-        let item = item?;
-        if !item.file_type().is_file() {
-            continue;
-        }
-        let rel = item.path().strip_prefix(src).unwrap_or(item.path());
-        let rel = rel.to_str().ok_or_else(|| Error::NonUtf8(rel.into()))?;
-        out.push((rel.replace('\\', "/"), item.path().to_path_buf()));
-    }
-    Ok(out)
 }

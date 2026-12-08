@@ -119,6 +119,7 @@ Format of the message: `<input>: <detail>`.
 | `not a VPK directory file` | pass the `_dir.vpk`, not a `_000.vpk` chunk |
 | `unsupported VPK version N` | only v1 and v2 |
 | `bad entry terminator at offset O` | damaged VPK directory |
+| `<p> is stored in a numbered archive, but this file is not a _dir.vpk` | the dir file was renamed; give it back its `name_dir.vpk` name and keep the `name_NNN.vpk` files next to it |
 | `multi-archive output name must end with _dir.vpk` | `--chunk-size` needs `-o name_dir.vpk` |
 | `too many archives or data too large for VPK` | raise `--chunk-size` |
 | `CRC mismatch for <file>` | damaged package or entry (VPK, GMA) |

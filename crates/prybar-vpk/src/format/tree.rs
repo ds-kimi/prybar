@@ -12,24 +12,36 @@ pub(crate) fn parse_tree(tree: Reader, start: usize) -> Result<Vec<Entry>> {
     let mut c = Cursor::new(tree, start);
     let mut out = Vec::new();
     loop {
-        let ext = c.cstr(MAX_STR)?;
+        let ext = text(&mut c, tree)?;
         if ext.is_empty() {
             return Ok(out);
         }
         loop {
-            let dir = c.cstr(MAX_STR)?;
+            let dir = text(&mut c, tree)?;
             if dir.is_empty() {
                 break;
             }
             loop {
-                let name = c.cstr(MAX_STR)?;
+                let name = text(&mut c, tree)?;
                 if name.is_empty() {
                     break;
                 }
-                out.push(parse_entry(&mut c, join_path(ext, dir, name))?);
+                out.push(parse_entry(&mut c, join_path(&ext, &dir, &name))?);
             }
         }
     }
+}
+
+/// Old community VPKs carry names in the packer's ANSI code page. One
+/// such name must not make the whole archive unreadable, so bytes that
+/// are not UTF-8 are read as Latin-1, which maps every byte to a char.
+fn text(c: &mut Cursor, tree: Reader) -> Result<String> {
+    let raw = tree.cstr_bytes(c.pos, MAX_STR)?;
+    c.pos += raw.len() + 1;
+    Ok(match std::str::from_utf8(raw) {
+        Ok(s) => s.to_owned(),
+        Err(_) => raw.iter().map(|&b| char::from(b)).collect(),
+    })
 }
 
 fn parse_entry(c: &mut Cursor, path: String) -> Result<Entry> {

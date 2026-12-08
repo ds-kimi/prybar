@@ -17,6 +17,8 @@ pub enum Error {
     Crc(String),
     #[error("unsafe entry path {0:?}")]
     UnsafePath(String),
+    #[error("{0} is stored in a numbered archive, but this file is not a _dir.vpk")]
+    NoArchive(String),
     #[error("multi-archive output name must end with _dir.vpk")]
     BadOutputName,
     #[error("too many archives or data too large for VPK")]

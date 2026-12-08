@@ -25,7 +25,11 @@ impl Vpk {
         let r = Reader::new(&data);
         let header = parse_header(&r)?;
         let tree = r.bytes(0, header.data_base())?;
-        let entries = parse_tree(Reader::new(tree), header.header_len)?;
+        // A pack of an empty folder may omit even the end-of-tree byte.
+        let entries = match header.tree_size {
+            0 => Vec::new(),
+            _ => parse_tree(Reader::new(tree), header.header_len)?,
+        };
         Ok(Self {
             dir_path: PathBuf::new(),
             data,
@@ -53,7 +57,7 @@ impl Vpk {
             return Ok(r.bytes(base, e.length as usize)?.to_vec());
         }
         let path = archive_path(&self.dir_path, e.archive_index)
-            .ok_or_else(|| Error::UnsafePath(e.path.clone()))?;
+            .ok_or_else(|| Error::NoArchive(e.path.clone()))?;
         read_range(&path, e.offset, e.length)
     }
 }
