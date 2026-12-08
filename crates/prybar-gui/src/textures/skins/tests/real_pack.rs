@@ -1,5 +1,5 @@
-//! The end of the real-model run: Build… and Pack… through their
-//! dialogs, as a person finishes a reskin in the app.
+//! Steps of the real-model run: the outside edit, then Build… and
+//! Pack… through their dialogs, as a person finishes a reskin.
 
 use std::path::Path;
 
@@ -26,4 +26,13 @@ pub fn build_and_pack(o: &mut Open, out: &Path) {
     let note = o.view.read_with(&o.cx, |v, _| v.skins.note.clone());
     assert!(gma.is_file(), "packed: {note:?}");
     eprintln!("built and packed: {note:?}");
+}
+
+/// Red and blue cut to a third, saved in place: visible on white paint
+/// too, where a channel swap would change nothing.
+pub fn tint(file: &Path) {
+    let mut img = image::open(file).unwrap().into_rgba8();
+    img.pixels_mut()
+        .for_each(|p| [0, 2].iter().for_each(|&c| p.0[c] /= 3));
+    img.save(file).unwrap();
 }

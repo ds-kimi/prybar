@@ -31,13 +31,8 @@ fn live_edit_on_a_real_model(cx: &mut TestAppContext) {
     o.view.update(&mut o.cx, |v, cx| v.select(biggest(v), cx));
     click(&mut o.cx, "pb-skin-edit");
     let file = work_png(&o);
-    let mut img = image::open(&file).unwrap().into_rgba8();
-    // Red and blue cut to a third: visible on white paint too, where a
-    // channel swap would change nothing.
-    img.pixels_mut()
-        .for_each(|p| [0, 2].iter().for_each(|&c| p.0[c] /= 3));
     let start = Instant::now();
-    img.save(&file).unwrap();
+    super::real_pack::tint(&file);
     let old = o.dock.read_with(&o.cx, |d, _| d.frame());
     wait(&mut o.cx, 1000);
     let ms = o.view.read_with(&o.cx, |v, _| v.skins.last_update_ms);
