@@ -65,8 +65,13 @@ pub(crate) fn extract_with(
 ) -> Result<ExtractReport> {
     prepare(dir, o.overwrite)?;
     // What an earlier apply wrote stays ours after extracting again,
-    // or the next apply would call those files foreign.
-    let built = manifest::read(dir).map(|m| m.built).unwrap_or_default();
+    // or the next apply would call those files foreign. Only `built` is
+    // read: an old format or a rejected texture path, which extract is
+    // about to replace anyway, must not lose that list.
+    let built = std::fs::read(dir.join(MANIFEST)).ok();
+    let built = (built.and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()))
+        .and_then(|v| serde_json::from_value(v.get("built")?.clone()).ok())
+        .unwrap_or_default();
     let rep = build(ir, sources, model);
     let mut out = files::Out::new(dir, sources, o.all_maps, &rep);
     out.man.built = built;
