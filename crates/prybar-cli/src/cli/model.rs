@@ -12,7 +12,8 @@ pub struct InspectArgs {
 #[derive(Debug, Args)]
 pub struct DecompileArgs {
     /// .mdl files, folders, wildcards (`models/*.mdl`) or package refs
-    /// (`pak_dir.vpk:models/props`, `addon.gma:models/*.mdl`).
+    /// (`pak_dir.vpk:models/props`, `addon.gma:models/*.mdl`, or `addon.gma`
+    /// for every model in it).
     #[arg(required = true)]
     pub inputs: Vec<String>,
     /// Output folder; each model gets its own subfolder at its path

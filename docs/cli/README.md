@@ -46,7 +46,9 @@ Every GUI feature and its CLI and MCP counterparts: [parity](../agents/parity.md
 - a model inside a package: `pak_dir.vpk:models/props/crate.mdl`;
 - a folder or wildcard inside a package: `pak_dir.vpk:models/props`,
   `addon.gma:models/*.mdl` (one folder level; with `-r`, `*` also
-  matches subfolders).
+  matches subfolders);
+- a whole package: `addon.gma` or `addon.gma:` means every model in it,
+  at any depth (batch commands: `decompile`, `export`, `deps`, `bundle`).
 
 Companions (`.vvd`, `.dx90.vtx`/`.vtx`/`.dx80.vtx`/`.sw.vtx`, `.phy`,
 `.ani`, GoldSrc `T.mdl` and `NN.mdl`) are read from the same place.

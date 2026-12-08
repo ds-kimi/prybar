@@ -20,7 +20,8 @@ pub enum UnitsArg {
 #[derive(Debug, Args)]
 pub struct ExportArgs {
     /// .mdl files, folders, wildcards (`models/*.mdl`) or package refs
-    /// (`pak_dir.vpk:models/props`, `addon.gma:models/*.mdl`).
+    /// (`pak_dir.vpk:models/props`, `addon.gma:models/*.mdl`, or `addon.gma`
+    /// for every model in it).
     #[arg(required = true)]
     pub inputs: Vec<String>,
     /// Folder searched before the model's tree and the games, e.g. the

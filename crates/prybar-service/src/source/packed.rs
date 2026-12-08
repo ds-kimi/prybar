@@ -7,7 +7,7 @@ fn depth(path: &str) -> usize {
 }
 
 /// Model stems inside a package: one entry, a wildcard, or a folder
-/// (empty = the whole package).
+/// (empty = the top folder; `expand` turns on `recursive` for it).
 pub fn packed(package: &Package, inner: &str, recursive: bool) -> Vec<String> {
     let inner = inner.trim_matches('/');
     let folder = format!("{}/", inner.to_ascii_lowercase());

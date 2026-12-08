@@ -53,7 +53,7 @@ Single textures: `texture <image> -o <out.vtf> --like <original.vtf> [--resize p
 ## Gotchas
 
 - MCP paths are absolute; UNC and device paths are refused.
-- Package inner paths: `pak_dir.vpk:models/props/crate.mdl`; folders and wildcards work too.
+- Package inner paths: `pak_dir.vpk:models/props/crate.mdl`; folders and wildcards work too; a bare `addon.gma` means every model in it (batch commands).
 - Multi-archive VPK: use the `_dir.vpk`.
 - A bad model in a batch lands in `failures`; the batch continues.
 - `compile_model` failing is `success: false` with the log, not a tool error. On success `outputs` lists the written files. Batch: `inputs` (files, folders, `*.qc`) + `recursive`, items with `status` and `errors`, no logs.
