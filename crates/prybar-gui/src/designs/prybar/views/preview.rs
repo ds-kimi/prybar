@@ -9,6 +9,9 @@ use crate::app::Forms;
 use crate::state::{AppState, Document, Screen};
 use crate::theme::prybar::Tokens;
 
+/// The open screen under its heading. The Textures view is `size_full`,
+/// so it is wrapped to get the room under the heading, not the page's:
+/// otherwise its actions end a heading's height below the window.
 pub fn view(screen: Screen, doc: Option<&Document>, f: &Forms, t: Tokens) -> AnyElement {
     let name = match doc {
         Some(d @ Document::Texture { summary, .. }) => format!("{} · {summary}", d.title()),
@@ -30,7 +33,11 @@ pub fn view(screen: Screen, doc: Option<&Document>, f: &Forms, t: Tokens) -> Any
         )
         .child(match (screen, doc) {
             (Screen::ModelPreview, Some(_)) => f.viewport.clone().into_any_element(),
-            (Screen::TexturePreview, Some(_)) => f.textures.clone().into_any_element(),
+            (Screen::TexturePreview, Some(_)) => div()
+                .flex_1()
+                .min_h_0()
+                .child(f.textures.clone())
+                .into_any_element(),
             _ => no_model(screen, t),
         })
         .into_any_element()

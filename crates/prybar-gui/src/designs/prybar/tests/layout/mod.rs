@@ -1,5 +1,6 @@
 //! The edit popup fits every window, and toasts move as designed.
 
+mod textures;
 mod toasts;
 
 use gpui::{px, size, Bounds, Pixels, TestAppContext};
