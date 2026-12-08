@@ -94,8 +94,11 @@ pub fn apply(dir: &Path, out: &Path, o: &ApplyOptions) -> Result<ApplyReport> {
         outputs.extend(variant::vmts(&man, &done, s)?);
     }
     guard::check(out, &man, &outputs, o.force)?;
-    let built = guard::write(out, &mut man, outputs)?;
+    // Recorded even when a write fails midway, so a retry still knows
+    // the files already written are its own.
+    let written = guard::write(out, &mut man, outputs);
     manifest::write(dir, &man)?;
+    let built = written?;
     let (how_to_use, qc) = usage::usage(&man, &done, out, suffix.as_deref());
     #[rustfmt::skip]
     return Ok(ApplyReport { dir: dir.to_owned(), out: out.to_owned(), mode: o.mode, built, unchanged, skipped, how_to_use, qc });

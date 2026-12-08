@@ -30,3 +30,12 @@ fn first_package_wins_and_empty_inner_is_root() {
         matches!(ModelRef::parse("a.hfs:"), ModelRef::Packed { inner, .. } if inner.is_empty())
     );
 }
+
+#[test]
+fn absolute_keeps_the_inner_path() {
+    let cwd = std::env::current_dir().unwrap();
+    let want = format!("{}:models/x.mdl", cwd.join("a.gma").display());
+    assert_eq!(ModelRef::absolute("a.gma:models/x.mdl"), want);
+    let plain = ModelRef::absolute("m/x.mdl");
+    assert_eq!(PathBuf::from(plain), cwd.join("m/x.mdl"));
+}
