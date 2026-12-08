@@ -30,7 +30,7 @@ Source engine modding toolkit: CLI `prybar` and MCP server `prybar-mcp`. Prefer 
 5. `pack` the addon folder to `.gma` (needs `addon.json`) or `.vpk`.
 6. `publish --dry-run`, then `publish`. Supported Workshop games: `garrysmod` (4000, addon folder or .gma) and `tf2` (440, map folder with a .bsp); pick with `--game`, list with `publish --games`. Descriptions are Steam BBCode.
 
-Workshop helpers: `workshop items <game> [--search --sort --reverse --visibility --tag]`, `workshop item <game> <id>`, `workshop preview <image>`, `workshop bbcode <file|->` (MCP `workshop_items`, `workshop_item`, `check_preview`, `check_bbcode`, `workshop_status`). Textures: `texture <vtf> -o out.png` or `texture <model> --material <name> -o out.png` (MCP `decode_texture`). Privacy: `privacy [--on|--off] [--clear-log]` (MCP `privacy`, `confirm: true` to change).
+Workshop helpers: `workshop items <game> [--search --sort --reverse --visibility --tag]`, `workshop item <game> <id>`, `workshop preview <image>`, `workshop bbcode <file|->`, `workshop download <game> <id|link...> -o <dir> [--gma] [--force]` (MCP `workshop_items`, `workshop_item`, `check_preview`, `check_bbcode`, `workshop_status`, `workshop_download`). Textures: `texture <vtf> -o out.png` or `texture <model> --material <name> -o out.png` (MCP `decode_texture`). Privacy: `privacy [--on|--off] [--clear-log]` (MCP `privacy`, `confirm: true` to change).
 
 Recipes with exact calls: `docs/agents/usecases.md`. GUI/CLI/MCP feature table: `docs/agents/parity.md`.
 

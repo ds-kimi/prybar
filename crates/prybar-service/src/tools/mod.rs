@@ -3,7 +3,7 @@
 mod compile;
 mod config;
 mod games;
-mod publish;
+pub(crate) mod publish;
 mod spec;
 mod targets;
 mod view;

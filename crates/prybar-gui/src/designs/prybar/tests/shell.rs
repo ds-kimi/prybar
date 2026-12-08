@@ -14,13 +14,13 @@ fn toggle_switches_theme(cx: &mut TestAppContext) {
     assert!(!state.read_with(&cx, |s, _| s.light));
 }
 
-/// Row 9 is "Go to Textures", which only the palette reaches.
+/// Row 10 is "Go to Textures", which only the palette reaches.
 #[gpui::test]
 fn palette_reaches_hidden_screens(cx: &mut TestAppContext) {
     let (state, mut cx) = window(cx, true);
     cx.simulate_keystrokes(&format!("{MOD}-k"));
     assert!(cx.debug_bounds("pb-palette").is_some());
-    let row = cx.debug_bounds("cmd-9").expect("palette row");
+    let row = cx.debug_bounds("cmd-10").expect("palette row");
     cx.simulate_click(row.center(), Modifiers::none());
     cx.run_until_parked();
     state.read_with(&cx, |s, _| {

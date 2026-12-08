@@ -12,13 +12,14 @@ pub enum Screen {
     Export,
     Compile,
     Publish,
+    Download,
     Settings,
     ModelPreview,
     TexturePreview,
 }
 
 impl Screen {
-    pub const ALL: [Screen; 10] = [
+    pub const ALL: [Screen; 11] = [
         Self::Home,
         Self::Inspector,
         Self::Package,
@@ -26,6 +27,7 @@ impl Screen {
         Self::Export,
         Self::Compile,
         Self::Publish,
+        Self::Download,
         Self::Settings,
         Self::ModelPreview,
         Self::TexturePreview,
@@ -40,6 +42,7 @@ impl Screen {
             Self::Export => "Export",
             Self::Compile => "Compile",
             Self::Publish => "Publish",
+            Self::Download => "Download",
             Self::Settings => "Settings",
             Self::ModelPreview => "3D preview",
             Self::TexturePreview => "Textures",

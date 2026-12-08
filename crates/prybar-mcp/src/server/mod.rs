@@ -25,6 +25,7 @@ impl Prybar {
                 + Self::config_router()
                 + Self::update_router()
                 + Self::workshop_router()
+                + Self::download_router()
                 + Self::check_router(),
         }
     }

@@ -4,7 +4,7 @@
 use gpui::{App, AppContext as _, Entity, ScrollHandle};
 
 use super::exports;
-use super::publish::PublishInputs;
+use super::publish::{DownloadInputs, PublishInputs};
 use crate::designs::input::{any, Spec, TextInput};
 use crate::state::checks;
 use crate::state::AppState;
@@ -19,6 +19,8 @@ pub struct Forms {
     /// Export screen: where glTF files and renders go, and the bundle target.
     pub export_out: Entity<TextInput>,
     pub bundle_out: Entity<TextInput>,
+    /// The Download screen's ids and output folder.
+    pub download: DownloadInputs,
     /// The Workshop form.
     pub publish: PublishInputs,
     /// Settings: the edited game's folder and its studiomdl.
@@ -47,6 +49,7 @@ impl Forms {
             export_out,
             bundle_out,
             qc: field(cx, "/path/to/model.qc", "", false, checks::qc),
+            download: DownloadInputs::new(cx),
             publish: PublishInputs::new(cx),
             game_dir: field(cx, "/path/to/garrysmod", "", false, checks::game_dir),
             studiomdl: field(

@@ -44,5 +44,6 @@ fn apply(run: &mut BatchRun, msg: Msg) {
     match msg {
         Msg::Found(keys) => run.list(keys),
         Msg::Started(key) => run.mark(&key, ItemState::Running),
+        Msg::Settled(key, state) => run.mark(&key, state),
     }
 }

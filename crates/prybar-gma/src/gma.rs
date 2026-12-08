@@ -30,6 +30,11 @@ impl Gma {
         })
     }
 
+    /// The whole archive, as a legacy item is once decompressed.
+    pub fn bytes(&self) -> &[u8] {
+        &self.data
+    }
+
     /// Returns the entry's bytes, verified against the stored CRC. A CRC
     /// of 0 means none was written (fastgmad, gmpublisher and other
     /// packers skip it) and Garry's Mod loads such addons, so it is not

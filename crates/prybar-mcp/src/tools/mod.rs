@@ -4,6 +4,7 @@
 mod check;
 mod compile;
 mod config;
+mod download;
 mod external;
 mod model;
 mod package;

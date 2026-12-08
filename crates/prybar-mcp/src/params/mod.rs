@@ -20,5 +20,5 @@ pub use render::RenderArgs;
 pub use skin::{ApplySkinsArgs, EditSkinFileArgs, ExtractSkinsArgs, ListSkinsArgs, SkinStatusArgs};
 pub use texture::{EncodeTextureArgs, TextureInfoArgs};
 pub use workshop::{
-    BbcodeArgs, GameArgs, ItemArgs, ItemsArgs, PreviewArgs, PrivacyArgs, TextureArgs,
+    BbcodeArgs, DownloadArgs, GameArgs, ItemArgs, ItemsArgs, PreviewArgs, PrivacyArgs, TextureArgs,
 };

@@ -3,10 +3,11 @@
 
 mod compile;
 mod decompile;
+mod download;
 mod host;
 mod stream;
 
-pub use host::{compile_batch, precheck};
+pub use host::{compile_batch, precheck, workshop_download};
 
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
@@ -43,6 +44,8 @@ pub struct BatchRun {
 pub enum Msg {
     Found(Vec<String>),
     Started(String),
+    /// An item reached its final state before the run ended.
+    Settled(String, ItemState),
 }
 
 /// Options and runs of both screens. Flags are named so that `false`,
@@ -58,6 +61,10 @@ pub struct Batches {
     pub decompile: BatchRun,
     pub compile: BatchRun,
     pub export: BatchRun,
+    /// Workshop download: also keep each `.gma`, re-download fresh copies.
+    pub keep_gma: bool,
+    pub force_download: bool,
+    pub download: BatchRun,
 }
 
 impl BatchRun {
@@ -71,8 +78,11 @@ impl BatchRun {
 
     /// Adds the keys not listed yet as queued.
     fn list(&mut self, keys: Vec<String>) {
+        // A set, not a scan per key: a Workshop collection lists thousands.
+        let mut known: std::collections::HashSet<String> =
+            self.items.iter().map(|i| i.key.clone()).collect();
         for key in keys {
-            if !self.items.iter().any(|i| i.key == key) {
+            if known.insert(key.clone()) {
                 let state = ItemState::Queued;
                 self.items.push(BatchItem { key, state });
             }

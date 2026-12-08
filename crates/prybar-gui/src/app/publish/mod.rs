@@ -4,11 +4,13 @@
 use gpui::{App, Context, Entity, Subscription};
 
 mod desc;
+mod download;
 mod fill;
 mod items;
 mod popup;
 mod visibility;
 
+pub use download::DownloadInputs;
 pub use items::ItemsInputs;
 
 use super::forms::field;

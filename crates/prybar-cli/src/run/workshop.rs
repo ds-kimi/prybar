@@ -29,6 +29,7 @@ pub fn workshop(a: &WorkshopArgs, out: &Output) -> Result<u8> {
         WorkshopCommand::Bbcode(b) => {
             out.emit(&workshop::check_bbcode(&read_text(&b.file)?), pretty)
         }
+        WorkshopCommand::Download(d) => return super::download::download(d, out),
     }
     Ok(0)
 }

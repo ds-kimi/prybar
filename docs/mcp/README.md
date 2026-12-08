@@ -31,6 +31,7 @@ shared `prybar-service` crate.
 | `workshop_status` | `{game}`: Steam running, signed in, game owned; `state` names what to fix |
 | `workshop_items` | your items for a game; `search`, `sort` (`subscribed`, `rated`, `favorited`, `updated`, `newest`, `title`), `reverse`, `visibility` (`public`, `friendsonly`, `private`, `unlisted`), `tag`; returns `total`, `tags`, `items` |
 | `workshop_item` | one item: fields, stats, `url`, daily `stats` points, version `history` (cached a day; `history_error` on rate limit) |
+| `workshop_download` | `{game, items, out}`: item or collection ids or links, nested collections followed; Steam fetches up to 16 at once while finished items are extracted, each into a new `<title>_<id>` folder; `keep_gma`, `force`; per-item `status`, `path`, `files`, `case_collisions`, `error` |
 | `check_preview` | preview image: size, bytes, `resized` (512x512 center crop), `problem` (over 32 MB, GIF of 1 MB or more) |
 | `check_bbcode` | Steam BBCode description: `chars` vs 7999, `tags` used, `plain` text |
 | `decode_texture` | `.vtf` file, or a model's `material`, to PNG (`level` = mip) |

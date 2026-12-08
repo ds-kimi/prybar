@@ -20,6 +20,7 @@ prybar publish <spec.json> --dry-run
 prybar --json workshop items <game> [--search T] [--sort subscribed]
 prybar --json workshop item <game> <id>
 prybar --json workshop bbcode <desc.txt>
+prybar --json workshop download <game> <id|link...> -o <dir> [--gma] [--force]
 prybar --json texture <file.vtf> -o <out.png>
 prybar --json texture <image> -o <out.vtf> [--like orig.vtf] [--format auto|dxt1|dxt5|lossless] [--resize pot]
 prybar --json texture <file.vtf> --info

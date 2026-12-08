@@ -30,6 +30,7 @@ Everything the desktop app does can be done from the CLI (`prybar --json ...`) a
 | Update content from a folder | Edit popup › folder | spec `content` = folder or `.gma` | same |
 | Preview image check and crop | Image previewer | `workshop preview <image>` (the crop happens on publish) | `check_preview` |
 | BBCode description check and render | Description editor + live preview | `workshop bbcode <file\|->` (plain text render) | `check_bbcode` |
+| Download items and collections (nested), extract each to its own folder | Download screen | `workshop download <game> <id\|link...> -o <dir> [--gma] [--force]` | `workshop_download` |
 | Dry run before upload | Create/edit popup checks | `publish --dry-run` | `publish_workshop {"dry_run": true}` |
 | Update check | Update button | `version --check` | `check_update` |
 | Install an update | Restart to update | `self-update` | none: the server never replaces itself; tell the user to run `prybar self-update` |

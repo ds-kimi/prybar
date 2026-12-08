@@ -2,6 +2,7 @@
 
 mod compile;
 mod deps;
+mod download;
 mod export;
 mod model;
 mod package;

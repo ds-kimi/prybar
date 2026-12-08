@@ -5,6 +5,7 @@ mod batch;
 mod bytes;
 mod compile;
 mod decompile;
+mod download;
 mod export;
 mod home;
 mod model;
@@ -76,6 +77,7 @@ fn content(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElement
         Screen::Export => export::view(s, f, t, cx),
         Screen::Compile => compile::view(s, f, t, cx),
         Screen::Publish => publish::view(s, f, t, cx),
+        Screen::Download => download::view(s, f, t, cx),
         Screen::Settings => settings::view(s, f, t, cx),
         Screen::ModelPreview => preview::view(s.screen, pick(s, MODEL), f, t),
         Screen::TexturePreview => preview::view(s.screen, pick(s, TEXTURED), f, t),

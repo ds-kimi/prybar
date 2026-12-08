@@ -21,6 +21,10 @@ pub enum WorkshopCommand {
     /// Check a Steam BBCode description: length against the 7999-char
     /// limit, tags used, and the plain text a reader sees.
     Bbcode(BbcodeArgs),
+    /// Download items or whole collections (nested ones included) into a
+    /// folder, one new `<title>_<id>` folder per item, extracted from the
+    /// GMA (legacy LZMA items too). Needs Steam running and the game owned.
+    Download(DownloadArgs),
 }
 
 #[derive(Debug, Args)]
@@ -50,6 +54,24 @@ pub struct ItemArgs {
     pub game: String,
     /// Published file id.
     pub item_id: u64,
+}
+
+#[derive(Debug, Args)]
+pub struct DownloadArgs {
+    /// Workshop game: `garrysmod`, `tf2` or its app id.
+    pub game: String,
+    /// Item or collection ids, or Workshop page links (`...?id=123`).
+    #[arg(required = true)]
+    pub items: Vec<String>,
+    /// Folder to download into (created if missing).
+    #[arg(long, short)]
+    pub out: PathBuf,
+    /// Also keep each addon's `.gma` next to its folder.
+    #[arg(long)]
+    pub gma: bool,
+    /// Download again even when Steam's copy is up to date.
+    #[arg(long)]
+    pub force: bool,
 }
 
 #[derive(Debug, Args)]

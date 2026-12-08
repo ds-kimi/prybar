@@ -19,7 +19,7 @@ use crate::theme::prybar::Tokens;
 
 /// Screens in the bar, in work order. Settings sits apart on the right;
 /// the two previews are reached from the model screen and the palette.
-const MAIN: [Screen; 7] = [
+const MAIN: [Screen; 8] = [
     Screen::Home,
     Screen::Inspector,
     Screen::Package,
@@ -27,6 +27,7 @@ const MAIN: [Screen; 7] = [
     Screen::Export,
     Screen::Compile,
     Screen::Publish,
+    Screen::Download,
 ];
 
 pub fn bar(s: &AppState, t: Tokens, cx: &Context<Root>) -> AnyElement {
@@ -83,6 +84,7 @@ fn about(screen: Screen) -> &'static str {
         }
         Screen::Compile => "Build a model from a QC file with the game's studiomdl",
         Screen::Publish => "Upload an addon to the Steam Workshop or update one",
+        Screen::Download => "Download Workshop items and whole collections into a folder",
         Screen::Settings => "Games, theme, updates and privacy",
         _ => "Go to this screen",
     }

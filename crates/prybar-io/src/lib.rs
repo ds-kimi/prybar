@@ -10,7 +10,7 @@ mod read;
 mod write;
 
 pub use error::{Error, Result};
-pub use path::safe_join;
+pub use path::{safe_join, safe_name};
 pub use prim::Primitive;
 pub use read::Cursor;
 pub use read::Reader;
