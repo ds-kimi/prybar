@@ -34,7 +34,7 @@ A tutorial for agents and people: change how a Source model looks without recomp
 6. **Apply**: `prybar --json skin apply <work> -o <addon>` (MCP `apply_skins {"dir", "out"}`). Default mode `replace`: original material paths, encoded like the original VTF (version, format, flags, mips). `built` lists the files written; `skipped` must be empty.
 7. **Render after**: the same render with `--with <addon>` (MCP `"with": "/abs/addon"`). The override folder is searched first, so this shows exactly what the game will show. Compare with the before render.
 8. **Check what ships**: `prybar --json deps <model> --with <addon>`: your textures have the addon folder as origin.
-9. **Ship**: GMod reads the folder as is from `garrysmod/addons/<name>/`. Or pack it: `prybar pack <addon> -o skin.vpk` (MCP `pack_package`); a `.gma` needs an `addon.json` in the folder first (see `usecases.md`). Then `publish --dry-run` before `publish`.
+9. **Ship**: GMod reads the folder as is from `garrysmod/addons/<name>/`. Or pack it: `prybar pack <addon> -o skin.vpk` (MCP `pack_package`); a `.gma` needs an `addon.json` in the folder first (see `usecases.md`). A model of your own that should ship with its new skin: `prybar bundle <model> --with <addon> -o out.gma` (MCP `bundle_model {"inputs", "out", "with"}`) packs the model and everything it needs, your built textures in place of the originals. Then `publish --dry-run` before `publish`.
 
 ## Replace or variant
 

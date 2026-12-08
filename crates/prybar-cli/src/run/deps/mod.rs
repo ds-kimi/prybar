@@ -30,7 +30,7 @@ pub fn bundle(a: &BundleArgs, out: &Output) -> Result<u8> {
     let req = BundleRequest {
         models: a.inputs.clone(),
         out: a.out.clone(),
-        deps: options(&a.game, a.recursive, &None)?,
+        deps: options(&a.game, a.recursive, &a.with)?,
         skip_game: a.skip_game,
         overwrite: a.overwrite,
     };

@@ -43,7 +43,7 @@ pub(super) fn request(a: &BundleArgs) -> prybar_service::Result<BundleRequest> {
     Ok(BundleRequest {
         models: inputs(&a.inputs)?,
         out: guard::absolute("out", &a.out)?,
-        deps: options(&a.game, a.recursive, None)?,
+        deps: options(&a.game, a.recursive, a.with.as_deref())?,
         skip_game: a.skip_game,
         overwrite: a.overwrite,
     })

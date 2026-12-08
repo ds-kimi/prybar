@@ -41,4 +41,8 @@ pub struct BundleArgs {
     /// Exit 0 even when some needed files were not found.
     #[arg(long)]
     pub allow_missing: bool,
+    /// Folder searched first, e.g. the output of `skin apply`: its files
+    /// go into the bundle in place of the originals.
+    #[arg(long)]
+    pub with: Option<PathBuf>,
 }
