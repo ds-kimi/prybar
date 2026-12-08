@@ -127,6 +127,8 @@ pub fn deps(inputs: &[String], opts: &DepsOptions) -> Result<DepsReport> {
     for arg in inputs {
         match crate::source::expand(arg, opts.recursive) {
             Ok(batch) => input(&mut run, &batch),
+            // A malformed argument is the caller's mistake, as in export.
+            Err(e) if e.exit_code() == crate::ExitCode::Usage => return Err(e),
             Err(e) => run.errors.push((arg.clone(), e)),
         }
     }

@@ -80,7 +80,8 @@ pub fn export(
     progress: &(dyn Fn(&str) + Sync),
 ) -> Result<ExportReport> {
     crate::texture::Sources::check_override(opts.with.as_deref())?;
-    let games = games();
+    // Opened once: every model of the batch searches the same game VPKs.
+    let games = crate::texture::Sources::games(&games());
     let mut report = ExportReport::default();
     let mut run = (Placed::default(), HashSet::new());
     for arg in args {
@@ -94,7 +95,7 @@ pub fn export(
     Ok(report)
 }
 
-type Env<'a> = (&'a [PathBuf], &'a (dyn Fn(&str) + Sync));
+type Env<'a> = (&'a crate::texture::Sources, &'a (dyn Fn(&str) + Sync));
 type Run = (Placed, HashSet<String>);
 
 fn batch(

@@ -120,10 +120,10 @@ pub fn render_to(arg: &str, o: &RenderOptions, out: &Path) -> Result<RenderedFil
 }
 
 /// The renderer's errors are option and pick mistakes (usage) except
-/// two: a model with nothing to draw is bad input, a stopped drawing
-/// thread is ours.
+/// two: a model with nothing to draw (no meshes, or no vertex with a
+/// usable position) is bad input, a stopped drawing thread is ours.
 fn failure(arg: &str, e: String) -> ServiceError {
-    if e.contains("no meshes") {
+    if e.contains("no meshes") || e.contains("no vertex") {
         ServiceError::invalid(arg, e)
     } else if e.contains("drawing thread") {
         ServiceError::Tool(e)
