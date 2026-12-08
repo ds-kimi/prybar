@@ -39,3 +39,17 @@ fn absolute_keeps_the_inner_path() {
     let plain = ModelRef::absolute("m/x.mdl");
     assert_eq!(PathBuf::from(plain), cwd.join("m/x.mdl"));
 }
+
+#[test]
+fn numbered_vpk_archive_is_not_a_whole_package() {
+    // A data archive has no directory: reading it as one would give a
+    // parse error instead of the usual "no .mdl matches".
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().join("pak01_000.vpk");
+    std::fs::write(&data, b"not a directory").unwrap();
+    let err = prybar_service::source::expand(data.to_str().unwrap(), false).unwrap_err();
+    assert!(
+        matches!(err, prybar_service::ServiceError::NotFound(_)),
+        "{err:?}"
+    );
+}

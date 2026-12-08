@@ -25,8 +25,9 @@ pub fn expand(arg: &str, recursive: bool) -> Result<Batch> {
         }
         ModelRef::Packed { package, inner } => {
             let package = Package::open(&package)?;
-            // An empty inner path is the whole package: an addon given
-            // as `addon.gma` means every model in it, at any depth.
+            // An empty inner path is the whole package: a game-layout
+            // package keeps no model at its top, so top-only would find
+            // nothing; `addon.gma` and `addon.gma:` mean every model.
             let stems = packed(&package, &inner, recursive || inner.is_empty());
             (Some(package), stems, packed_root(&inner))
         }
@@ -70,8 +71,10 @@ fn disk(path: &Path, recursive: bool) -> Result<(Vec<String>, String)> {
     Ok((out, root.to_str().unwrap_or("").to_owned()))
 }
 
-/// A bare `addon.gma` or `pak_dir.vpk` names the whole package, the
-/// same as `addon.gma:`, so batch commands take an addon as it is.
+/// A bare `addon.gma` or `pak_dir.vpk` names the whole package, so batch
+/// commands take an addon as it is. A numbered
+/// archive (`pak01_000.vpk`) holds data, not a directory, so it stays a
+/// path and gets the usual "no .mdl matches".
 fn whole_package(parsed: ModelRef) -> ModelRef {
     let ModelRef::Path(path) = parsed else {
         return parsed;
@@ -80,7 +83,11 @@ fn whole_package(parsed: ModelRef) -> ModelRef {
     let is_package = ["vpk", "gma", "apk", "hfs"]
         .iter()
         .any(|p| ext.eq_ignore_ascii_case(p));
-    match is_package && path.is_file() {
+    let file_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+    let numbered = file_stem
+        .rsplit_once('_')
+        .is_some_and(|(_, n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    match is_package && !numbered && path.is_file() {
         true => ModelRef::Packed {
             package: path,
             inner: String::new(),
