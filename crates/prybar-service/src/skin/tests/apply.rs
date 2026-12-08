@@ -32,6 +32,12 @@ fn replace_builds_like_the_original() {
     );
     assert!(r.how_to_use[0].contains("--with"));
     apply(&dir, &out, &ApplyOptions::default()).expect("its own files are replaced");
+    let again = ExtractOptions {
+        overwrite: true,
+        ..Default::default()
+    };
+    edit(&extracted(tmp.path(), &again), "skin0/b.png", RED);
+    apply(&dir, &out, &ApplyOptions::default()).expect("still its own after extract");
 }
 
 #[test]

@@ -64,6 +64,9 @@ fn packed_model_with_game_folder_and_game_vpk() {
     assert!(stock.found_in.as_ref().unwrap().ends_with("pak01_dir.vpk"));
     assert!(r.missing.is_empty(), "{:?}", r.missing);
     assert_eq!(r.searched.len(), 3, "{:?}", r.searched);
+    // A bare package is the whole addon, at any depth, without `-r`.
+    let whole = deps(&[addon.display().to_string()], &opts(&[&game])).unwrap();
+    assert_eq!(whole.models, ["models/test/box.mdl", "models/test/inc.mdl"]);
 }
 
 #[test]

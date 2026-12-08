@@ -68,3 +68,26 @@ fn status_reports_changes_and_problems() {
     let s = status(&dir).unwrap();
     assert_eq!((s.missing.len(), s.changed.len(), s.ok), (1, 2, true));
 }
+
+#[test]
+fn extract_again_keeps_built_from_an_unreadable_manifest() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = extracted(tmp.path(), &ExtractOptions::default());
+    let path = dir.join(manifest::MANIFEST);
+    let mut man = manifest::read(&dir).unwrap();
+    man.built = vec![manifest::BuiltFile {
+        file: "materials/models/t/b.vtf".into(),
+        hash: "1234".into(),
+    }];
+    let text = serde_json::to_string(&man).unwrap();
+    // An old layout: `read` refuses it, extract must still keep `built`.
+    std::fs::write(&path, text.replace("\"format\":1", "\"format\":0")).unwrap();
+    assert!(manifest::read(&dir).is_err());
+    let (sources, _) = tree(tmp.path());
+    let o = ExtractOptions {
+        overwrite: true,
+        ..Default::default()
+    };
+    extract_with(&ir(), &sources, "m.mdl", &dir, &o).unwrap();
+    assert_eq!(manifest::read(&dir).unwrap().built, man.built);
+}

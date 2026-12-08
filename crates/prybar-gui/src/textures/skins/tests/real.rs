@@ -1,8 +1,11 @@
 //! The live edit on a real model, run by hand with a game installed:
 //! `PRYBAR_SKIN_MODEL` (model argument, e.g. a `pak_dir.vpk:models/x.mdl`)
-//! and `PRYBAR_EVIDENCE` (folder for before/after pictures, local only).
-//! The PNG is changed from this test, as a script or editor would, while
-//! the screen is open; the docked 3D view's frames are saved.
+//! and `PRYBAR_EVIDENCE` (pictures go to its `gui-skin-run/`, local only);
+//! `PRYBAR_SKIN_SLOT` names the material to edit (default: the largest
+//! texture). The PNG is changed from this test, as a script or editor
+//! would, while the screen is open; the docked 3D view's frames are
+//! saved, then Build… and Pack… write `built/` and `skin.gma` there.
+//! Run it in a debug build: element ids are compiled out of release.
 
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -19,7 +22,8 @@ fn live_edit_on_a_real_model(cx: &mut TestAppContext) {
     let var = |k: &str| std::env::var(k).unwrap_or_else(|_| panic!("{k}"));
     let (model, out) = (
         var("PRYBAR_SKIN_MODEL"),
-        std::path::PathBuf::from(var("PRYBAR_EVIDENCE")),
+        // A folder of its own: the run deletes what it wrote last time.
+        std::path::PathBuf::from(var("PRYBAR_EVIDENCE")).join("gui-skin-run"),
     );
     let _ = std::fs::remove_dir_all(out.join("home"));
     let mut o = super::open_model(cx, model.into(), out.join("home"));
@@ -28,10 +32,8 @@ fn live_edit_on_a_real_model(cx: &mut TestAppContext) {
     o.view.update(&mut o.cx, |v, cx| v.select(biggest(v), cx));
     click(&mut o.cx, "pb-skin-edit");
     let file = work_png(&o);
-    let mut img = image::open(&file).unwrap().into_rgba8();
-    img.pixels_mut().for_each(|p| p.0.swap(0, 2));
     let start = Instant::now();
-    img.save(&file).unwrap();
+    super::real_pack::tint(&file);
     let old = o.dock.read_with(&o.cx, |d, _| d.frame());
     wait(&mut o.cx, 1000);
     let ms = o.view.read_with(&o.cx, |v, _| v.skins.last_update_ms);
@@ -44,6 +46,7 @@ fn live_edit_on_a_real_model(cx: &mut TestAppContext) {
     assert!(o.dock.read_with(&o.cx, |d, _| d
         .live
         .contains(&o.view.read_with(&o.cx, |v, _| v.selected))));
+    super::real_pack::build_and_pack(&mut o, &out);
 }
 
 /// Repaints until the 3D view shows a frame other than `old`.
@@ -81,10 +84,15 @@ fn save(dock: &gpui::Entity<Viewport>, cx: &VisualTestContext, to: &Path) {
         .unwrap();
 }
 
-/// The slot with the largest texture: the body of a vehicle, so the
-/// change is easy to see.
+/// The slot named by `PRYBAR_SKIN_SLOT`, else the one with the largest
+/// texture: the body of a vehicle, so the change is easy to see.
 fn biggest(v: &crate::textures::view::TextureView) -> usize {
     let set = v.set.clone().unwrap();
+    if let Ok(n) = std::env::var("PRYBAR_SKIN_SLOT") {
+        // A typo must not quietly edit another slot.
+        let i = set.slots.iter().position(|s| s.report.name == n);
+        return i.unwrap_or_else(|| panic!("PRYBAR_SKIN_SLOT={n} names no slot"));
+    }
     let area = |i: &usize| {
         set.slots[*i]
             .info

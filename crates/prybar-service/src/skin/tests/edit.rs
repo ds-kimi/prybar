@@ -40,3 +40,17 @@ fn only_listed_files_are_written() {
     let e = revert(&tmp.path().join("nope"), "a.png", &SkinOptions::default()).unwrap_err();
     assert!(e.to_string().contains("skin extract"), "{e}");
 }
+
+/// A hand-edited skin.json naming a file outside the work folder is
+/// refused before status (or apply) reads it.
+#[test]
+fn manifest_paths_stay_in_the_work_folder() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = extracted(tmp.path(), &ExtractOptions::default());
+    let man = std::fs::read_to_string(dir.join("skin.json")).unwrap();
+    let bad = man.replace("\"file\": \"skin0/a.png\"", "\"file\": \"../secret.png\"");
+    assert_ne!(man, bad);
+    std::fs::write(dir.join("skin.json"), bad).unwrap();
+    let e = status(&dir).unwrap_err();
+    assert!(e.to_string().contains("leaves the work folder"), "{e}");
+}

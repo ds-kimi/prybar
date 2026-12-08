@@ -21,6 +21,12 @@ fn apply_replace_then_deps_lists_the_override() {
         .iter()
         .find(|f| f["path"].as_str().unwrap().ends_with("wood.vtf"));
     assert_eq!(wood.unwrap()["origin"], "override");
+    let (bundled, vtf) = (tmp.path().join("bundle"), "materials/models/test/wood.vtf");
+    let mut cmd = prybar(tmp.path());
+    cmd.args(["bundle", s(&mdl), "--with", s(&out), "-o", s(&bundled)]);
+    json(cmd, 0);
+    let read = |d: &std::path::Path| std::fs::read(d.join(vtf)).unwrap();
+    assert_eq!(read(&bundled), read(&out), "the built texture ships");
 }
 
 #[test]

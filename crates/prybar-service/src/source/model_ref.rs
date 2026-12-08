@@ -31,4 +31,16 @@ impl ModelRef {
             None => Self::Path(PathBuf::from(arg)),
         }
     }
+
+    /// `arg` with its file or package made absolute, for a record read
+    /// again later from another working folder (`skin.json`).
+    pub fn absolute(arg: &str) -> String {
+        let abs = |p: &PathBuf| std::path::absolute(p).unwrap_or_else(|_| p.clone());
+        match Self::parse(arg) {
+            Self::Path(p) => abs(&p).to_string_lossy().into_owned(),
+            Self::Packed { package, inner } => {
+                format!("{}:{inner}", abs(&package).to_string_lossy())
+            }
+        }
+    }
 }

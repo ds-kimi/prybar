@@ -4,7 +4,7 @@
 use super::super::{AlphaRole, VtfFacts};
 use crate::{Result, ServiceError};
 use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 pub const MANIFEST: &str = "skin.json";
 /// Layout version of `skin.json`; bumped when a field changes meaning.
@@ -83,18 +83,29 @@ pub struct BuiltFile {
 /// Reads `dir/skin.json`; a folder without one was never extracted.
 pub fn read(dir: &Path) -> Result<Manifest> {
     let path = dir.join(MANIFEST);
-    let text = match std::fs::read_to_string(&path) {
-        Ok(t) => t,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            let what = format!("{} (run skin extract first)", path.display());
-            return Err(ServiceError::NotFound(what));
+    let text = std::fs::read_to_string(&path).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => {
+            ServiceError::NotFound(format!("{} (run skin extract first)", path.display()))
         }
-        Err(e) => return Err(ServiceError::io(&path, e)),
-    };
+        _ => ServiceError::io(&path, e),
+    })?;
     let m: Manifest =
         serde_json::from_str(&text).map_err(|e| ServiceError::invalid(path.display(), e))?;
     if m.format != FORMAT {
         let why = format!("skin.json format {} (this build reads {FORMAT})", m.format);
+        return Err(ServiceError::invalid(path.display(), why));
+    }
+    // A hand-edited skin.json must not make status or apply read (and
+    // ship) a file outside the work folder.
+    let outside = |f: &&String| {
+        !Path::new(f)
+            .components()
+            .all(|c| matches!(c, Component::Normal(_)))
+    };
+    let mut files =
+        (m.textures.iter()).flat_map(|t| std::iter::once(&t.file).chain(&t.uv_template));
+    if let Some(bad) = files.find(outside) {
+        let why = format!("{bad}: path leaves the work folder");
         return Err(ServiceError::invalid(path.display(), why));
     }
     Ok(m)

@@ -10,6 +10,7 @@ pub use manifest::{FamilyFiles, Manifest, Use, WorkMaterial, WorkTexture, MANIFE
 
 use super::report::build;
 use super::{AlphaRole, SkinOptions};
+use crate::source::ModelRef;
 use crate::texture::Sources;
 use crate::{Result, ServiceError};
 use prybar_mdl::ModelIr;
@@ -51,7 +52,8 @@ pub struct ExtractedFile {
 /// earlier extract is only replaced with `overwrite`.
 pub fn extract(arg: &str, dir: &Path, o: &ExtractOptions) -> Result<ExtractReport> {
     let (ir, sources) = super::open(arg, &o.source)?;
-    extract_with(&ir, &sources, arg, dir, o)
+    // Absolute, so revert finds the model from any working folder.
+    extract_with(&ir, &sources, &ModelRef::absolute(arg), dir, o)
 }
 
 pub(crate) fn extract_with(
@@ -62,8 +64,17 @@ pub(crate) fn extract_with(
     o: &ExtractOptions,
 ) -> Result<ExtractReport> {
     prepare(dir, o.overwrite)?;
+    // What an earlier apply wrote stays ours after extracting again,
+    // or the next apply would call those files foreign. Only `built` is
+    // read: an old format or a rejected texture path, which extract is
+    // about to replace anyway, must not lose that list.
+    let built = std::fs::read(dir.join(MANIFEST)).ok();
+    let built = (built.and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()))
+        .and_then(|v| serde_json::from_value(v.get("built")?.clone()).ok())
+        .unwrap_or_default();
     let rep = build(ir, sources, model);
     let mut out = files::Out::new(dir, sources, o.all_maps, &rep);
+    out.man.built = built;
     for f in 0..rep.families.len() {
         out.family(ir, &rep, f)?;
     }

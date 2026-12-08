@@ -2,9 +2,9 @@
 
 CPU model scene built from a parsed `ModelIr` (`prybar-mdl`). It is the single
 place that decides what a model looks like at a given body group, skin, LOD,
-sequence frame and flex weight. The GUI viewport reads it today; the
-planned glTF writer (`prybar-gltf`) and headless renderer (`prybar-render`)
-will too, so the three never disagree.
+sequence frame and flex weight. The GUI viewport, the glTF writer
+(`prybar-gltf`) and the headless renderer (`prybar-render`) all read it, so
+the three never disagree.
 
 ## Data model
 
@@ -65,10 +65,11 @@ identity or are skipped). Vertex values are copied as stored by
 `mesh::build` and pass through flex and skin unchanged, so a writer that
 emits them must still check. `tests/arbitrary/` fuzzes all of it with proptest.
 
-## Who uses what (render planned)
+## Who uses what
 
 | Consumer | Uses |
 |---|---|
 | GUI viewport | `mesh::build`, `Bounds`, `Clip`, `skin`, `joints`, `lods` |
-| `prybar-gltf` | `mesh::single` per body group choice, `single_indices` per extra LOD, `pose::compose`, `pose::parent`, `inverse_bind` (animations and flexes in later lots) |
-| `prybar-render` | `mesh::build`, `sample` + `compose` + `skin`, `flex::apply`, `Bounds` |
+| `prybar-gltf` | `mesh::single` per body group choice, `single_indices` per extra LOD, `pose::compose`, `pose::parent`, `inverse_bind`, `pose` sampling for animations, `flex` for morph targets, `material::Textures` |
+| `prybar-render` | `mesh::build`, `sample` + `compose` + `skin`, `Bounds`, `material::Textures` |
+| `prybar-service` | `include::include` (sequences of `$includemodel` files for export and render) |

@@ -34,4 +34,6 @@ pub struct BundleArgs {
     /// Must be true when `overwrite` is true.
     #[serde(default)]
     pub confirm: bool,
+    /// Absolute folder searched first, e.g. the `out` of apply_skins: its files go into the bundle in place of the originals.
+    pub with: Option<String>,
 }

@@ -54,6 +54,16 @@ fn vtf_to_vtf_changes_flags_only() {
     assert_ne!(json(cmd, 0)["before"], json_after(&b));
     let (old, new) = (std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap());
     assert_eq!((old.len(), &old[80..]), (new.len(), &new[80..]));
+    // Encode options with a VTF input are refused, not dropped.
+    let c = tmp.path().join("c.vtf");
+    let mut cmd = prybar(tmp.path());
+    cmd.args(["texture", s(&a), "-o", s(&c), "--format", "dxt5"]);
+    let e = json(cmd, 2);
+    assert!(
+        e["error"]["message"].as_str().unwrap().contains("format"),
+        "{e}"
+    );
+    assert!(!c.exists());
 }
 
 fn json_after(b: &std::path::Path) -> serde_json::Value {

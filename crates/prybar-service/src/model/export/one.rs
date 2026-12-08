@@ -15,13 +15,13 @@ fn sources(
     batch: &Batch,
     stem: &str,
     opts: &ExportOptions,
-    games: &[PathBuf],
+    games: &Sources,
 ) -> Sources {
     let arg = match (origin, &batch.package) {
         (Origin::Package(p), _) | (_, Some(p)) => format!("{}:{stem}.mdl", p.path().display()),
         _ => format!("{stem}.mdl"),
     };
-    Sources::for_model(&arg, games).with_override(opts.with.as_deref())
+    Sources::with_model(&arg, games).with_override(opts.with.as_deref())
 }
 
 pub fn run(
@@ -29,7 +29,7 @@ pub fn run(
     batch: &Batch,
     job: &Job,
     opts: &ExportOptions,
-    games: &[PathBuf],
+    games: &Sources,
     progress: &(dyn Fn(&str) + Sync),
 ) -> Result<ExportedModel, Failure> {
     let input = format!("{}.mdl", job.stem);
@@ -65,7 +65,7 @@ fn convert(
     batch: &Batch,
     job: &Job,
     opts: &ExportOptions,
-    games: &[PathBuf],
+    games: &Sources,
 ) -> crate::Result<Converted> {
     let mut ir = load(origin, &job.stem)?;
     let sources = sources(origin, batch, &job.stem, opts, games);

@@ -10,7 +10,7 @@ prybar --json decompile <inputs...> -o <dir> [-r] [--split-qc] [--flat] [--no-in
 prybar --json export <inputs...> -o <dir> [-r] [--flat] [--format glb|gltf] [--units meters|source] [--lods] [--no-animations] [--all-sequences] [--no-includes]
 prybar --json render <model> -o <out.png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice] [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background #rrggbb] [--no-includes]
 prybar --json deps <inputs...> [-r] [-g game] [--with <folder>]
-prybar --json bundle <inputs...> -o <dir|out.gma|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing]
+prybar --json bundle <inputs...> -o <dir|out.gma|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]
 prybar --json list <package> [--filter "models/*.mdl"] [--limit N]
 prybar --json unpack <package> -o <dir>
 prybar --json pack <dir> -o <out.vpk|out.gma>
@@ -29,7 +29,7 @@ prybar --json privacy
 
 - `--json` gives one JSON document on stdout; progress goes to stderr.
 - Exit codes: 0 ok, 1 internal, 2 usage, 3 not found, 4 invalid input, 5 I/O, 6 external tool, 7 partial batch.
-- Model inputs: a `.mdl`, a folder, a wildcard, or `pak_dir.vpk:models/props/crate.mdl`.
+- Model inputs: a `.mdl`, a folder, a wildcard, `pak_dir.vpk:models/props/crate.mdl`, or a whole package (`addon.gma`) for batch commands.
 - Keep companions (`.vvd`, `.vtx`, `.phy`, `.ani`) next to the `.mdl`.
 - Do not commit or redistribute decompiled game assets.
 

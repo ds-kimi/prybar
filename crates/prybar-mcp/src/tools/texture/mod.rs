@@ -49,7 +49,6 @@ impl Prybar {
 type Work = Box<dyn FnOnce() -> prybar_service::Result<Value> + Send>;
 
 fn encode(a: EncodeTextureArgs) -> prybar_service::Result<Work> {
-    prep::confirmed("overwrite", a.overwrite, a.confirm)?;
     let (input, out) = (
         guard::absolute("input", &a.input)?,
         guard::absolute("out", &a.out)?,
@@ -59,6 +58,11 @@ fn encode(a: EncodeTextureArgs) -> prybar_service::Result<Work> {
     let vtf = input
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("vtf"));
+    // Refused options first, or the user is asked to confirm for nothing.
+    if vtf {
+        s.flags_only(like.is_some())?;
+    }
+    prep::confirmed("overwrite", a.overwrite, a.confirm)?;
     Ok(Box::new(move || {
         run(&input, &out, like.as_deref(), &s, (vtf, a.overwrite))
     }))

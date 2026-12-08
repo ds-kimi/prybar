@@ -18,14 +18,17 @@ pub struct Batch {
 }
 
 pub fn expand(arg: &str, recursive: bool) -> Result<Batch> {
-    let (package, stems, root) = match ModelRef::parse(arg) {
+    let (package, stems, root) = match whole_package(ModelRef::parse(arg)) {
         ModelRef::Path(p) => {
             let (stems, root) = disk(&p, recursive)?;
             (None, stems, root)
         }
         ModelRef::Packed { package, inner } => {
             let package = Package::open(&package)?;
-            let stems = packed(&package, &inner, recursive);
+            // An empty inner path is the whole package: a game-layout
+            // package keeps no model at its top, so top-only would find
+            // nothing; `addon.gma` and `addon.gma:` mean every model.
+            let stems = packed(&package, &inner, recursive || inner.is_empty());
             (Some(package), stems, packed_root(&inner))
         }
     };
@@ -66,6 +69,31 @@ fn disk(path: &Path, recursive: bool) -> Result<(Vec<String>, String)> {
         .collect();
     out.sort();
     Ok((out, root.to_str().unwrap_or("").to_owned()))
+}
+
+/// A bare `addon.gma` or `pak_dir.vpk` names the whole package, so batch
+/// commands take an addon as it is. A VPK data archive (`pak01_000.vpk`,
+/// the `_NNN` name Valve's tools give only those) has no directory, so it
+/// stays a path and gets the usual "no .mdl matches", sibling or not.
+fn whole_package(parsed: ModelRef) -> ModelRef {
+    let ModelRef::Path(path) = parsed else {
+        return parsed;
+    };
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    let is_package = ["vpk", "gma", "apk", "hfs"]
+        .iter()
+        .any(|p| ext.eq_ignore_ascii_case(p));
+    let file_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+    let data_archive = ext.eq_ignore_ascii_case("vpk")
+        && (file_stem.rsplit_once('_'))
+            .is_some_and(|(_, n)| n.len() == 3 && n.bytes().all(|b| b.is_ascii_digit()));
+    match is_package && !data_archive && path.is_file() {
+        true => ModelRef::Packed {
+            package: path,
+            inner: String::new(),
+        },
+        false => ModelRef::Path(path),
+    }
 }
 
 fn stem(path: &Path) -> Option<String> {
