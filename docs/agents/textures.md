@@ -14,7 +14,7 @@ Short guide to the texture files Source reads, and how prybar writes them. For c
 - Input: PNG, TGA, JPEG, BMP. PSD is not read: save PNG or TGA from Photoshop.
 - Size: width and height must be powers of two (64, 128, 256, 512, 1024, 2048...), not necessarily equal. Anything else exits 4 with the nearest sizes; `--resize pot` resamples.
 - `--like original.vtf`: copies version, format, flags and mip count. Use it every time a texture replaces another; options you pass still win.
-- Changing only flags: give a `.vtf` as input; pixels are copied byte for byte. Animated, cubemap and volume VTFs can only be re-flagged this way, never re-encoded.
+- Changing only flags: give a `.vtf` as input; pixels are copied byte for byte. Animated, cubemap and volume VTFs can only be re-flagged this way, never re-encoded. Any encode option (`format`, `version`, `mips`, `normal`, `resize`, `like`) with a `.vtf` input is a usage error: decode it to PNG and encode that.
 
 ## Which format
 

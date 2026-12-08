@@ -48,6 +48,7 @@ fn to_vtf(a: &TextureArgs, input: &Path, dest: &Path, out: &Output) -> Result<()
         return Err(ServiceError::Usage(msg));
     }
     if is_vtf(input) {
+        s.flags_only(a.like.is_some())?;
         let edit = s.flags.clone();
         out.emit(&texture::edit_vtf_flags(input, &edit, Some(dest))?, pretty);
     } else {

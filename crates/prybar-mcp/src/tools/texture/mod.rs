@@ -72,6 +72,7 @@ fn run(
     (flags_only, overwrite): (bool, bool),
 ) -> prybar_service::Result<Value> {
     if flags_only {
+        s.flags_only(like.is_some())?;
         if out.exists() && !overwrite {
             let msg = format!(
                 "{} exists; pass overwrite and confirm to replace it",

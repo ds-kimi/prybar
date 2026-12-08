@@ -2,6 +2,7 @@
 //! small file helpers the encoder shares.
 
 use super::flags::{names, FlagEdit};
+use super::EncodeSettings;
 use crate::{Result, ServiceError};
 use prybar_vtf::Header;
 use serde::Serialize;
@@ -15,6 +16,31 @@ pub struct FlagsReport {
     pub after: u32,
     pub before_names: Vec<String>,
     pub after_names: Vec<String>,
+}
+
+impl EncodeSettings {
+    /// A `.vtf` input is only re-saved with new flags; any encode option
+    /// with it is refused instead of silently dropped. `like` is whether
+    /// a template was given too.
+    pub fn flags_only(&self, like: bool) -> Result<()> {
+        let given = [
+            ("format", self.format.is_some()),
+            ("version", self.version.is_some()),
+            ("mips", self.mips.is_some()),
+            ("normal", self.normal.is_some()),
+            ("resize", self.resize_pot),
+            ("like", like),
+        ];
+        let used: Vec<&str> = given.iter().filter(|g| g.1).map(|g| g.0).collect();
+        if used.is_empty() {
+            return Ok(());
+        }
+        Err(ServiceError::Usage(format!(
+            "a .vtf input is only re-saved with changed flags; {} need an image: \
+             decode the VTF to PNG and encode that",
+            used.join(", ")
+        )))
+    }
 }
 
 /// Applies `edit` to the flags of `file` and writes the result to `out`

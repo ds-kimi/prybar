@@ -33,6 +33,7 @@ When nothing was decompiled or exported the run exits with the failures' shared 
 | `<out> exists; pass --overwrite to replace it` | `texture` / `encode_texture` never replace a file silently; MCP also needs `confirm: true` |
 | `overwrite needs `confirm: true`; ask the user first` / `force needs ...` | `encode_texture`, `extract_skins` `overwrite` and `apply_skins` `force` replace files: ask the user, then pass `confirm: true` |
 | `resize: `V` is not `pot`` / `--resize` | the only resize mode is `pot` |
+| `a .vtf input is only re-saved with changed flags; <options> need an image` | `texture a.vtf -o b.vtf` / `encode_texture` with a `.vtf` input only change flags: decode it to PNG and encode that to change format, version, mips, normal, resize or like |
 | `format: `V` is not valid, use auto, lossless, ...` / `mode: ... use replace or variant` | `encode_texture` `format`, `apply_skins` `mode` take only those values |
 | `<dir> is already a skin work folder; pass overwrite ...` / `<dir> is not empty` | `skin extract` into a new or empty folder, or `--overwrite` (your edited PNGs there are replaced) |
 | `<out> is a file or package; apply writes an addon folder` | `skin apply -o` must be a folder; pack it afterwards with `pack` or `bundle` |
@@ -80,6 +81,7 @@ Format of the message: `<input>: <detail>`.
 | Detail | Cause and fix |
 |---|---|
 | `not an MDL file (magic ...)` | wrong file; check with `inspect` on another one |
+| `skin.json: <file>: path leaves the work folder` | a hand-edited `skin.json` names a file outside the work folder; `skin status`/`apply` refuse it. Extract again |
 | `MDL version N is not supported yet` | version outside 04-53 or a variant not implemented |
 | `<what> has invalid value N` | corrupt or modified model; check the `.vvd`/`.vtx` match the `.mdl` |
 | `read of N bytes at offset O exceeds buffer of S bytes` | truncated file |
