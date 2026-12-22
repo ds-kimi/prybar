@@ -1,6 +1,8 @@
 //! glTF skins as one Source skeleton, in bind pose.
 
 mod agree;
+#[cfg(test)]
+mod agree_tests;
 mod bind;
 mod bone;
 mod joints;
