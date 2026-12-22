@@ -184,10 +184,15 @@ cargo bench -p prybar-vpk -p prybar-gma -p prybar-mdl -p prybar-export -p prybar
 
 Decompiles a sample of real models from the local Garry's Mod install
 (GMod, HL2 and CS:S VPKs), rebuilds each with GMod's `studiomdl` in a
-temp game dir, re-parses the result and compares bones, vertex count
-(2% tolerance), sequences and frames, flexes and used materials. Needs
-Windows (or `PRYBAR_WINE` on Linux/macOS) and a GMod install found via
-`PRYBAR_GMOD_DIR` or Steam; without one it prints `skip:` and exits 0.
+temp game dir, re-parses the result and compares bones and their bind-pose
+positions, vertices and triangles per LOD (2% tolerance), body groups,
+sequences and frames, flexes, used materials, skins, attachments,
+collision solids and an untextured render of both (1% of pixels may
+change). Needs Windows (or `PRYBAR_WINE` on Linux/macOS) and a GMod
+install found via `PRYBAR_GMOD_DIR` or Steam; without one it prints
+`skip:` and exits 0.
+`studiomdl` is the one configured for `garrysmod` (`prybar games`), else
+`<GMod>/bin/studiomdl.exe`.
 
 ```sh
 scripts/roundtrip/roundtrip.sh 25            # 25 models per package
@@ -222,6 +227,25 @@ python3 -I scripts/verify/gltf_e2e.py target/release/prybar docs/evidence/gltf [
 exports each model, runs the validator and a Blender import, and checks that every mesh node keeps its vertices,
 triangles and shape keys in Blender, that bones and actions match the glTF, and that joints match `prybar inspect`.
 It prints one line per model and writes `report.json`; `--render` adds a Blender render per model to look at.
+
+```sh
+scripts/roundtrip/roundtrip.sh --mode gltf                    # three HL2 models, about 10 s
+scripts/roundtrip/roundtrip.sh --mode gltf --model a.mdl --model "pak_dir.vpk:models/b.mdl"
+```
+
+exports models with their LODs, sends each through Blender's importer and exporter, and compares what returns:
+bones and bind pose, vertices (position, normal, UV, weights, shape key moves), triangles, materials, skins, every
+animation key, and a Blender render of both. It also measures what Blender changes (dropped extras, renamed images, 24 fps
+resampling...) and fails when a Blender update changes one of those. `--includes` adds `$includemodel` sequences:
+minutes instead of seconds for an NPC. `PRYBAR_BLENDER` picks another Blender than the one on `PATH`. The report
+goes to `target/roundtrip/`, the files and renders to `target/roundtrip/gltf/`.
+
+```sh
+blender -b --factory-startup --python scripts/verify/blender_roundtrip.py -- in.glb out.glb [--defaults] [--edit change.py]
+blender -b --factory-startup --python scripts/verify/make_blend.py -- out.blend out.glb   # small rigged test model
+```
+
+`blender_roundtrip.py` is the trip on its own; `--edit` runs a Python file in Blender between import and export.
 
 ## Optional tools (VTF writer verification)
 

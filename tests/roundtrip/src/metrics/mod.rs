@@ -1,0 +1,58 @@
+mod body;
+mod rig;
+
+use prybar_mdl::ModelIr;
+use serde::Serialize;
+
+/// What a decompile must preserve for studiomdl to rebuild the same
+/// model. Positions and weights are left to the SMD tests: studiomdl
+/// re-welds and re-sorts vertices, so only counts survive a rebuild.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Metrics {
+    pub bones: Vec<String>,
+    pub vertices: usize,
+    /// `(name, frames of the first animation)` per sequence.
+    pub sequences: Vec<(String, usize)>,
+    pub flexes: usize,
+    pub materials: Vec<String>,
+    /// `(name, choices)` per body part.
+    pub body_parts: Vec<(String, usize)>,
+    /// Triangles over every choice, per LOD.
+    pub lod_triangles: Vec<usize>,
+    /// Per used material slot, its material in every skin family.
+    pub skins: Vec<Vec<String>>,
+    /// `(name, bone)` in file order.
+    pub attachments: Vec<(String, String)>,
+    pub solids: usize,
+    /// Model-space position of every bone in the bind pose.
+    pub bind: Vec<[f32; 3]>,
+}
+
+impl Metrics {
+    pub fn of(ir: &ModelIr) -> Self {
+        let vertices = ir
+            .body_parts
+            .iter()
+            .flat_map(|b| &b.models)
+            .map(body::referenced)
+            .sum();
+        let materials = body::used_materials(ir);
+        Self {
+            bones: ir
+                .bones
+                .iter()
+                .map(|b| b.name.to_ascii_lowercase())
+                .collect(),
+            vertices,
+            sequences: rig::sequences(ir),
+            flexes: ir.flex_descs.len(),
+            materials,
+            body_parts: body::parts(ir),
+            lod_triangles: body::lod_triangles(ir),
+            skins: rig::skins(ir),
+            attachments: rig::attachments(ir),
+            solids: ir.physics.as_ref().map_or(0, |p| p.solids.len()),
+            bind: rig::bind(ir),
+        }
+    }
+}

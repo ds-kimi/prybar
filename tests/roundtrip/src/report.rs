@@ -1,6 +1,17 @@
-use crate::case::CaseResult;
+use serde::Serialize;
 use std::fmt::Write;
 use std::path::Path;
+
+/// Where one model ended: `stage` is the step that stopped it.
+#[derive(Debug, Serialize)]
+pub struct CaseResult {
+    pub model: String,
+    pub stage: &'static str,
+    pub diffs: Vec<String>,
+    /// What the Blender leg measured (`gltf` mode only).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub facts: Vec<String>,
+}
 
 /// `roundtrip.json` for scripts and `roundtrip.md` for people.
 pub fn write(dir: &Path, results: &[CaseResult]) -> std::io::Result<()> {
@@ -23,6 +34,12 @@ fn markdown(results: &[CaseResult]) -> String {
     for r in results.iter().filter(|r| r.stage != "pass") {
         let why = r.diffs.join("; ").replace('|', "\\|");
         let _ = writeln!(s, "| `{}` | {} | {} |", r.model, r.stage, why);
+    }
+    for r in results.iter().filter(|r| !r.facts.is_empty()) {
+        let _ = writeln!(s, "\n## `{}`\n", r.model);
+        for f in &r.facts {
+            let _ = writeln!(s, "- {f}");
+        }
     }
     s
 }
