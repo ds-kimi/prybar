@@ -4,17 +4,18 @@ use std::collections::{HashMap, HashSet};
 use prybar_gltf::convention::Record;
 
 use super::families::families;
-use super::maps;
 use super::table::{Made, Table};
+use super::{maps, trim};
 use crate::read::{Gltf, Primitive, TextureRef};
 use crate::report::ImportReport;
+use crate::tree::Tree;
 
 const EDITED: &str = "A mesh has a material that none of its skins has, as after a change in \
      Blender: it is used for skin 0, the other skins are unchanged";
 
 /// Skin slots: meshes that wear the same material in every family share
-/// one. Source finds a slot by its material in family 0, so no two slots
-/// may share that one.
+/// one. Source finds a slot by its material in family 0, so in the end
+/// no two may share that one.
 pub struct Slots<'a> {
     table: Table<'a>,
     families: Vec<Option<usize>>,
@@ -24,19 +25,20 @@ pub struct Slots<'a> {
     known: HashMap<Vec<usize>, usize>,
     /// Material per family, for each slot.
     slots: Vec<Vec<usize>>,
-    /// Materials some slot wears in family 0.
-    first: HashSet<usize>,
 }
 
 impl<'a> Slots<'a> {
-    pub fn new(gltf: &'a Gltf, record: Option<&'a Record>, report: &mut ImportReport) -> Self {
+    pub fn new(
+        (gltf, tree): (&'a Gltf, &Tree),
+        record: Option<&'a Record>,
+        report: &mut ImportReport,
+    ) -> Self {
         Slots {
             table: Table::new(&gltf.materials, record),
-            families: families(gltf, report),
+            families: families((gltf, tree), report),
             of_primitive: HashMap::new(),
             known: HashMap::new(),
             slots: Vec::new(),
-            first: HashSet::new(),
         }
     }
 
@@ -57,39 +59,21 @@ impl<'a> Slots<'a> {
         }
         let table = &mut self.table;
         let key: Vec<usize> = looks.into_iter().map(|m| table.get(m)).collect();
-        let slot = match self.known.get(&key) {
-            Some(&slot) => slot,
-            None => self.add(key, report),
-        };
+        let next = self.slots.len();
+        let slot = *self.known.entry(key.clone()).or_insert(next);
+        if slot == next {
+            maps::placed_apart(&self.table, &key, report);
+            self.slots.push(key);
+        }
         self.of_primitive.insert(at, slot);
         slot
-    }
-
-    fn add(&mut self, key: Vec<usize>, report: &mut ImportReport) -> usize {
-        let mut worn = key.clone();
-        maps::placed_apart(&self.table, &worn, report);
-        if !self.first.insert(worn[0]) {
-            let copy = self.table.copy(worn[0]);
-            let name = |m: usize| &self.table.made[m].name;
-            report.fixes.push(format!(
-                "Material {} changes with the skin on one mesh and not the same way on another: \
-                 the second uses a copy, {}",
-                name(worn[0]),
-                name(copy)
-            ));
-            self.first.insert(copy);
-            worn[0] = copy;
-        }
-        self.slots.push(worn);
-        self.known.insert(key, self.slots.len() - 1);
-        self.slots.len() - 1
     }
 }
 
 impl Slots<'_> {
-    /// The color texture of `slot` in skin 0, which the UVs follow.
-    pub fn color(&self, slot: usize) -> Option<&TextureRef> {
-        self.table.color(self.slots.get(slot)?[0])
+    /// The texture that places the UVs of `slot`, which follow skin 0.
+    pub fn placing(&self, slot: usize) -> Option<&TextureRef> {
+        self.table.placing(self.slots.get(slot)?[0])
     }
 
     /// How many slots there are.
@@ -97,19 +81,12 @@ impl Slots<'_> {
         self.slots.len()
     }
 
-    /// Leaves out the last skins while they need more than `max`
-    /// materials, and tells how many the rest needs.
-    pub fn trim(&mut self, max: usize, report: &mut ImportReport) -> usize {
-        let mut used: HashSet<usize> = self.first.clone();
-        let mut kept = 1;
-        for f in 1..self.families.len() {
-            let more: HashSet<usize> = self.slots.iter().map(|s| s[f]).collect();
-            if used.union(&more).count() > max {
-                break;
-            }
-            used.extend(more);
-            kept = f + 1;
-        }
+    /// Ends the slots once every mesh is read: leaves out the last skins
+    /// while they need more than `max` materials, then gives slots that
+    /// share their skin 0 material a copy each. Tells how many materials
+    /// there are, and what became of each slot given out before.
+    pub fn settle(&mut self, max: usize, report: &mut ImportReport) -> (usize, Vec<usize>) {
+        let (kept, used) = trim::fitting(&self.slots, self.families.len(), max);
         let all = self.families.len();
         if kept < all {
             self.families.truncate(kept);
@@ -119,7 +96,36 @@ impl Slots<'_> {
                  materials, those of every skin together"
             ));
         }
-        used.len()
+        let mut known: HashMap<Vec<usize>, usize> = HashMap::new();
+        let mut first = HashSet::new();
+        let mut place = Vec::new();
+        for mut worn in std::mem::take(&mut self.slots) {
+            worn.truncate(kept);
+            let next = self.slots.len();
+            let slot = *known.entry(worn.clone()).or_insert(next);
+            place.push(slot);
+            if slot == next {
+                if !first.insert(worn[0]) {
+                    worn[0] = self.copy(worn[0], report);
+                }
+                self.slots.push(worn);
+            }
+        }
+        (used, place)
+    }
+
+    /// A copy of a material that one mesh changes with the skin and
+    /// another does not change the same way.
+    fn copy(&mut self, material: usize, report: &mut ImportReport) -> usize {
+        let copy = self.table.copy(material);
+        let name = |m: usize| &self.table.made[m].name;
+        report.fixes.push(format!(
+            "Material {} changes with the skin on one mesh and not the same way on another: \
+             the second uses a copy, {}",
+            name(material),
+            name(copy)
+        ));
+        copy
     }
 
     /// The materials, those of family 0 first and in slot order as

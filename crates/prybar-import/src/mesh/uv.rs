@@ -12,7 +12,7 @@ pub struct Uv<'a> {
 }
 
 impl<'a> Uv<'a> {
-    /// `texture` is the color texture of the material in skin 0.
+    /// `texture` is the one the UVs follow, of the material in skin 0.
     pub fn open(
         doc: &'a Doc,
         prim: &Primitive,

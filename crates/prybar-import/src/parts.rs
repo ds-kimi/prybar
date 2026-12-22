@@ -28,7 +28,7 @@ pub fn parts(cx: &mut Context<'_>, record: Option<&Record>) -> Result<Vec<BodyPa
         });
     }
     number(&mut out);
-    totals(cx, &out)?;
+    totals(cx, &mut out)?;
     Ok(out)
 }
 
@@ -42,8 +42,13 @@ fn number(parts: &mut [BodyPart]) {
 }
 
 /// The limits only known once everything is read, and what was changed.
-fn totals(cx: &mut Context<'_>, parts: &[BodyPart]) -> Result<(), Error> {
-    let used = cx.slots.trim(MAX_MATERIALS, cx.report);
+fn totals(cx: &mut Context<'_>, parts: &mut [BodyPart]) -> Result<(), Error> {
+    let (used, slots) = cx.slots.settle(MAX_MATERIALS, cx.report);
+    let models = parts.iter_mut().flat_map(|p| &mut p.models);
+    for mesh in models.flat_map(|m| &mut m.meshes) {
+        let slot = usize::try_from(mesh.material).ok();
+        mesh.material = slot.and_then(|s| slots.get(s)).map_or(0, |&s| s as i32);
+    }
     let count = ("materials", used, MAX_MATERIALS);
     limits::check(cx.report, count, "Merge materials that share a texture.")?;
     let models = parts.iter().flat_map(|p| &p.models);

@@ -33,9 +33,9 @@ pub fn unread(doc: &Doc, made: &[Made], report: &mut ImportReport) {
 /// their textures differently: its only UVs follow the first.
 pub fn placed_apart(table: &Table<'_>, worn: &[usize], report: &mut ImportReport) {
     // Without a texture there is nothing to misplace.
-    let textured = worn.iter().filter(|m| table.color(**m).is_some());
-    let first = placed(table.color(worn[0]));
-    let mut other = textured.filter(|m| placed(table.color(**m)) != first);
+    let textured = worn.iter().filter(|m| table.placing(**m).is_some());
+    let first = placed(table.placing(worn[0]));
+    let mut other = textured.filter(|m| placed(table.placing(**m)) != first);
     let other = other.next();
     if let Some(&other) = other {
         report.warn(format!(
@@ -81,7 +81,7 @@ fn left_out(used: &[&Material]) -> Vec<&'static str> {
 fn apart(m: &Material) -> bool {
     let base = m.pbr_metallic_roughness.base_color_texture.as_ref();
     let bump = m.normal_texture.as_ref();
-    bump.is_some() && placed(bump) != placed(base)
+    base.is_some() && bump.is_some() && placed(bump) != placed(base)
 }
 
 /// Whether a texture the import reads is mirrored each time it repeats.

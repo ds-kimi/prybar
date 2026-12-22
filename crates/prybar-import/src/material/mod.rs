@@ -9,6 +9,7 @@ mod maps;
 mod name;
 mod slots;
 mod table;
+mod trim;
 
 pub use image::Picture;
 pub use look::{looks, Look, Map};

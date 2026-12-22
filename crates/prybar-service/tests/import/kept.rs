@@ -1,3 +1,4 @@
+// limits: allow fns -- one test per thing that must survive
 use std::path::Path;
 
 use prybar_gltf::{export, export_with, Options};
@@ -74,4 +75,18 @@ fn a_copy_of_a_game_material_is_the_games() {
         .path()
         .join("out/materials/models/test/skin_skin_copy.vmt");
     assert_eq!(std::fs::read(copy).unwrap(), vmt);
+}
+
+/// Even when told to overwrite: a checker never takes the place of a
+/// texture that is only missing from the file.
+#[test]
+fn an_unreadable_image_never_replaces_a_texture() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut doc = export_with(&skinned(), &Options::default(), &mut Painted);
+    for image in doc.json["images"].as_array_mut().unwrap() {
+        *image = serde_json::json!({ "uri": "gone.png" });
+    }
+    let (_, report) = run(&doc.glb().unwrap(), dir.path(), true);
+    assert!(!report.textures.is_empty());
+    assert!(report.textures.iter().all(|t| t.vtf.contains("_missing")));
 }

@@ -106,3 +106,45 @@ fn skins_past_the_material_limit_are_dropped() {
     assert_eq!(back.report.skins.len(), 32);
     assert!(back.report.warnings[0].contains("first 32 of 40 skins"));
 }
+
+/// The copies a skin needs go away with it: without skins this is one
+/// material.
+#[test]
+fn a_skin_that_needs_too_many_copies_is_dropped() {
+    let mut file = File::triangle();
+    let prim = file.json["meshes"][0]["primitives"][0].clone();
+    let prims = (1..41).map(|i| {
+        let mut prim = prim.clone();
+        prim["material"] = json!(0);
+        let maps = json!([{ "material": i, "variants": [1] }]);
+        prim["extensions"] = json!({ "KHR_materials_variants": { "mappings": maps } });
+        prim
+    });
+    file.json["meshes"][0]["primitives"] = prims.collect();
+    let named = |i: usize| json!({ "name": format!("m{i}") });
+    file.json["materials"] = (0..41).map(named).collect();
+    let variants = json!([{ "name": "plain" }, { "name": "party" }]);
+    file.json["extensions"] = json!({ "KHR_materials_variants": { "variants": variants } });
+    let back = read(&file).unwrap();
+    assert_eq!(families(&back), ["m0"]);
+    let meshes = &back.ir.body_parts[0].models[0].meshes;
+    assert!(meshes.iter().all(|m| m.material == 0));
+}
+
+/// A mesh the scene does not show has no say in what skin 0 is.
+#[test]
+fn unused_meshes_do_not_move_the_skins() {
+    let mut file = File::triangle();
+    let mut mesh = file.json["meshes"][0].clone();
+    file.json["materials"] = json!([{ "name": "a" }, { "name": "b" }]);
+    let maps = json!([{ "material": 0, "variants": [0] }, { "material": 1, "variants": [1] }]);
+    let maps = json!({ "KHR_materials_variants": { "mappings": maps } });
+    let variants = json!([{ "name": "red" }, { "name": "gold" }]);
+    file.json["extensions"] = json!({ "KHR_materials_variants": { "variants": variants } });
+    for (mesh, material) in [(&mut file.json["meshes"][0], 0), (&mut mesh, 1)] {
+        mesh["primitives"][0]["material"] = json!(material);
+        mesh["primitives"][0]["extensions"] = maps.clone();
+    }
+    file.json["meshes"].as_array_mut().unwrap().push(mesh);
+    assert_eq!(families(&read(&file).unwrap()), ["a", "b"]);
+}

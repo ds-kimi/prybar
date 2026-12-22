@@ -44,7 +44,7 @@ impl<'a> Source<'a> {
         Ok(Source {
             position: position.ok_or_else(|| Error::invalid("it has no positions"))?,
             normal: get("NORMAL", "VEC3")?,
-            uv: Uv::open(cx.doc, prim, cx.slots.color(slot))?,
+            uv: Uv::open(cx.doc, prim, cx.slots.placing(slot))?,
             sets,
             turn: DMat3::from_mat4(place.matrix).inverse().transpose(),
         })

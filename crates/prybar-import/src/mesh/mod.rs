@@ -11,6 +11,7 @@ mod weights;
 mod weld;
 
 pub use choice::build;
+pub use primitive::solid;
 pub use uv::placed;
 
 use glam::DMat4;
@@ -51,7 +52,7 @@ impl<'a> Context<'a> {
         report: &'a mut ImportReport,
         record: Option<&'a Record>,
     ) -> Self {
-        let slots = Slots::new(&doc.gltf, record, report);
+        let slots = Slots::new((&doc.gltf, tree), record, report);
         Context {
             doc,
             tree,
@@ -69,9 +70,9 @@ impl<'a> Context<'a> {
     /// Stops a file with far too many materials before it fills the
     /// memory; near the limit the whole count is told at the end.
     fn slots_left(&self) -> Result<(), Error> {
-        let most = MAX_MATERIALS * 8;
+        let most = MAX_MATERIALS * 128;
         if self.slots.count() > most {
-            let why = format!("The model has over {most} materials, Source allows {MAX_MATERIALS}");
+            let why = format!("The skins of the model change over {most} meshes apart, Source allows {MAX_MATERIALS}");
             return Err(Error::Limit(why));
         }
         Ok(())

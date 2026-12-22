@@ -23,6 +23,9 @@ pub struct Paint {
 /// [`Paint`], its numbers as bits so it can be looked up.
 type Key = (Option<Map>, [u32; 4], Option<u32>);
 
+/// The image of a [`Paint`] could not be read; the report says why.
+struct Unreadable;
+
 /// The VTFs written so far: materials that share an image share its file.
 pub struct Textures<'a> {
     pub import: &'a Import,
@@ -58,8 +61,13 @@ impl<'a> Textures<'a> {
             return Ok(known.clone());
         }
         let path = match self.pixels(&paint) {
-            Some((image, nearest)) => self.write(image, (&paint, nearest), wanted)?,
-            None => None,
+            Ok((image, nearest)) => self.write(image, (&paint, nearest), wanted)?,
+            // Under a name of its own: never over a good texture.
+            Err(_) if paint.normal.is_none() => {
+                let wanted = format!("{wanted}_missing");
+                self.write(picture::checker(), (&paint, true), &wanted)?
+            }
+            Err(_) => None,
         };
         self.known.insert(key, path.clone());
         Ok(path)
@@ -68,7 +76,7 @@ impl<'a> Textures<'a> {
 
 impl Textures<'_> {
     /// The pixels as Source wants them, and whether to keep them hard.
-    fn pixels(&mut self, paint: &Paint) -> Option<(Image, bool)> {
+    fn pixels(&mut self, paint: &Paint) -> std::result::Result<(Image, bool), Unreadable> {
         let picture = paint.map.map(|m| &self.import.images[m.image]);
         let mut image = match picture.map(|p| (p, picture::decode(p))) {
             None => picture::white(),
@@ -82,7 +90,7 @@ impl Textures<'_> {
                 self.warn(format!(
                     "Image {name:?} could not be read ({why}): {instead}"
                 ));
-                return paint.normal.is_none().then(|| (picture::checker(), true));
+                return Err(Unreadable);
             }
         };
         if let Some(strength) = paint.normal {
@@ -93,7 +101,7 @@ impl Textures<'_> {
         } else if paint.color != [1.0; 4] {
             image.tint(paint.color);
         }
-        Some((image, paint.map.is_some_and(|m| m.nearest)))
+        Ok((image, paint.map.is_some_and(|m| m.nearest)))
     }
 
     fn write(

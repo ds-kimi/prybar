@@ -86,10 +86,12 @@ impl<'a> Table<'a> {
 }
 
 impl Table<'_> {
-    /// The color texture of model material `at`.
-    pub fn color(&self, at: usize) -> Option<&TextureRef> {
+    /// The texture of model material `at` that places its UVs: the color,
+    /// or the normal map when there is no other.
+    pub fn placing(&self, at: usize) -> Option<&TextureRef> {
         let source = self.list.get(self.made[at].source?)?;
-        source.pbr_metallic_roughness.base_color_texture.as_ref()
+        let color = source.pbr_metallic_roughness.base_color_texture.as_ref();
+        color.or(source.normal_texture.as_ref())
     }
 
     /// The material `name` that looks like `source`, new if need be.
