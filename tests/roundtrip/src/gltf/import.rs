@@ -70,6 +70,7 @@ fn shape(mut scene: Scene) -> Scene {
     // engine does not tell apart.
     let lower = |name: &mut String| name.make_ascii_lowercase();
     scene.materials.iter_mut().for_each(lower);
+    scene.materials.sort();
     // The armature's own name is the model's, which only the record keeps.
     let bones = scene.joint_order.clone();
     let roots = scene
