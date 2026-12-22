@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 
 use glam::{DMat4, DQuat, DVec3};
+use prybar_gltf::convention::Names;
 use prybar_mdl::anim::math::quat_to_euler;
 use prybar_mdl::ir::Bone;
 
-use crate::body::Names;
 use crate::read::Gltf;
 use crate::report::ImportReport;
 use crate::space::rigid;

@@ -14,11 +14,13 @@ pub fn restore(parts: &mut [Part], record: Option<&Record>) {
     parts.sort_by_key(|p| place.get(p.name.as_str()).copied().unwrap_or(usize::MAX));
     for part in parts {
         let known = place.get(part.name.as_str()).and_then(|&i| recorded.get(i));
+        let extras = known.is_none();
         let names = known.into_iter().flat_map(|p| &p.choices);
         let place: HashMap<&str, u64> = names.map(String::as_str).zip(0..).collect();
         part.choices.sort_by_key(|c| {
             let place = place.get(c.name.as_str()).copied();
-            place.or(c.at).unwrap_or(u64::MAX)
+            // A copied object keeps the index of the original in its extras.
+            place.or(c.at.filter(|_| extras)).unwrap_or(u64::MAX)
         });
     }
 }

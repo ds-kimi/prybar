@@ -1,10 +1,13 @@
 //! Our export changed the way Blender changes it.
 
+mod edits;
+mod joints;
+
 use prybar_gltf::{export, Options, Units};
 use prybar_import::Origin;
 use serde_json::json;
 
-use super::support::*;
+use crate::support::*;
 
 /// Every change at once; `extras` keeps the custom properties.
 pub fn through_blender(units: Units, extras: bool) -> File {

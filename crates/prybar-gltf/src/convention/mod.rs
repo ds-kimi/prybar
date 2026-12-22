@@ -5,14 +5,19 @@
 
 mod name;
 mod record;
+mod unique;
 
 pub use name::{choice_name, parse_choice, ChoiceName};
 pub use record::{MaterialPaths, Record, RecordedPart, RecordedSequence, RECORD_VERSION};
+pub use unique::Names;
 
 use crate::Units;
 
 /// Key of the data string in a node's `extras`.
 pub const EXTRAS_KEY: &str = "prybar";
+/// How many nodes of a model without bones carry the string, and how many
+/// are tried. One is enough; the rest survive an edit that deletes it.
+pub const MAX_COPIES: usize = 8;
 /// Meters in one Source unit (an inch).
 pub const METERS_PER_UNIT: f64 = 0.0254;
 /// -90 degrees about X (x, y, z, w): Source's Z up to glTF's Y up.

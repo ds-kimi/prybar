@@ -16,12 +16,12 @@ pub fn build(
     let label = format!("{part}/{}", choice.name);
     let levels = levels(cx, &label, choice)?;
     let mut buckets = Vec::new();
-    for (level, (_, nodes)) in levels.iter().enumerate() {
+    for (level, nodes) in levels.iter().enumerate() {
         for &mesh in *nodes {
             node::add(cx, mesh, (level, levels.len()), &mut buckets)?;
         }
     }
-    let switches = levels.iter().map(|l| switch(record, l.0));
+    let switches = (0..levels.len()).map(|n| switch(record, n));
     let mut switches: Vec<f32> = switches.collect();
     if !levels.is_empty() && buckets.iter().all(|b| b.lods[0].is_empty()) {
         cx.report.warn(format!(
@@ -38,29 +38,43 @@ pub fn build(
     })
 }
 
-/// Distance LOD `n` takes over at: the recorded one, else 10 per level.
+/// Distance LOD `n` takes over at: the recorded one, else 10 past the
+/// level before it. A shadow LOD (negative) is no distance to go on from.
 fn switch(record: Option<&Record>, n: usize) -> f32 {
-    let known = record.and_then(|r| r.lods.get(n)).copied();
-    known.unwrap_or(n as f32 * 10.0)
+    let known = record.map_or(&[][..], |r| &r.lods);
+    let last = known.iter().copied().fold(0.0, f32::max);
+    let past = (n + 1).saturating_sub(known.len().max(1));
+    known.get(n).copied().unwrap_or(last + past as f32 * 10.0)
 }
 
-/// The LODs to build, `(number, mesh nodes)`. Without a full-detail mesh
-/// the best one left is the reference. Empty for a blank choice.
+/// The mesh nodes of each LOD, LOD 0 first. `$lod` counts levels for the
+/// whole model, so a level this choice lacks repeats the one before it
+/// (LOD 0 the one after). Empty for a blank choice.
 fn levels<'c>(
     cx: &mut Context<'_>,
     label: &str,
     choice: &'c Choice,
-) -> Result<Vec<(usize, &'c [usize])>, Error> {
-    let all = choice.levels.iter().map(|(n, nodes)| (*n, &nodes[..]));
-    let out: Vec<_> = all.skip_while(|l| l.1.is_empty()).collect();
-    if let Some((n, _)) = out.first().filter(|l| l.0 > 0) {
+) -> Result<Vec<&'c [usize]>, Error> {
+    let first = choice.levels.iter().find(|l| !l.1.is_empty());
+    let (Some((n, mut nodes)), Some((&last, _))) = (first, choice.levels.last_key_value()) else {
+        return Ok(Vec::new());
+    };
+    if *n > 0 {
         cx.report
             .warn(format!("{label} has no LOD 0 mesh; its LOD {n} is used"));
     }
-    if out.len() > MAX_LODS {
-        let count = out.len();
-        let why = format!("{label} has {count} LODs, Source allows {MAX_LODS}");
+    if last >= MAX_LODS {
+        let why = format!("{label} has a LOD {last}, Source allows {MAX_LODS} levels, 0 included");
         return Err(Error::Limit(why));
+    }
+    let mut out = Vec::new();
+    for level in 0..=last {
+        nodes = choice
+            .levels
+            .get(&level)
+            .filter(|_| level > *n)
+            .unwrap_or(nodes);
+        out.push(&nodes[..]);
     }
     Ok(out)
 }

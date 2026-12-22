@@ -1,9 +1,14 @@
+mod materials;
+mod posed;
+mod skin;
+mod sparse;
+
 use glam::Vec3;
 use prybar_gltf::Units;
 use prybar_import::{import, NoFiles, Options, Origin, Up};
 use serde_json::json;
 
-use super::support::{read, File};
+use crate::support::{read, File};
 
 fn close(a: [f32; 3], b: [f32; 3]) {
     let ok = a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-3);

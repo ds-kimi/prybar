@@ -37,7 +37,7 @@ pub fn add(
 fn placement<'a>(cx: &Context<'a>, node: usize) -> Result<Placement<'a>, Error> {
     let skeleton = cx.skeleton;
     let mut above = cx.tree.ancestors(node);
-    let above = above.find_map(|a| skeleton.of_node.get(&a));
+    let above = above.find_map(|a| Some((a, *skeleton.of_node.get(&a)?)));
     let skin = cx.doc.gltf.nodes[node].skin;
     let skin = skin.map(|s| skeleton.skins.get(s));
     // Every skin is there unless they hold no joint at all.
@@ -45,9 +45,10 @@ fn placement<'a>(cx: &Context<'a>, node: usize) -> Result<Placement<'a>, Error> 
         return Err(Error::invalid("its skin does not exist"));
     }
     let skin = skin.flatten();
+    let own = cx.space * cx.tree.world[node];
     Ok(Placement {
-        matrix: skin.map_or_else(|| cx.space * cx.tree.world[node], |s| s.place),
+        matrix: skin.map_or_else(|| skeleton.unpose(above.map(|a| a.0)) * own, |s| s.place),
         joints: skin.map(|s| &s.bones[..]),
-        fallback: above.copied().unwrap_or(0),
+        fallback: above.map_or(0, |a| a.1),
     })
 }

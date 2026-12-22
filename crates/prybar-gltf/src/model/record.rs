@@ -1,21 +1,23 @@
-use prybar_mdl::ir::{BodyPart, ModelIr};
+use prybar_mdl::ir::{ModelIr, Vec3};
 use prybar_scene::{mesh, pose};
 use serde_json::Value;
 
-use super::labels::labels;
 use super::State;
-use crate::convention::{Record, RecordedPart, RecordedSequence, EXTRAS_KEY, RECORD_VERSION};
+use crate::convention::{Record, RecordedSequence, EXTRAS_KEY, MAX_COPIES, RECORD_VERSION};
 use crate::Options;
 
-/// Puts the data string on the armature, or on every mesh node of a
+/// Puts the data string on the armature, or on the first mesh nodes of a
 /// model without bones: Blender keeps the extras of both.
 pub fn attach(ir: &ModelIr, opts: &Options, root: Option<usize>, st: &mut State<'_>) {
     let text = record(ir, opts, st).to_text();
     let nodes = st.nodes.iter_mut().enumerate();
-    for (_, node) in nodes.filter(|(i, n)| match root {
+    let holders = nodes.filter(|(i, n)| match root {
         Some(root) => *i == root,
         None => n["mesh"].is_u64(),
-    }) {
+    });
+    // Not on every node: a hostile model with thousands of choices would
+    // multiply a string that itself lists them all.
+    for (_, node) in holders.take(MAX_COPIES) {
         node["extras"][EXTRAS_KEY] = Value::from(text.as_str());
     }
 }
@@ -26,22 +28,21 @@ fn record(ir: &ModelIr, opts: &Options, st: &State<'_>) -> Record {
     // the level knows its distance.
     let switch = |l: usize| models().find_map(|m| m.lods.get(l)).map(|l| l.switch_point);
     let finite = |x: f32| if x.is_finite() { x } else { 0.0 };
-    let part = |(i, p): (usize, &BodyPart)| RecordedPart {
-        name: labels(ir, (i, 0)).0,
-        choices: (0..p.models.len()).map(|m| labels(ir, (i, m)).1).collect(),
-    };
+    let point = |p: Vec3| Some(p).filter(|p| p.iter().all(|c| c.is_finite()));
     Record {
         v: RECORD_VERSION,
         units: opts.units,
         modelname: ir.name.clone(),
         material_dirs: ir.material_dirs.clone(),
         bones: ir.bones.iter().map(|b| b.name.clone()).collect(),
-        body_parts: ir.body_parts.iter().enumerate().map(part).collect(),
+        body_parts: st.labels.clone(),
         lods: (0..mesh::lods(ir))
             .map(|l| finite(switch(l).unwrap_or(0.0)))
             .collect(),
         surface_prop: ir.surface_prop.clone(),
         flags: ir.flags,
+        illum_position: point(ir.illum_position),
+        eye_position: point(ir.eye_position),
         sequences: sequences(ir, opts, &st.sequences),
         include_models: ir.include_models.iter().map(|m| m.path.clone()).collect(),
         materials: st.mats.paths.clone(),

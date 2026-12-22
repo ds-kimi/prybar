@@ -1,6 +1,7 @@
 use glam::{DMat3, DMat4, DVec3};
 use prybar_mdl::ir::Vertex;
 
+use super::uv::Uv;
 use super::{weights, Context};
 use crate::read::{Accessor, Primitive};
 use crate::Error;
@@ -19,7 +20,7 @@ pub struct Placement<'a> {
 pub struct Source<'a> {
     pub position: Accessor<'a>,
     pub normal: Option<Accessor<'a>>,
-    uv: Option<Accessor<'a>>,
+    uv: Uv<'a>,
     sets: Vec<(Accessor<'a>, Accessor<'a>)>,
     /// Takes normals along with [`Placement::matrix`].
     turn: DMat3,
@@ -39,7 +40,7 @@ impl<'a> Source<'a> {
         Ok(Source {
             position: position.ok_or_else(|| Error::invalid("it has no positions"))?,
             normal: get("NORMAL", "VEC3")?,
-            uv: get("TEXCOORD_0", "VEC2")?,
+            uv: Uv::open(cx.doc, prim)?,
             sets,
             turn: DMat3::from_mat4(place.matrix).inverse().transpose(),
         })
@@ -54,14 +55,12 @@ impl<'a> Source<'a> {
         (place, flat): (&Placement<'_>, DVec3),
     ) -> Option<Vertex> {
         let position = self.point(i, place)?.as_vec3();
-        let read = |a: &Option<Accessor<'_>>| match a {
-            Some(a) => a.get(i),
-            None => Some([0.0; 16]),
+        let normal = match &self.normal {
+            Some(normals) => self.turn * DVec3::from_slice(&normals.get(i)?),
+            None => flat,
         };
-        let normal = self.turn * DVec3::from_slice(&read(&self.normal)?);
         let normal = normal.try_normalize().unwrap_or(flat);
-        let uv = read(&self.uv)?;
-        let uv = [uv[0] as f32, uv[1] as f32];
+        let uv = self.uv.get(i)?;
         let bones = (place.joints.unwrap_or(&[]), place.fallback);
         let weights = match place.joints {
             Some(_) => weights::vertex(cx, &self.sets, i, bones)?,

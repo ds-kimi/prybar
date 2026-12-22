@@ -13,10 +13,19 @@ const HELPER: &str = "neutral_bone";
 pub const ADVICE: &str = "Remove control bones, or export deform bones only (Armature > \
      Deformation Bones Only).";
 
-/// Every joint node of the file once, in tree order, without the helper.
+/// The skins that shown meshes use: a file may hold other scenes.
+pub fn used(doc: &Doc, tree: &Tree) -> HashSet<usize> {
+    let shown = tree.order[..tree.shown].iter().map(|&i| &doc.gltf.nodes[i]);
+    let skinned = shown.filter(|n| n.mesh.is_some());
+    skinned.filter_map(|n| n.skin).collect()
+}
+
+/// Every joint node of those skins once, in tree order, without the helper.
 pub fn real(doc: &Doc, tree: &Tree, record: Option<&Record>) -> Result<Vec<usize>, Error> {
     let mut found = HashSet::new();
-    for (i, skin) in doc.gltf.skins.iter().enumerate() {
+    let used = used(doc, tree);
+    let skins = doc.gltf.skins.iter().enumerate();
+    for (i, skin) in skins.filter(|(i, _)| used.contains(i)) {
         found.extend(own(doc, skin).map_err(|why| match why {
             Error::Invalid(why) => Error::Invalid(format!("Skin {i} {why}")),
             limit => limit,

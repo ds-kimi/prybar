@@ -22,6 +22,7 @@ pub(crate) use state::{Room, State};
 /// each with a note in [`Document::notes`].
 pub fn export_with(ir: &ModelIr, opts: &Options, textures: &mut dyn Textures) -> Document {
     let mut st = State::new(textures);
+    st.labels = labels::labels(ir);
     let name = stem(&ir.name);
     let root = conversion(opts.units, json!({ "name": name }));
     let skel = skeleton::build(ir, root, &mut st.nodes, &mut st.buf);

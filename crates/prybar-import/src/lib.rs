@@ -12,6 +12,7 @@
 
 mod body;
 mod error;
+mod finish;
 mod limits;
 mod mesh;
 mod model;

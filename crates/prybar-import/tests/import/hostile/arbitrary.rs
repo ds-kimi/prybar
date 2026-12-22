@@ -6,7 +6,7 @@ use proptest::prelude::*;
 use proptest::sample::select;
 use serde_json::{json, Value};
 
-use super::support::{read, rig, File};
+use crate::support::{read, rig, File};
 use prybar_import::{import, NoFiles, Options};
 
 fn index() -> impl Strategy<Value = Value> {

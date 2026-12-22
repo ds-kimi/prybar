@@ -10,8 +10,10 @@ mod percent;
 mod uri;
 
 pub use accessor::Accessor;
-pub use json::{Gltf, Node, Primitive, Skin};
+pub use json::{Gltf, Node, Primitive, Skin, TextureRef};
 pub use uri::{Files, NoFiles};
+
+use std::rc::Rc;
 
 use crate::report::ImportReport;
 use crate::Error;
@@ -19,7 +21,7 @@ use crate::Error;
 /// A parsed file with its buffers loaded.
 pub struct Doc {
     pub gltf: Gltf,
-    pub buffers: Vec<Vec<u8>>,
+    pub buffers: Vec<Rc<[u8]>>,
 }
 
 /// Geometry in these is unreadable without a decoder.

@@ -199,7 +199,7 @@ expression: json
         1
       ],
       "extras": {
-        "prybar": "{\"v\":1,\"units\":\"meters\",\"modelname\":\"test/box.mdl\",\"material_dirs\":[\"models/test/\"],\"bones\":[\"root\"],\"body_parts\":[{\"name\":\"body\",\"choices\":[\"box\"]}],\"lods\":[0.0],\"surface_prop\":\"flesh\",\"flags\":0,\"sequences\":[],\"include_models\":[],\"materials\":{}}"
+        "prybar": "{\"v\":1,\"units\":\"meters\",\"modelname\":\"test/box.mdl\",\"material_dirs\":[\"models/test/\"],\"bones\":[\"root\"],\"body_parts\":[{\"name\":\"body\",\"choices\":[\"box\"]}],\"lods\":[0.0],\"surface_prop\":\"flesh\",\"flags\":0,\"illum_position\":[0.0,0.0,0.0],\"eye_position\":[0.0,0.0,0.0],\"sequences\":[],\"include_models\":[],\"materials\":{}}"
       },
       "name": "box",
       "rotation": [

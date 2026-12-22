@@ -1,7 +1,7 @@
 use prybar_import::{Error, MAX_BONES, MAX_VERTICES};
 use serde_json::json;
 
-use super::support::{add_joint, read, File};
+use crate::support::{add_joint, read, File};
 
 fn over(file: &File) -> String {
     match read(file) {

@@ -1,8 +1,8 @@
 use prybar_gltf::Units;
 use serde_json::json;
 
-use super::blender::through_blender;
-use super::support::*;
+use crate::blender::through_blender;
+use crate::support::*;
 
 /// Blender adds a joint for vertices without weights.
 #[test]

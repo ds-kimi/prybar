@@ -27,7 +27,7 @@
 //! [`Options::all_sequences`]. Flexes: one morph target per flex desc
 //! on meshes that have flexes, names in `mesh.extras.targetNames`.
 //!
-//! `extras.prybar` on the armature (or on each mesh node without one) is
+//! `extras.prybar` on the armature (or on the first mesh nodes without one) is
 //! a JSON string with what glTF cannot hold, for `prybar-import`; see
 //! [`convention::Record`].
 

@@ -1,5 +1,7 @@
 use glam::DQuat;
-use prybar_gltf::convention::{parse_choice, Record, EXTRAS_KEY, METERS_PER_UNIT, ROOT_ROTATION};
+use prybar_gltf::convention::{
+    parse_choice, Record, EXTRAS_KEY, MAX_COPIES, METERS_PER_UNIT, ROOT_ROTATION,
+};
 use prybar_gltf::Units;
 
 use crate::read::Gltf;
@@ -54,9 +56,8 @@ fn recorded(gltf: &Gltf, shown: &[usize], report: &mut ImportReport) -> Option<R
     let texts = shown
         .iter()
         .filter_map(|&i| gltf.nodes[i].extras.get(EXTRAS_KEY)?.as_str());
-    // A model without bones repeats the string on each node; the cap
-    // keeps a hostile file from having thousands parsed.
-    for text in texts.take(8) {
+    // The cap keeps a hostile file from having thousands parsed.
+    for text in texts.take(MAX_COPIES) {
         match Record::parse(text) {
             Ok(record) => return Some(record),
             Err(why) => report.warn(format!("prybar's own data in the file is ignored: {why}")),

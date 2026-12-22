@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::cmp::Ordering;
 
 use super::component::Component;
 use super::dense::{Dense, Layout};
@@ -13,9 +13,8 @@ pub struct Accessor<'a> {
     pub count: usize,
     /// `None` when the file gives no data: every element is zero.
     dense: Option<Dense<'a>>,
-    /// Element -> its place in the sparse values.
-    replaced: HashMap<usize, usize>,
-    values: Option<Dense<'a>>,
+    /// Which elements are replaced, and by what.
+    sparse: Option<(Dense<'a>, Dense<'a>)>,
 }
 
 impl<'a> Accessor<'a> {
@@ -39,8 +38,7 @@ impl<'a> Accessor<'a> {
         let mut out = Accessor {
             count: acc.count,
             dense,
-            replaced: HashMap::new(),
-            values: None,
+            sparse: None,
         };
         if let Some(s) = &acc.sparse {
             out.sparse(doc, s, layout).ok_or_else(outside)?;
@@ -50,17 +48,14 @@ impl<'a> Accessor<'a> {
 
     fn sparse(&mut self, doc: &'a Doc, s: &json::Sparse, layout: Layout) -> Option<()> {
         let at = (s.values.buffer_view, s.values.byte_offset);
-        self.values = Some(Dense::new(doc, at, s.count, layout)?);
+        let values = Dense::new(doc, at, s.count, layout)?;
         let layout = Layout {
             component: Component::new(s.indices.component_type)?,
             width: 1,
             normalized: false,
         };
         let at = (s.indices.buffer_view, s.indices.byte_offset);
-        let indices = Dense::new(doc, at, s.count, layout)?;
-        for place in 0..s.count {
-            self.replaced.insert(indices.get(place)?[0] as usize, place);
-        }
+        self.sparse = Some((Dense::new(doc, at, s.count, layout)?, values));
         Some(())
     }
 
@@ -69,8 +64,18 @@ impl<'a> Accessor<'a> {
         if i >= self.count {
             return None;
         }
-        if let Some(&place) = self.replaced.get(&i) {
-            return self.values.as_ref()?.get(place);
+        if let Some((indices, values)) = &self.sparse {
+            // glTF wants them ascending, so they are searched in place;
+            // a file that breaks that only misses replacements.
+            let (mut low, mut high) = (0, indices.count);
+            while low < high {
+                let middle = low + (high - low) / 2;
+                match (indices.get(middle)?[0] as usize).cmp(&i) {
+                    Ordering::Less => low = middle + 1,
+                    Ordering::Equal => return values.get(middle),
+                    Ordering::Greater => high = middle,
+                }
+            }
         }
         self.dense.as_ref().map_or(Some([0.0; 16]), |d| d.get(i))
     }

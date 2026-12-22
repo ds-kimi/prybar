@@ -6,7 +6,7 @@ use crate::read::{self, Doc, Files};
 use crate::report::ImportReport;
 use crate::skeleton::{self, Skeleton};
 use crate::tree::Tree;
-use crate::{origin, parts, space, Error, Import, Options};
+use crate::{finish, origin, parts, space, Error, Import, Options};
 
 /// `$staticprop`.
 const STATIC_PROP: i32 = 0x10;
@@ -28,15 +28,16 @@ pub fn import(data: &[u8], files: &mut dyn Files, opts: &Options) -> Result<Impo
     let to = space::to_source(opts.units.unwrap_or(units), scale, opts.up);
     let known = record.as_ref();
     let skeleton = skeleton::build(&doc, &tree, &to, known, &mut report)?;
-    let mut cx = Context::new((&doc, &tree), to, &skeleton, &mut report);
+    let mut cx = Context::new((&doc, &tree), to, &skeleton, &mut report, known);
     let body_parts = parts::parts(&mut cx, known)?;
     let names = std::mem::take(&mut cx.materials);
-    let ir = ModelIr {
+    let mut ir = ModelIr {
         body_parts,
         skins: vec![(0..names.len() as u16).collect()],
         materials: names.into_iter().map(material).collect(),
         ..header(&doc, skeleton, known, opts)
     };
+    finish::finish(&mut ir, &doc, known, &mut report);
     Ok(Import {
         ir,
         report,
@@ -53,8 +54,9 @@ fn material(name: String) -> Material {
 fn header(doc: &Doc, skeleton: Skeleton, record: Option<&Record>, opts: &Options) -> ModelIr {
     let record = record.cloned().unwrap_or_default();
     let recorded = Some(record.modelname).filter(|n| !n.is_empty());
+    let name = opts.name.clone().or(recorded);
     let mut flags = record.flags;
-    if doc.gltf.skins.is_empty() && doc.gltf.animations.is_empty() {
+    if skeleton.skins.is_empty() && doc.gltf.animations.is_empty() {
         flags |= STATIC_PROP;
     }
     // studiomdl folds every bone of a static prop into one.
@@ -67,12 +69,10 @@ fn header(doc: &Doc, skeleton: Skeleton, record: Option<&Record>, opts: &Options
     };
     ModelIr {
         version: VERSION,
-        name: opts
-            .name
-            .clone()
-            .or(recorded)
-            .unwrap_or_else(|| format!("{}.mdl", opts.stem)),
+        name: name.unwrap_or_else(|| format!("{}.mdl", opts.stem)),
         flags,
+        illum_position: record.illum_position.unwrap_or_default(),
+        eye_position: record.eye_position.unwrap_or_default(),
         surface_prop: record.surface_prop,
         bones: skeleton.bones,
         material_dirs: record.material_dirs,

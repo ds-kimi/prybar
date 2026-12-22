@@ -1,16 +1,20 @@
 use prybar_mdl::ir::ModelIr;
 
-/// Names of body part `pi` and its choice `mi`; an unnamed one goes by
-/// its index.
-pub fn labels(ir: &ModelIr, (pi, mi): (usize, usize)) -> (String, String) {
-    let label = |s: Option<&String>, i: usize| {
-        let named = s.filter(|s| !s.is_empty()).cloned();
-        named.unwrap_or_else(|| i.to_string())
+use crate::convention::{Names, RecordedPart};
+
+/// Names of every body part and choice as the nodes spell them: unnamed
+/// ones go by their index and repeated ones (two `blank` choices) get a
+/// number, so a reader can tell them apart.
+pub fn labels(ir: &ModelIr) -> Vec<RecordedPart> {
+    let mut parts = Names::default();
+    let label = |names: &mut Names, name: &str, i: usize| names.unique(name, &i.to_string());
+    let part = |(i, part): (usize, &prybar_mdl::ir::BodyPart)| {
+        let mut own = Names::default();
+        let models = part.models.iter().enumerate();
+        RecordedPart {
+            name: label(&mut parts, &part.name, i),
+            choices: models.map(|(i, m)| label(&mut own, &m.name, i)).collect(),
+        }
     };
-    let part = ir.body_parts.get(pi);
-    let model = part.and_then(|p| p.models.get(mi));
-    (
-        label(part.map(|p| &p.name), pi),
-        label(model.map(|m| &m.name), mi),
-    )
+    ir.body_parts.iter().enumerate().map(part).collect()
 }

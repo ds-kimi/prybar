@@ -29,6 +29,11 @@ pub struct Record {
     pub surface_prop: String,
     /// `STUDIOHDR_FLAGS_*`.
     pub flags: i32,
+    /// `$illumposition` and `$eyeposition`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub illum_position: Option<[f32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eye_position: Option<[f32; 3]>,
     /// The exported sequences only.
     pub sequences: Vec<RecordedSequence>,
     pub include_models: Vec<String>,
@@ -93,8 +98,10 @@ impl Record {
         }
         let mut record: Record = serde_json::from_str(text).map_err(|e| e.to_string())?;
         let rates = record.sequences.iter_mut().map(|s| &mut s.fps);
+        let points = [&mut record.illum_position, &mut record.eye_position];
+        let points = points.into_iter().flatten().flatten();
         // A number past f32's range is read as infinity.
-        for x in record.lods.iter_mut().chain(rates) {
+        for x in record.lods.iter_mut().chain(rates).chain(points) {
             *x = if x.is_finite() { *x } else { 0.0 };
         }
         Ok(record)

@@ -1,8 +1,14 @@
+use std::collections::HashMap;
+use std::rc::Rc;
+
 use base64::Engine;
 
 use super::percent::decode;
 use super::Gltf;
 use crate::Error;
+
+/// What our own export stops at.
+const MAX_BYTES: usize = 1 << 30;
 
 /// Other files a `.gltf` names (its `.bin`, its images). The caller owns
 /// file access and must keep `path` inside the folder of the `.gltf`.
@@ -21,19 +27,36 @@ impl Files for NoFiles {
     }
 }
 
-/// Every buffer's bytes; the first one without a URI is the GLB's.
+/// Every buffer's bytes; the first one without a URI is the GLB's. A URI
+/// named twice is read once, and all of them together are capped: the
+/// text alone says nothing about how much it pulls in.
 pub fn buffers(
     gltf: &Gltf,
     bin: Option<&[u8]>,
     files: &mut dyn Files,
-) -> Result<Vec<Vec<u8>>, Error> {
-    let mut out = Vec::new();
+) -> Result<Vec<Rc<[u8]>>, Error> {
+    let (mut out, mut total) = (Vec::new(), 0usize);
+    let mut seen: HashMap<&str, Rc<[u8]>> = HashMap::new();
     for (i, buffer) in gltf.buffers.iter().enumerate() {
         out.push(match (&buffer.uri, bin) {
-            (Some(uri), _) => load(uri, files)?,
-            (None, Some(bin)) if i == 0 => bin.to_vec(),
+            (Some(uri), _) => match seen.get(uri.as_str()) {
+                Some(known) => known.clone(),
+                None => {
+                    let data: Rc<[u8]> = load(uri, files)?.into();
+                    total = total.saturating_add(data.len());
+                    seen.insert(uri, data.clone());
+                    data
+                }
+            },
+            (None, Some(bin)) if i == 0 => bin.into(),
             _ => return Err(Error::Invalid(format!("Buffer {i} has no data"))),
         });
+        if total > MAX_BYTES {
+            let most = MAX_BYTES >> 20;
+            return Err(Error::Limit(format!(
+                "The file's buffers are over {most} MiB"
+            )));
+        }
     }
     Ok(out)
 }

@@ -1,4 +1,4 @@
-use super::support::{add_joint, read, File};
+use crate::support::{add_joint, read, File};
 
 /// Five bones on a vertex: the three heaviest stay and sum to one.
 #[test]

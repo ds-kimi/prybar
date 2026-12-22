@@ -1,5 +1,6 @@
 //! glTF skins as one Source skeleton, in bind pose.
 
+mod agree;
 mod bone;
 mod joints;
 mod order;
@@ -25,6 +26,8 @@ pub struct Skeleton {
     /// The bone each joint node became.
     pub of_node: HashMap<usize, u8>,
     pub skins: Vec<Skin>,
+    /// What takes each joint that is not in its bind pose back to it.
+    unpose: HashMap<usize, DMat4>,
 }
 
 impl Skeleton {
@@ -34,7 +37,15 @@ impl Skeleton {
             bones: vec![bone::fixed(STATIC_BONE)],
             of_node: HashMap::new(),
             skins: Vec::new(),
+            unpose: HashMap::new(),
         }
+    }
+
+    /// For what hangs from joint node `joint`: undoes the pose the file
+    /// holds it in.
+    pub fn unpose(&self, joint: Option<usize>) -> DMat4 {
+        let undo = joint.and_then(|j| self.unpose.get(&j));
+        undo.copied().unwrap_or(DMat4::IDENTITY)
     }
 }
 
@@ -47,7 +58,15 @@ pub struct Skin {
     pub bones: Vec<Option<u8>>,
 }
 
-/// All skins of the file merged by joint node. `space` takes the file's
+/// Bind poses gathered from every skin, by joint node.
+#[derive(Default)]
+struct Binds {
+    /// Joint to Source space.
+    world: HashMap<usize, DMat4>,
+    unpose: HashMap<usize, DMat4>,
+}
+
+/// The skins the shown meshes use merged by joint node. `space` takes the file's
 /// world to Source's.
 pub fn build(
     doc: &Doc,
@@ -62,22 +81,17 @@ pub fn build(
     if joints.is_empty() {
         return Ok(Skeleton::fixed());
     }
-    let (mut binds, mut places) = (HashMap::new(), Vec::new());
-    for skin in &doc.gltf.skins {
-        places.push(place::skin(doc, tree, (skin, space), &mut binds, report)?);
-    }
+    let mut binds = Binds::default();
+    let places = place::all(doc, tree, space, &mut binds, report)?;
     let order = order::order(&doc.gltf, tree, &joints, record);
-    let of_node = number(&order);
+    // The bone limit was checked, so a byte is enough.
+    let of_node = order.iter().copied().zip(0u8..).collect();
     Ok(Skeleton {
-        bones: bone::all(&doc.gltf, tree, (&order, &of_node), &binds, report),
+        bones: bone::all(&doc.gltf, tree, (&order, &of_node), &binds.world, report),
         skins: skins(doc, places, &of_node),
         of_node,
+        unpose: binds.unpose,
     })
-}
-
-/// The bone index of each node of `order`; the bone limit fits a byte.
-fn number(order: &[usize]) -> HashMap<usize, u8> {
-    order.iter().copied().zip(0u8..).collect()
 }
 
 fn skins(doc: &Doc, places: Vec<DMat4>, of_node: &HashMap<usize, u8>) -> Vec<Skin> {

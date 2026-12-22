@@ -1,9 +1,12 @@
 //! Broken files give an error, never a panic.
 
+mod arbitrary;
+mod limits;
+
 use prybar_import::{import, Error, Files, Options};
 use serde_json::{json, Value};
 
-use super::support::{read, File};
+use crate::support::{read, File};
 
 fn refused(file: &File) -> String {
     match read(file) {

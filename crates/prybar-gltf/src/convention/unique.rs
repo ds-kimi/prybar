@@ -8,6 +8,11 @@ pub struct Names {
 }
 
 impl Names {
+    /// Keeps `name` for whoever holds it already.
+    pub fn reserve(&mut self, name: &str) {
+        self.taken.entry(name.to_lowercase()).or_insert(2);
+    }
+
     /// `raw`, or `fallback` when it is empty, with a number added when
     /// the name is taken.
     pub fn unique(&mut self, raw: &str, fallback: &str) -> String {

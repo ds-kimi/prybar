@@ -5,6 +5,7 @@ mod choice;
 mod node;
 mod primitive;
 mod triangle;
+mod uv;
 mod vertex;
 mod weights;
 mod weld;
@@ -14,7 +15,9 @@ pub use choice::build;
 use std::collections::HashMap;
 
 use glam::DMat4;
+use prybar_gltf::convention::Record;
 
+use crate::body::Plain;
 use crate::limits::MAX_CORNERS;
 use crate::read::Doc;
 use crate::report::ImportReport;
@@ -29,6 +32,8 @@ pub struct Context<'a> {
     pub space: DMat4,
     pub skeleton: &'a Skeleton,
     pub report: &'a mut ImportReport,
+    /// Undoes the numbers Blender adds to material names.
+    plain: Plain<'a>,
     /// Material names in first-use order, and where each sits.
     pub materials: Vec<String>,
     pub material_of: HashMap<String, usize>,
@@ -46,8 +51,12 @@ impl<'a> Context<'a> {
         space: DMat4,
         skeleton: &'a Skeleton,
         report: &'a mut ImportReport,
+        record: Option<&Record>,
     ) -> Self {
+        let recorded = record.into_iter().flat_map(|r| r.materials.keys());
+        let names = doc.gltf.materials.iter().map(|m| m.name.as_str());
         Context {
+            plain: Plain::new(names, recorded.cloned().collect()),
             doc,
             tree,
             space,
@@ -77,7 +86,8 @@ impl<'a> Context<'a> {
     fn material(&mut self, index: Option<usize>) -> usize {
         let list = &self.doc.gltf.materials;
         let name = index.and_then(|i| list.get(i)).map(|m| m.name.as_str());
-        let name = name.filter(|n| !n.is_empty()).map(str::to_owned);
+        let name = name.filter(|n| !n.is_empty());
+        let name = name.map(|n| self.plain.name(n).to_owned());
         let name = name.unwrap_or_else(|| match index {
             Some(i) => format!("material_{i}"),
             None => "no_material".into(),

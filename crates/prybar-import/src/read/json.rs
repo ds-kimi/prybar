@@ -21,6 +21,7 @@ pub struct Gltf {
     pub buffer_views: Vec<BufferView>,
     pub buffers: Vec<Buffer>,
     pub extensions_required: Vec<String>,
+    pub extensions_used: Vec<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -62,6 +63,7 @@ pub struct Primitive {
     pub attributes: HashMap<String, usize>,
     pub indices: Option<usize>,
     pub material: Option<usize>,
+    pub targets: Vec<IgnoredAny>,
     /// 4 (triangles) when absent.
     pub mode: Option<u32>,
 }
@@ -74,9 +76,41 @@ pub struct Skin {
 }
 
 #[derive(Debug, Default, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Material {
     pub name: String,
+    pub pbr_metallic_roughness: Pbr,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Pbr {
+    pub base_color_texture: TextureRef,
+}
+
+/// Which UV set a texture uses, and how it is moved.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct TextureRef {
+    pub tex_coord: usize,
+    pub extensions: TextureExtensions,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct TextureExtensions {
+    #[serde(rename = "KHR_texture_transform")]
+    pub transform: Option<TextureTransform>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct TextureTransform {
+    pub offset: [f64; 2],
+    pub rotation: f64,
+    pub scale: Option<[f64; 2]>,
+    /// Over [`TextureRef::tex_coord`].
+    pub tex_coord: Option<usize>,
 }
 
 #[derive(Debug, Default, Deserialize)]

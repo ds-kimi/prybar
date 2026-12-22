@@ -7,7 +7,8 @@ use crate::{body, Error};
 
 /// Every body part of the file, read and checked against the limits.
 pub fn parts(cx: &mut Context<'_>, record: Option<&Record>) -> Result<Vec<BodyPart>, Error> {
-    let found = body::collect(&cx.doc.gltf, cx.tree, record, &cx.skeleton.of_node);
+    let (gltf, joints) = (&cx.doc.gltf, &cx.skeleton.of_node);
+    let found = body::collect(gltf, cx.tree, record, joints, cx.report);
     let mut choices = found.iter().flat_map(|p| &p.choices);
     if choices.all(|c| c.levels.is_empty()) {
         return Err(Error::invalid("The file has no mesh in its scene"));
@@ -15,22 +16,28 @@ pub fn parts(cx: &mut Context<'_>, record: Option<&Record>) -> Result<Vec<BodyPa
     let count = ("body parts", found.len(), MAX_BODY_PARTS);
     let advice = "Join objects that never change separately (Ctrl+J in Blender).";
     limits::check(cx.report, count, advice)?;
-    let (mut out, mut base) = (Vec::new(), 1i32);
+    let mut out = Vec::new();
     for part in found {
-        let mut models = Vec::new();
-        for choice in &part.choices {
-            models.push(mesh::build(cx, &part.name, choice, record)?);
-        }
-        let choices = i32::try_from(models.len()).unwrap_or(i32::MAX);
+        let build = |c| mesh::build(cx, &part.name, c, record);
+        let models: Result<Vec<_>, _> = part.choices.iter().map(build).collect();
         out.push(BodyPart {
             name: part.name,
-            base,
-            models,
+            models: models?,
+            base: 0,
         });
-        base = base.saturating_mul(choices.max(1));
     }
+    number(&mut out);
     totals(cx, &out)?;
     Ok(out)
+}
+
+/// Each part's step in the engine's single body value.
+fn number(parts: &mut [BodyPart]) {
+    let mut base = 1i32;
+    for part in parts {
+        part.base = base;
+        base = base.saturating_mul(part.models.len().max(1) as i32);
+    }
 }
 
 /// The limits only known once everything is read, and what was changed.
