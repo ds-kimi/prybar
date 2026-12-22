@@ -18,6 +18,12 @@ pub const EXTRAS_KEY: &str = "prybar";
 /// How many nodes of a model without bones carry the string, and how many
 /// are tried. One is enough; the rest survive an edit that deletes it.
 pub const MAX_COPIES: usize = 8;
+/// The extension that holds skin families.
+pub const VARIANTS: &str = "KHR_materials_variants";
+/// Families past this are left out, by the writer and the reader: real
+/// models have a few dozen at most, a hostile file could claim thousands
+/// and multiply the materials of every primitive.
+pub const MAX_VARIANTS: usize = 256;
 /// Meters in one Source unit (an inch).
 pub const METERS_PER_UNIT: f64 = 0.0254;
 /// -90 degrees about X (x, y, z, w): Source's Z up to glTF's Y up.
@@ -27,6 +33,11 @@ pub const ROOT_ROTATION: [f32; 4] = [
     0.0,
     std::f32::consts::FRAC_1_SQRT_2,
 ];
+
+/// The variant of skin family `n`.
+pub fn variant_name(n: usize) -> String {
+    format!("skin{n}")
+}
 
 impl Units {
     /// Scale of the root node: one Source unit in the file's units.

@@ -12,8 +12,8 @@
 
 mod body;
 mod error;
-mod finish;
 mod limits;
+mod material;
 mod mesh;
 mod model;
 mod origin;
@@ -26,6 +26,7 @@ mod tree;
 
 pub use error::Error;
 pub use limits::{MAX_BODY_PARTS, MAX_BONES, MAX_LODS, MAX_MATERIALS, MAX_VERTICES};
+pub use material::{clean as clean_name, Look, Map, Picture};
 pub use model::import;
 pub use origin::Origin;
 pub use read::{Files, NoFiles};
@@ -54,6 +55,10 @@ pub struct Options {
 #[derive(Debug, Clone)]
 pub struct Import {
     pub ir: ModelIr,
+    /// How each of the model's materials looks, in the same order.
+    pub materials: Vec<Look>,
+    /// The images they use.
+    pub images: Vec<Picture>,
     pub report: ImportReport,
     pub origin: Origin,
     /// What our own export stored in the file, when it is still there.

@@ -1,0 +1,73 @@
+// limits: allow fns -- the builder and reader only these tests use
+use prybar_import::Import;
+use serde_json::{json, Value};
+
+use crate::support::{read, File};
+
+/// Two triangles in materials 0 and 1, and `variants` that put other
+/// ones on them: `maps[prim]` lists `[material, variant]`.
+fn worn(variants: &[&str], own: [usize; 2], maps: [&[[usize; 2]]; 2]) -> Import {
+    let mut file = File::triangle();
+    let prim = file.json["meshes"][0]["primitives"][0].clone();
+    let map = |[m, v]: &[usize; 2]| json!({ "material": m, "variants": [v] });
+    let prims = own.iter().zip(maps).map(|(own, maps)| {
+        let mut prim = prim.clone();
+        prim["material"] = json!(own);
+        let maps: Vec<Value> = maps.iter().map(map).collect();
+        prim["extensions"] = json!({ "KHR_materials_variants": { "mappings": maps } });
+        prim
+    });
+    file.json["meshes"][0]["primitives"] = prims.collect();
+    let named = |n: &&str| json!({ "name": n });
+    file.json["materials"] = ["a", "b", "c", "d"].iter().map(named).collect();
+    let variants: Vec<Value> = variants.iter().map(named).collect();
+    file.json["extensions"] = json!({ "KHR_materials_variants": { "variants": variants } });
+    read(&file).unwrap()
+}
+
+fn families(import: &Import) -> Vec<String> {
+    let ir = &import.ir;
+    let name = |&m: &u16| ir.materials[usize::from(m)].name.as_str();
+    let row = |r: &Vec<u16>| r.iter().map(name).collect::<Vec<_>>().join(" ");
+    ir.skins.iter().map(row).collect()
+}
+
+/// The first variant is what the file shows, or our export wrote them:
+/// they are the skins. If not, what the file shows comes first.
+#[test]
+fn skin_0_is_what_the_author_sees() {
+    let maps: [&[[usize; 2]]; 2] = [&[[0, 0], [2, 1]], &[]];
+    let same = worn(&["red", "gold"], [0, 1], maps);
+    assert_eq!(families(&same), ["a b", "c b"]);
+    assert_eq!(same.report.skins, ["red", "gold"]);
+    assert_eq!(same.report.warnings, [""; 0]);
+    let ours = worn(&["skin0", "skin1"], [2, 1], maps);
+    assert_eq!(
+        families(&ours),
+        ["a b", "c b"],
+        "saved while showing skin 1"
+    );
+    let other = worn(&["red", "gold"], [3, 1], maps);
+    assert_eq!(families(&other), ["d b", "a b", "c b"]);
+    assert_eq!(other.report.skins[0], "shown in the file");
+    assert_eq!(other.report.warnings.len(), 1);
+}
+
+/// Source tells slots apart by their material in skin 0 only.
+#[test]
+fn a_material_that_changes_two_ways_is_copied() {
+    let maps: [&[[usize; 2]]; 2] = [&[[0, 0], [1, 1]], &[[0, 0], [2, 1]]];
+    let back = worn(&["x", "y"], [0, 0], maps);
+    assert_eq!(families(&back), ["a a_2", "b c"]);
+    assert_eq!(back.report.fixes.len(), 1);
+    assert_eq!(back.materials[0], back.materials[1], "both look the same");
+}
+
+/// An index past the lists is a missing material, not a crash.
+#[test]
+fn wrong_indices_are_survived() {
+    let maps: [&[[usize; 2]]; 2] = [&[[99, 0], [1, 77]], &[[0, 1]]];
+    let back = worn(&["x", "y"], [0, 50], maps);
+    assert_eq!(back.ir.skins.len(), 3);
+    assert_eq!(back.ir.materials.len(), back.materials.len());
+}

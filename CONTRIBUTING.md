@@ -236,7 +236,8 @@ scripts/roundtrip/roundtrip.sh --mode gltf --model a.mdl --model "pak_dir.vpk:mo
 
 exports models with their LODs, sends each through Blender's importer and exporter, and compares what returns:
 bones and bind pose, vertices (position, normal, UV, weights, shape key moves), triangles, materials, skins, every
-animation key, and a Blender render of both. A copy saved in a pose must import as the same model. It also measures what Blender changes (dropped extras, renamed images, 24 fps
+animation key, and a Blender render of both. Each copy is also imported and its materials written as VMT and VTF: skins,
+alpha and every texture pixel must match what was exported. A copy saved in a pose must import as the same model. It also measures what Blender changes (dropped extras, renamed images, 24 fps
 resampling...) and fails when a Blender update changes one of those. `--includes` adds `$includemodel` sequences:
 minutes instead of seconds for an NPC. `PRYBAR_BLENDER` picks another Blender than the one on `PATH`. The report
 goes to `target/roundtrip/`, the files and renders to `target/roundtrip/gltf/`.

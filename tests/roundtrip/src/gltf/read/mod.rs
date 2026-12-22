@@ -12,7 +12,7 @@ mod track;
 mod vertex;
 
 pub use clip::Clip;
-pub use file::Glb;
+pub use file::{at, Glb};
 pub use nodes::{name, roots};
 pub use piece::Piece;
 pub use scene::{Joint, Scene};

@@ -4,6 +4,7 @@ mod blender;
 mod compare;
 mod facts;
 mod import;
+mod paint;
 mod read;
 #[cfg(test)]
 mod tests;

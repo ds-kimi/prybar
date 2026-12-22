@@ -15,6 +15,7 @@ prybar-hfs = { path = "../prybar-hfs" }
 prybar-mdl = { path = "../prybar-mdl" }
 prybar-vtf = { path = "../prybar-vtf" }
 prybar-gltf = { path = "../prybar-gltf" }
+prybar-import = { path = "../prybar-import" }
 prybar-scene = { path = "../prybar-scene" }
 prybar-render = { path = "../prybar-render" }
 prybar-export = { path = "../prybar-export" }
@@ -32,10 +33,15 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 workshop = ["prybar-workshop/workshop"]
 
 [dev-dependencies]
+prybar-testkit = { path = "../prybar-testkit" }
 tempfile.workspace = true
 
 [lints]
 workspace = true
+
+[[test]]
+name = "import"
+path = "tests/import/main.rs"
 
 [[test]]
 name = "source"

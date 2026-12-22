@@ -1,0 +1,108 @@
+// limits: allow fns -- one type, and each step of naming a material is clearer apart
+use std::collections::HashMap;
+
+use prybar_gltf::convention::{Names, Record};
+
+use super::clean;
+use crate::body::Plain;
+use crate::read::Material;
+
+/// A model material, and the glTF material it was made from.
+#[derive(Debug, Clone)]
+pub struct Made {
+    pub name: String,
+    pub source: Option<usize>,
+}
+
+/// The model's materials, each made on first use.
+pub struct Table<'a> {
+    list: &'a [Material],
+    record: Option<&'a Record>,
+    /// Undoes the numbers Blender adds to material names.
+    plain: Plain<'a>,
+    /// Names in use, so an invented one is not a real one.
+    names: Names,
+    of_index: HashMap<Option<usize>, usize>,
+    /// By lower case name.
+    of_name: HashMap<String, usize>,
+    pub made: Vec<Made>,
+}
+
+impl<'a> Table<'a> {
+    pub fn new(list: &'a [Material], record: Option<&'a Record>) -> Self {
+        let recorded = record.into_iter().flat_map(|r| r.materials.keys());
+        let real = list.iter().map(|m| m.name.as_str());
+        let plain = Plain::new(real.clone(), recorded.cloned().collect());
+        let mut names = Names::default();
+        // As written, shortened and cleaned: the model holds the last.
+        for name in real {
+            let short = plain.name(name);
+            for name in [name, short, &clean(short)] {
+                names.reserve(name);
+            }
+        }
+        Table {
+            list,
+            record,
+            plain,
+            names,
+            of_index: HashMap::new(),
+            of_name: HashMap::new(),
+            made: Vec::new(),
+        }
+    }
+
+    /// The model material for glTF material `index`.
+    pub fn get(&mut self, index: Option<usize>) -> usize {
+        if let Some(&at) = self.of_index.get(&index) {
+            return at;
+        }
+        let source = index.filter(|&i| i < self.list.len());
+        let mut name = source.map_or(String::new(), |i| self.name(&self.list[i].name));
+        if name.is_empty() {
+            let invented = index.map_or("no_material".into(), |i| format!("material_{i}"));
+            name = self.names.unique(&invented, "material");
+        }
+        let known = self.of_name.get(&name.to_lowercase()).copied();
+        let look = |i: Option<usize>| i.map(|i| &self.list[i]);
+        let at = match known {
+            // Written twice, as exporters that split meshes do.
+            Some(at) if look(self.made[at].source) == look(source) => at,
+            Some(_) => {
+                let name = self.names.unique(&name, "material");
+                self.add(name, source)
+            }
+            None => self.add(name, source),
+        };
+        self.of_index.insert(index, at);
+        at
+    }
+
+    /// A second material that looks like `at`, under another name.
+    pub fn copy(&mut self, at: usize) -> usize {
+        let Made { name, source } = self.made[at].clone();
+        self.names.reserve(&name);
+        let name = self.names.unique(&name, "material");
+        self.add(name, source)
+    }
+}
+
+impl Table<'_> {
+    fn add(&mut self, name: String, source: Option<usize>) -> usize {
+        let at = self.made.len();
+        self.of_name.insert(name.to_lowercase(), at);
+        self.made.push(Made { name, source });
+        at
+    }
+
+    /// A name the export recorded is the game's and stays as it is.
+    fn name(&self, raw: &str) -> String {
+        let plain = self.plain.name(raw);
+        let ours = self.record.is_some_and(|r| r.materials.contains_key(plain));
+        if ours {
+            plain.to_owned()
+        } else {
+            clean(plain)
+        }
+    }
+}

@@ -7,6 +7,9 @@ pub struct ImportReport {
     pub warnings: Vec<String>,
     /// What was changed to fit Source.
     pub fixes: Vec<String>,
+    /// What each skin family is called in the file, when there are
+    /// several.
+    pub skins: Vec<String>,
     /// How close the model is to each studiomdl limit.
     pub limits: Vec<Usage>,
 }

@@ -3,11 +3,14 @@
 
 mod flags;
 mod input;
+mod resize;
 mod settings;
 mod vtf_flags;
 
 pub use flags::{names as flag_names, FlagEdit};
-pub use input::{load as load_image, nearest_pot, resize_pot};
+pub(crate) use input::decode as decode_image;
+pub use input::load as load_image;
+pub use resize::{nearest_pot, resize_pot};
 pub use vtf_flags::{edit_vtf_flags, write as write_file, FlagsReport};
 
 use crate::{Result, ServiceError};

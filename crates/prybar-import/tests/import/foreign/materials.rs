@@ -15,7 +15,7 @@ fn numbered_materials_are_read_plain() {
     };
     assert_eq!(names(&file), ["skin", "metal"]);
     file.json["materials"][1]["name"] = json!("skin");
-    assert_eq!(names(&file), ["skin.001", "skin"], "a real copy stays");
+    assert_eq!(names(&file), ["skin_001", "skin"], "a real copy stays");
 }
 
 /// Offset, quarter turn and scale of the base color texture, on the UV
@@ -65,10 +65,9 @@ fn unnamed_materials_stay_apart() {
 fn the_report_names_what_is_missing() {
     let mut file = File::triangle();
     file.json["animations"] = json!([{}]);
-    file.json["extensionsUsed"] = json!(["KHR_materials_variants"]);
     file.json["meshes"][0]["primitives"][0]["targets"] = json!([{}]);
     let back = read(&file).unwrap();
-    assert_eq!(back.report.warnings.len(), 3, "{:?}", back.report.warnings);
+    assert_eq!(back.report.warnings.len(), 2, "{:?}", back.report.warnings);
     let [x, y, z] = back.ir.illum_position;
     assert!((x - 19.685).abs() < 1e-2 && y.abs() < 1e-3 && (z - 39.37).abs() < 1e-2);
 }

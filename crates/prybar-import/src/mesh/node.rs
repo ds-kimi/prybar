@@ -3,7 +3,7 @@ use super::vertex::Placement;
 use super::{primitive, Context};
 use crate::Error;
 
-/// Sorts the primitives of `node`'s mesh into `buckets` by material.
+/// Sorts the primitives of `node`'s mesh into `buckets` by skin slot.
 pub fn add(
     cx: &mut Context<'_>,
     node: usize,
@@ -16,16 +16,16 @@ pub fn add(
         Error::Invalid(why) => Error::Invalid(format!("Mesh {:?}: {why}", item.name)),
         limit => limit,
     };
-    let mesh = item.mesh.and_then(|m| doc.gltf.meshes.get(m));
-    let mesh = mesh.ok_or_else(|| fail(Error::invalid("it does not exist")))?;
+    let mesh = item.mesh.and_then(|m| Some((m, doc.gltf.meshes.get(m)?)));
+    let (id, mesh) = mesh.ok_or_else(|| fail(Error::invalid("it does not exist")))?;
     let place = placement(cx, node).map_err(fail)?;
-    for prim in &mesh.primitives {
+    for (i, prim) in mesh.primitives.iter().enumerate() {
         if !primitive::solid(prim) {
             cx.report.warn("Loose points and edges were left out");
             continue;
         }
-        let material = cx.material(prim.material);
-        let bucket = bucket::of(buckets, material, levels);
+        let slot = cx.slots.of(prim, (id, i), cx.report);
+        let bucket = bucket::of(buckets, slot, levels);
         let read = primitive::triangles(cx, prim, &place, &mut bucket.vertices);
         bucket.lods[level].extend(read.map_err(fail)?);
     }

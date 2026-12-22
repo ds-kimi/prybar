@@ -4,6 +4,7 @@
 //! Every size and offset comes from the file, so all of them are checked
 //! against the buffer before use; a hostile file yields an `Error`.
 
+mod color;
 mod decode;
 pub mod encode;
 mod error;

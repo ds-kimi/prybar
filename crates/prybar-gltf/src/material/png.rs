@@ -39,9 +39,7 @@ fn from_vtf(bytes: Vec<u8>, normal: bool) -> Result<Vec<u8>, String> {
     let vtf = prybar_vtf::Vtf::parse(bytes).map_err(|e| e.to_string())?;
     let mut img = vtf.decode(0).map_err(|e| e.to_string())?;
     if normal {
-        for px in img.rgba.as_chunks_mut::<4>().0 {
-            px[1] = 255 - px[1];
-        }
+        img.flip_green();
     }
     encode(img.width, img.height, &img.rgba)
 }

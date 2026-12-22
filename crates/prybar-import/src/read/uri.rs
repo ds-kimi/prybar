@@ -8,7 +8,7 @@ use super::Gltf;
 use crate::Error;
 
 /// What our own export stops at.
-const MAX_BYTES: usize = 1 << 30;
+pub const MAX_BYTES: usize = 1 << 30;
 
 /// Other files a `.gltf` names (its `.bin`, its images). The caller owns
 /// file access and must keep `path` inside the folder of the `.gltf`.
@@ -62,13 +62,13 @@ pub fn buffers(
 }
 
 /// A `data:` URI decoded, or a relative path asked from `files`.
-fn load(uri: &str, files: &mut dyn Files) -> Result<Vec<u8>, Error> {
+pub fn load(uri: &str, files: &mut dyn Files) -> Result<Vec<u8>, Error> {
     if let Some(data) = uri.strip_prefix("data:") {
         let text = data.split_once(";base64,").map(|(_, t)| t);
-        let text = text.ok_or_else(|| Error::invalid("An embedded buffer is not base64"))?;
+        let text = text.ok_or_else(|| Error::invalid("An embedded file is not base64"))?;
         return base64::engine::general_purpose::STANDARD
             .decode(text)
-            .map_err(|e| Error::Invalid(format!("An embedded buffer is damaged: {e}")));
+            .map_err(|e| Error::Invalid(format!("An embedded file is damaged: {e}")));
     }
     let path = decode(uri).ok_or_else(|| Error::Invalid(format!("Bad file name {uri:?}")))?;
     // `http:`, `file:` and Windows drives: only files next to the glTF.

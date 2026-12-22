@@ -1,8 +1,8 @@
 //! The fixed 80-byte header, the 7.3+ resource table and the thumbnail.
 
 use super::format::{OutFormat, ONEBITALPHA};
-use super::mips::to_linear;
 use super::options::EncodeOptions;
+use crate::color::to_linear;
 use crate::Image;
 
 const LOWRES_DXT1: i32 = 13;
