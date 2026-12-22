@@ -7,36 +7,30 @@ use crate::space::rigid;
 const MOVE: f64 = 0.02;
 const TURN: f64 = 4e-3;
 
-/// The mesh placement most joints agree with: what the armature or the
+/// The mesh placement the joints agree with: what the armature or the
 /// scene says when it can be, as one bone's own matrix carries its
-/// rounding into every vertex. A joint's own replaces it when most joints
-/// share it: fewer may be a hand posed as one. Or when most joints say
-/// the likely one is off in size, which a pose does not explain.
+/// rounding into every vertex. A joint's own replaces it when a third of
+/// the joints share it: fewer may be a hand posed as one. Or when most
+/// joints say the likely one is off in size, which a pose does not explain.
 pub fn choose(likely: [DMat4; 2], binding: &[Option<DMat4>], posed: &[DMat4]) -> DMat4 {
     let pairs = || binding.iter().zip(posed);
     let agree = |c: &DMat4| {
         let fits = |(b, now): &(&Option<DMat4>, &DMat4)| b.is_some_and(|b| near(&(*c * b), now));
         pairs().filter(fits).count()
     };
-    let [first, second] = likely;
-    let (mut best, mut most) = (first, agree(&first));
-    let count = agree(&second);
-    if count > most.max(1) {
-        (best, most) = (second, count);
-    }
     // Every joint gets to propose: joints are listed in patterns (a posed
     // limb first, a control before each deform joint), so any sample can
     // miss the ones that agree. `joints::real` keeps a skin small enough.
     let own = pairs().filter_map(|(b, now)| Some(*now * b.as_ref()?.inverse()));
     let own: Vec<DMat4> = own.collect();
     let sized = |c: &DMat4| own.iter().filter(|o| same_size(o, c)).count() * 2 > own.len();
-    for c in &own {
-        if most == own.len() {
-            break;
-        }
+    // One joint alone may agree by chance, so it does not count.
+    let [first, second] = likely.map(|c| ((sized(&c), agree(&c).max(1)), c));
+    let ((fits, count), mut best) = if second.0 > first.0 { second } else { first };
+    let (mut most, enough) = if fits { (count, own.len() / 3) } else { (0, 0) };
+    for c in own.iter().filter(|c| sized(c)) {
         let count = agree(c);
-        let rescaled = || !same_size(c, &first) && sized(c);
-        if count > most && (count * 2 > own.len() || rescaled()) {
+        if count > most.max(enough) {
             (best, most) = (*c, count);
         }
     }
