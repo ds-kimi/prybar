@@ -2,12 +2,15 @@
 //! and the top-level glTF JSON.
 
 mod choice;
+mod labels;
+mod record;
 mod shared;
 mod state;
 
 use prybar_mdl::ir::ModelIr;
 use serde_json::{json, Map, Value};
 
+use crate::convention::ROOT_ROTATION;
 use crate::material::{self, Textures};
 use crate::{skeleton, Document, Options, Units};
 pub(crate) use state::{Room, State};
@@ -28,8 +31,10 @@ pub fn export_with(ir: &ModelIr, opts: &Options, textures: &mut dyn Textures) ->
             roots.extend(choice::nodes(ir, (pi, mi), opts, skel.as_ref(), &mut st));
         }
     }
+    let root = skel.as_ref().map(|s| s.root);
     let bones = skel.as_ref().map_or(&[][..], |s| &s.bones);
     crate::anim::build(ir, opts, bones, &mut st);
+    record::attach(ir, opts, root, &mut st);
     let skins: Vec<Value> = skel.into_iter().map(|s| s.skin).collect();
     let mut json = assemble(&name, roots, skins, &mut st);
     material::extend(&mut json, ir, &mut st.notes);
@@ -65,10 +70,9 @@ fn assemble(name: &str, roots: Vec<usize>, skins: Vec<Value>, st: &mut State<'_>
 /// Adds the Source-to-glTF transform to `node`: -90 degrees about X
 /// (Z up to Y up) and the unit scale.
 fn conversion(units: Units, mut node: Value) -> Value {
-    let h = std::f32::consts::FRAC_1_SQRT_2;
-    node["rotation"] = json!([-h, 0.0, 0.0, h]);
-    if units == Units::Meters {
-        node["scale"] = json!([0.0254, 0.0254, 0.0254]);
+    node["rotation"] = json!(ROOT_ROTATION);
+    if units != Units::Source {
+        node["scale"] = json!(vec![units.scale(); 3]);
     }
     node
 }

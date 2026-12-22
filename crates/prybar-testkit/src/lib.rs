@@ -1,4 +1,7 @@
-//! Shared helpers for tests that read a local game install.
+//! Shared helpers for tests: synthetic models, and where the local game
+//! install is.
+
+pub mod models;
 
 use std::path::PathBuf;
 

@@ -12,9 +12,11 @@ prybar-scene = { path = "../prybar-scene" }
 glam = "0.30"
 png = "0.18"
 prybar-vtf = { path = "../prybar-vtf" }
+serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+prybar-testkit = { path = "../prybar-testkit" }
 proptest.workspace = true
 png = "0.18"
 insta = { version = "1", features = ["json"] }

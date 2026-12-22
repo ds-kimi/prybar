@@ -26,6 +26,8 @@ pub struct State<'a> {
     /// Morph targets of the choice being written, shared by its LODs.
     pub morph: Option<Morph>,
     pub anims: Vec<Value>,
+    /// Which sequences `anims` holds.
+    pub sequences: Vec<usize>,
     pub room: Room,
     /// Set once the size cap was hit, so it is noted only once.
     pub skipped: bool,
@@ -42,6 +44,7 @@ impl<'a> State<'a> {
             attrs: None,
             morph: None,
             anims: Vec::new(),
+            sequences: Vec::new(),
             room: Room {
                 refs: crate::buffer::MAX_ACCESSORS,
                 bytes: crate::buffer::MAX_BIN / 4,

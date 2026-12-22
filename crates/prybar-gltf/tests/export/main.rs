@@ -3,7 +3,6 @@
 
 mod animation;
 mod arbitrary;
-mod fixtures;
 mod materials;
 mod morph;
 mod readback;
@@ -12,6 +11,7 @@ mod validate;
 
 use proptest::prelude::*;
 use prybar_gltf::{export, Options, Units};
+use prybar_testkit::models as fixtures;
 
 /// Finite values plus the NaN and infinity a hostile file can hold.
 fn float() -> impl Strategy<Value = f32> + Clone {

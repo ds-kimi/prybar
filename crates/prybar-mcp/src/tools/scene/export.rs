@@ -53,6 +53,7 @@ fn options(a: &ExportArgs) -> prybar_service::Result<ExportOptions> {
             lods: a.lods,
             no_animations: !a.animations,
             all_sequences: a.all_sequences,
+            ..Default::default()
         },
         no_includes: !a.with_includes,
         cancel: None,

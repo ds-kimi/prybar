@@ -1,0 +1,34 @@
+//! What the writer and `prybar-import` must agree on: the unit and axis
+//! conversion, how body group nodes are named, and the data string that
+//! carries what glTF has no place for. Kept in one place so the reader
+//! can never drift from the writer.
+
+mod name;
+mod record;
+
+pub use name::{choice_name, parse_choice, ChoiceName};
+pub use record::{MaterialPaths, Record, RecordedPart, RecordedSequence, RECORD_VERSION};
+
+use crate::Units;
+
+/// Key of the data string in a node's `extras`.
+pub const EXTRAS_KEY: &str = "prybar";
+/// Meters in one Source unit (an inch).
+pub const METERS_PER_UNIT: f64 = 0.0254;
+/// -90 degrees about X (x, y, z, w): Source's Z up to glTF's Y up.
+pub const ROOT_ROTATION: [f32; 4] = [
+    -std::f32::consts::FRAC_1_SQRT_2,
+    0.0,
+    0.0,
+    std::f32::consts::FRAC_1_SQRT_2,
+];
+
+impl Units {
+    /// Scale of the root node: one Source unit in the file's units.
+    pub fn scale(self) -> f64 {
+        match self {
+            Units::Meters => METERS_PER_UNIT,
+            Units::Source => 1.0,
+        }
+    }
+}
