@@ -34,25 +34,33 @@ fn majority_wins_wherever_it_is_listed() {
     }
 }
 
-/// In a fully posed skeleton, neither a hand that moves as one nor a
-/// scaled prop bone decides for the whole model.
+/// In a posed skeleton, neither a hand that moves as one, a scaled prop
+/// bone, a lone joint, a raised arm nor joints under a scaled one decide
+/// for the whole model. Then the same with the scene standing in for an
+/// armature off in size, or confirmed by a single joint.
 #[test]
 fn small_groups_do_not_win() {
-    let hand = placed([NONE; 2], 64, |i| bend(if i == 38 { 37 } else { i }));
-    assert_eq!(hand, NONE);
-    let small = DMat4::from_scale(DVec3::splat(0.5));
-    let prop = placed([NONE; 2], 64, |i| if i == 37 { small } else { bend(i) });
-    assert_eq!(prop, NONE);
-    // A lone joint in a pose only agrees with itself.
-    assert_eq!(placed([NONE; 2], 1, bend), NONE);
-    // Nor when the scene stands in for an armature off in size.
-    let likely = [DMat4::from_scale(DVec3::splat(0.01)), NONE];
-    let root = placed(likely, 64, |i| if i == 9 { NONE } else { bend(i) });
-    assert_eq!(root, NONE);
-    let hand = |i: usize| match i {
-        0..3 => NONE,
-        20..35 => bend(20),
-        _ => bend(i),
-    };
-    assert_eq!(placed(likely, 64, hand), NONE);
+    let size = |s: f64| DMat4::from_scale(DVec3::splat(s));
+    let armature = [NONE; 2];
+    let scene = [size(0.01), NONE];
+    let moved = [DMat4::from_translation(DVec3::X * 100.0), NONE];
+    let rest = |on: bool, i: usize| if on { NONE } else { bend(i) };
+    type Pose<'a> = &'a dyn Fn(usize) -> DMat4;
+    let cases: [([DMat4; 2], usize, Pose<'_>); 8] = [
+        (armature, 64, &|i| bend(if i == 38 { 37 } else { i })),
+        (armature, 64, &|i| if i == 37 { size(0.5) } else { bend(i) }),
+        (armature, 1, &bend),
+        (armature, 4, &|i| rest(i == 0, i.min(2))),
+        (armature, 100, &|i| {
+            rest(i < 40, i) * size(if i < 40 { 1.0 } else { 1.5 })
+        }),
+        (scene, 64, &|i| rest(i == 9, i)),
+        (scene, 64, &|i| {
+            rest(i < 3, if (20..35).contains(&i) { 20 } else { i })
+        }),
+        (moved, 1, &|_| NONE),
+    ];
+    for (at, (likely, n, pose)) in cases.into_iter().enumerate() {
+        assert_eq!(placed(likely, n, pose), NONE, "case {at}");
+    }
 }

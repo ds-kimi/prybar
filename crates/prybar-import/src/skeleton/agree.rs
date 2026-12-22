@@ -8,10 +8,11 @@ const MOVE: f64 = 0.02;
 const TURN: f64 = 4e-3;
 
 /// The mesh placement the joints agree with: what the armature or the
-/// scene says when it can be, as one bone's own matrix carries its
-/// rounding into every vertex. A joint's own replaces it when a third of
-/// the joints share it: fewer may be a hand posed as one. Or when most
-/// joints say the likely one is off in size, which a pose does not explain.
+/// scene says when any joint confirms it, as one bone's own matrix
+/// carries its rounding into every vertex and its pose into the model.
+/// Only a majority overrules that. When no joint confirms them, half of
+/// the joints do; and when both are off in size, which a pose does not
+/// explain, the largest group does.
 pub fn choose(likely: [DMat4; 2], binding: &[Option<DMat4>], posed: &[DMat4]) -> DMat4 {
     let pairs = || binding.iter().zip(posed);
     let agree = |c: &DMat4| {
@@ -24,13 +25,16 @@ pub fn choose(likely: [DMat4; 2], binding: &[Option<DMat4>], posed: &[DMat4]) ->
     let own = pairs().filter_map(|(b, now)| Some(*now * b.as_ref()?.inverse()));
     let own: Vec<DMat4> = own.collect();
     let sized = |c: &DMat4| own.iter().filter(|o| same_size(o, c)).count() * 2 > own.len();
-    // One joint alone may agree by chance, so it does not count.
-    let [first, second] = likely.map(|c| ((sized(&c), agree(&c).max(1)), c));
-    let ((fits, count), mut best) = if second.0 > first.0 { second } else { first };
-    let (mut most, enough) = if fits { (count, own.len() / 3) } else { (0, 0) };
+    let [first, second] = likely.map(|c| ((agree(&c), sized(&c)), c));
+    let ((mut most, fits), mut best) = if second.0 > first.0 { second } else { first };
+    let need = match (most, fits) {
+        (1.., _) => own.len() / 2 + 1,
+        (0, true) => (own.len() / 2).max(2),
+        (0, false) => 1,
+    };
     for c in own.iter().filter(|c| sized(c)) {
         let count = agree(c);
-        if count > most.max(enough) {
+        if count > most && count >= need {
             (best, most) = (*c, count);
         }
     }
