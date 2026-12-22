@@ -54,10 +54,9 @@ fn shape(out: &mut Vec<String>, a: &Metrics, b: &Metrics) {
     if a.solids != b.solids {
         out.push(format!("collision solids: {} -> {}", a.solids, b.solids));
     }
-    let moved = |(x, y): (&[f32; 3], &[f32; 3])| {
-        let far = |i: usize| (x[i] - y[i]).abs() > BIND_TOLERANCE;
-        far(0) || far(1) || far(2)
-    };
+    // Asked as "near" so a NaN from a broken matrix counts as moved.
+    let near = |(p, q): (&f32, &f32)| (p - q).abs() <= BIND_TOLERANCE;
+    let moved = |(x, y): (&[f32; 3], &[f32; 3])| !x.iter().zip(y).all(near);
     // Different bone lists are already reported; positions would only repeat it.
     if a.bones == b.bones {
         if let Some(i) = a.bind.iter().zip(&b.bind).position(moved) {

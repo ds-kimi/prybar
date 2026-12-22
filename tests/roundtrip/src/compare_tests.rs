@@ -41,6 +41,8 @@ fn shape_changes_are_named() {
     let mut other = base.clone();
     other.bind[0][2] = 1.005;
     assert!(diff(&base, &other).is_empty());
+    other.bind[0][2] = f32::NAN;
+    assert_eq!(diff(&base, &other).len(), 1);
     other.bind[0][2] = 1.5;
     other.body_parts[0].1 = 1;
     other.lod_triangles.pop();

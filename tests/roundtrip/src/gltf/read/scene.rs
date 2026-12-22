@@ -2,6 +2,8 @@ use super::clip::Clip;
 use super::file::{at, Glb};
 use super::nodes::{name, world};
 use super::piece::Piece;
+use super::skins;
+use super::vertex::Skin;
 use glam::DMat4;
 use serde_json::Value;
 
@@ -30,7 +32,7 @@ impl Scene {
     pub fn read(glb: &Glb) -> Result<Self, String> {
         let world = world(glb);
         let (place, mut joints) = joints(glb, &world).ok_or("unreadable skin")?;
-        let joint_order = joints.iter().map(|j| j.name.clone()).collect();
+        let joint_order: Vec<String> = joints.iter().map(|j| j.name.clone()).collect();
         joints.sort_by(|a, b| a.name.cmp(&b.name));
         let clip =
             |a| Clip::read(glb, a).ok_or_else(|| format!("unreadable animation {}", name(a)));
@@ -39,29 +41,30 @@ impl Scene {
         clips.sort_by(|a, b| a.name.cmp(&b.name));
         let mut materials: Vec<String> = glb.list("materials").iter().map(name).collect();
         materials.sort();
-        let variants = &glb.json["extensions"]["KHR_materials_variants"]["variants"];
+        let rank = |n: &String| joints.partition_point(|j: &Joint| j.name < *n);
+        let rank: Vec<usize> = joint_order.iter().map(rank).collect();
+        let skin = Skin { place, rank: &rank };
         Ok(Self {
             joint_order,
             joints,
-            pieces: pieces(glb, &world, place)?,
+            pieces: pieces(glb, &world, skin)?,
             clips,
             materials,
-            variants: variants
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(name)
-                .collect(),
+            variants: skins::declared(glb),
         })
     }
 }
 
-fn pieces(glb: &Glb, world: &[DMat4], place: DMat4) -> Result<Vec<Piece>, String> {
+fn pieces(glb: &Glb, world: &[DMat4], skin: Skin) -> Result<Vec<Piece>, String> {
     let nodes = glb.list("nodes").iter().zip(world);
     let mut out = Vec::new();
     for (node, own) in nodes.filter(|(n, _)| !n["mesh"].is_null()) {
-        let place = if node["skin"].is_null() { *own } else { place };
-        let piece = Piece::read(glb, node, place);
+        let own = Skin {
+            place: *own,
+            ..skin
+        };
+        let skin = if node["skin"].is_null() { own } else { skin };
+        let piece = Piece::read(glb, node, skin);
         out.push(piece.ok_or_else(|| format!("unreadable mesh {}", name(node)))?);
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));

@@ -34,13 +34,17 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    // Models named on the command line need no game.
+    if args.mode == Mode::Gltf && !args.models.is_empty() {
+        return finish(&args, &gltf::run_all(&args.models, &args));
+    }
     let Some(root) = prybar_tools::paths::gmod_dir() else {
         eprintln!("skip: no Garry's Mod install (set PRYBAR_GMOD_DIR)");
         return ExitCode::SUCCESS;
     };
     let results = match args.mode {
         Mode::Qc => qc::run_all(&root, args.count),
-        Mode::Gltf => gltf::run_all(&root, &args),
+        Mode::Gltf => gltf::run_all(&gltf::default_models(&root), &args),
     };
     finish(&args, &results)
 }

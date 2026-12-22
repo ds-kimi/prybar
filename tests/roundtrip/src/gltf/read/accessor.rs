@@ -1,22 +1,51 @@
 use super::file::{at, Glb};
-use serde_json::Value;
+use serde_json::{json, Value};
 
 impl Glb {
     /// Every number of accessor `index`, `width` per element.
     pub fn numbers(&self, index: &Value) -> Option<(Vec<f64>, usize)> {
         let acc = self.list("accessors").get(at(index)?)?;
         let (width, size) = layout(acc)?;
-        let view = self.list("bufferViews").get(at(&acc["bufferView"])?)?;
         let float = acc["componentType"] == 5126;
-        let start = at(&view["byteOffset"]).unwrap_or(0) + at(&acc["byteOffset"]).unwrap_or(0);
-        let stride = at(&view["byteStride"]).unwrap_or(size * width);
-        let mut out = Vec::new();
-        for item in 0..at(&acc["count"])? {
-            let from = start + item * stride;
-            let item = self.bin.get(from..from + size * width)?;
-            out.extend(item.chunks_exact(size).map(|c| number(c, float)));
+        let count = at(&acc["count"])?;
+        // No view means zeros: a flex that leaves this mesh alone.
+        let mut out = match acc["bufferView"].is_null() {
+            true => vec![0.0; count * width],
+            false => self.packed(acc, count, (width, size, float))?,
+        };
+        let sparse = &acc["sparse"];
+        if let Some(n) = at(&sparse["count"]) {
+            let (_, size_at) = layout(&json!({
+                "type": "SCALAR", "componentType": sparse["indices"]["componentType"]
+            }))?;
+            let places = self.packed(&sparse["indices"], n, (1, size_at, false))?;
+            let values = self.packed(&sparse["values"], n, (width, size, float))?;
+            for (place, value) in places.iter().zip(values.chunks_exact(width)) {
+                let from = *place as usize * width;
+                out.get_mut(from..from + width)?.copy_from_slice(value);
+            }
         }
         Some((out, width))
+    }
+
+    /// `count` elements from the view `from` names, of `width` numbers
+    /// of `size` bytes each.
+    fn packed(
+        &self,
+        from: &Value,
+        count: usize,
+        (width, size, float): (usize, usize, bool),
+    ) -> Option<Vec<f64>> {
+        let view = self.list("bufferViews").get(at(&from["bufferView"])?)?;
+        let start = at(&view["byteOffset"]).unwrap_or(0) + at(&from["byteOffset"]).unwrap_or(0);
+        let stride = at(&view["byteStride"]).unwrap_or(size * width);
+        let mut out = Vec::new();
+        for item in 0..count {
+            let at = start + item * stride;
+            let item = self.bin.get(at..at + size * width)?;
+            out.extend(item.chunks_exact(size).map(|c| number(c, float)));
+        }
+        Some(out)
     }
 }
 

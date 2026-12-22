@@ -85,6 +85,8 @@ def render(png):
     scene.render.engine = "BLENDER_WORKBENCH"
     scene.display.shading.color_type = "TEXTURE"
     scene.display.shading.light = "STUDIO"
+    # Transparent, so a comparison can tell the model from the empty frame.
+    scene.render.film_transparent = True
     scene.render.resolution_x = scene.render.resolution_y = 640
     scene.render.filepath = png
     bpy.ops.render.render(write_still=True)

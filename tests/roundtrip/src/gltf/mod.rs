@@ -20,22 +20,23 @@ const MODELS: [&str; 3] = [
     "models/kleiner.mdl",
 ];
 
-/// Every model in parallel, and each model's Blender runs too: rayon
-/// caps the total at one Blender per core.
-pub fn run_all(root: &Path, args: &Args) -> Vec<CaseResult> {
+pub fn default_models(root: &Path) -> Vec<String> {
     let pkg = root.join("sourceengine/hl2_misc_dir.vpk");
-    let default = MODELS.map(|m| format!("{}:{m}", pkg.display()));
-    let models = if args.models.is_empty() {
-        default.to_vec()
-    } else {
-        args.models.clone()
-    };
-    models.par_iter().map(|m| case(m, args)).collect()
+    MODELS.map(|m| format!("{}:{m}", pkg.display())).to_vec()
 }
 
-fn case(model: &str, args: &Args) -> CaseResult {
+/// Every model in parallel, and each model's Blender runs too: rayon
+/// caps the total at one Blender per core. Each has its own folder, as
+/// two may share a file name.
+pub fn run_all(models: &[String], args: &Args) -> Vec<CaseResult> {
+    let dir = args.out.join("gltf");
+    let one = |(i, m): (usize, &String)| case(m, &dir.join(i.to_string()), args.includes);
+    models.par_iter().enumerate().map(one).collect()
+}
+
+fn case(model: &str, out: &Path, includes: bool) -> CaseResult {
     let inner = model.rsplit(':').next().unwrap_or(model);
-    let (stage, diffs, facts) = match trip::run(model, &args.out.join("gltf"), args.includes) {
+    let (stage, diffs, facts) = match trip::run(model, out, includes) {
         Ok((diffs, facts)) if diffs.is_empty() => ("pass", diffs, facts),
         Ok((diffs, facts)) => ("compare", diffs, facts),
         Err(why) => ("blender", vec![why], Vec::new()),

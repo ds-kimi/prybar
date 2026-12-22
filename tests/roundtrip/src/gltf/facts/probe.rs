@@ -21,14 +21,25 @@ pub fn probe(raw: &Glb) -> Vec<Fact> {
             object.to_string(),
         ),
     ];
-    if let (Some(root), Some(bone)) = (shift(raw, "probe:root"), shift(raw, "probe:bone")) {
-        let exact = root.iter().all(|d| d.abs() < 1e-4);
-        let along_y = bone[0].abs() < 1e-2 && bone[2].abs() < 1e-2 && bone[1].abs() > 1e-2;
-        let far = format!("by {:.3}", bone[1]);
-        out.push(("empty under the root is exact", exact, String::new()));
-        out.push(("empty under a bone shifts along Y", along_y, far));
-    }
+    out.extend(empties(raw));
     out
+}
+
+/// A model without bones gets no probe empties; a lost one is NaN, which
+/// fails both checks.
+fn empties(raw: &Glb) -> Vec<Fact> {
+    if raw.list("skins").is_empty() {
+        return Vec::new();
+    }
+    let shift = |n| shift(raw, n).unwrap_or([f64::NAN; 3]);
+    let (root, bone) = (shift("probe:root"), shift("probe:bone"));
+    let exact = root.iter().all(|d| d.abs() < 1e-4);
+    let along_y = bone[0].abs() < 1e-2 && bone[2].abs() < 1e-2 && bone[1].abs() > 1e-2;
+    let far = format!("by {:.3}", bone[1]);
+    vec![
+        ("empty under the root is exact", exact, String::new()),
+        ("empty under a bone shifts along Y", along_y, far),
+    ]
 }
 
 /// Entries of `list` whose probe string came back byte for byte, of how

@@ -1,9 +1,10 @@
 use super::file::{at, Glb};
 use super::nodes::name;
-use super::vertex::{mark_sheets, vertices, Vertex};
-use glam::{DMat4, DVec3};
+use super::skins;
+use super::vertex::{vertices, Skin, Vertex};
+use glam::DVec3;
 use serde_json::Value;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashSet};
 
 /// One mesh node: a body group choice at one LOD.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -17,14 +18,15 @@ pub struct Piece {
     pub triangles: usize,
     pub shape_keys: Vec<String>,
     pub materials: BTreeSet<String>,
+    /// `(material, skin, material worn in that skin)`.
+    pub skins: BTreeSet<[String; 3]>,
     /// Bind-pose bounds in inches.
     pub min: DVec3,
     pub max: DVec3,
 }
 
 impl Piece {
-    /// `place` takes stored vertices to bind-pose world space.
-    pub fn read(glb: &Glb, node: &Value, place: DMat4) -> Option<Self> {
+    pub fn read(glb: &Glb, node: &Value, skin: Skin) -> Option<Self> {
         let mesh = glb.list("meshes").get(at(&node["mesh"])?)?;
         let names = mesh["extras"]["targetNames"].as_array();
         let text = |v: &Value| v.as_str().unwrap_or_default().to_owned();
@@ -37,7 +39,7 @@ impl Piece {
         };
         let mut seen = HashSet::new();
         for prim in mesh["primitives"].as_array()? {
-            out.primitive(glb, prim, place)?;
+            out.primitive(glb, prim, skin)?;
             // Primitives may share one vertex accessor: count it once.
             let stored = at(&prim["attributes"]["POSITION"])?;
             if seen.insert(stored) {
@@ -47,24 +49,25 @@ impl Piece {
         Some(out)
     }
 
-    fn primitive(&mut self, glb: &Glb, prim: &Value, place: DMat4) -> Option<()> {
+    fn primitive(&mut self, glb: &Glb, prim: &Value, skin: Skin) -> Option<()> {
         let (index, _) = glb.numbers(&prim["indices"])?;
         let index: Vec<usize> = index.into_iter().map(|i| i as usize).collect();
-        let used: BTreeSet<usize> = index.iter().copied().collect();
-        let mut placed = vertices(glb, prim, &used, place)?;
-        let slot: HashMap<usize, usize> = used.iter().enumerate().map(|(n, &i)| (i, n)).collect();
-        let packed = |t: &[usize; 3]| t.map(|i| slot[&i]);
-        let triangles: Vec<_> = index.as_chunks().0.iter().map(packed).collect();
-        mark_sheets(&mut placed, &triangles);
+        // Blender drops a triangle with a repeated corner, and then the
+        // vertices nothing else uses.
+        let real = |t: &&[usize; 3]| t[0] != t[1] && t[1] != t[2] && t[2] != t[0];
+        let index: Vec<_> = index.as_chunks::<3>().0.iter().filter(real).collect();
+        let used: BTreeSet<usize> = index.iter().copied().flatten().copied().collect();
+        let placed = vertices(glb, prim, &used, skin)?;
         for v in &placed {
             (self.min, self.max) = (self.min.min(v.at), self.max.max(v.at));
         }
-        let corners = |t: &[usize; 3]| t.iter().copied().collect::<BTreeSet<_>>();
-        let faces: HashSet<_> = triangles.iter().map(corners).collect();
+        let corners = |t: &&[usize; 3]| BTreeSet::from(**t);
+        let faces: HashSet<_> = index.iter().map(corners).collect();
         self.used.extend(placed);
-        self.triangles += faces.iter().filter(|f| f.len() == 3).count();
+        self.triangles += faces.len();
         let material = at(&prim["material"]).and_then(|m| glb.list("materials").get(m));
         self.materials.extend(material.map(name));
+        self.skins.extend(skins::worn(glb, prim));
         Some(())
     }
 }

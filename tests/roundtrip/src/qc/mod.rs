@@ -6,7 +6,10 @@ use crate::compare::diff;
 use crate::metrics::Metrics;
 use crate::picture;
 use crate::report::CaseResult;
-use prybar_service::model::{load, render, write_model, RenderOptions};
+use prybar_mdl::ModelIr;
+use prybar_render::Options;
+use prybar_scene::material::NoTextures;
+use prybar_service::model::{load, write_model};
 use prybar_service::package::Package;
 use prybar_service::source::Origin;
 use std::path::Path;
@@ -30,32 +33,44 @@ pub fn run(pkg: &Package, stem: &str, tools: &Tools) -> CaseResult {
         Ok(ir) => ir,
         Err(e) => return fail("parse", e.to_string()),
     };
-    let original = Metrics::of(&ir);
+    let (original, shipped) = (Metrics::of(&ir), draw(&ir));
     let tmp = match tempfile::tempdir() {
         Ok(t) => t,
         Err(e) => return fail("io", e.to_string()),
     };
-    let (rebuilt, file) = match rebuild(&mut ir, tmp.path(), tools) {
+    let back = match rebuild(&mut ir, tmp.path(), tools) {
         Ok(m) => m,
         Err((stage, why)) => return fail(stage, why),
     };
-    let mut diffs = diff(&original, &rebuilt);
-    let shipped = format!("{}:{stem}.mdl", pkg.path().display());
-    diffs.extend(looks(&shipped, &file).err());
+    let mut diffs = diff(&original, &Metrics::of(&back));
+    diffs.extend(looks(&shipped, &draw(&back)).err());
     let stage = if diffs.is_empty() { "pass" } else { "compare" };
     ended(stage, diffs)
 }
 
-/// Both models through prybar's own renderer; textures come from the
-/// configured games either way.
-fn looks(shipped: &str, rebuilt: &str) -> Result<(), String> {
-    let opts = RenderOptions {
+type Drawn = Result<Vec<u8>, String>;
+
+/// Drawn without textures: the rebuild has none of its own, and the
+/// checker shows a wrong UV as well as any texture.
+fn draw(ir: &ModelIr) -> Drawn {
+    let opts = Options {
         size: 256,
-        ..RenderOptions::default()
+        ..Options::default()
     };
-    let png = |arg: &str| render(arg, &opts).map(|r| r.png);
-    let png = |arg: &str| png(arg).map_err(|e| format!("render: {e}"));
-    let changed = picture::diff(&png(shipped)?, &png(rebuilt)?)?;
+    let drawn = prybar_render::render(ir, &opts, &mut NoTextures);
+    let png = drawn.and_then(|r| r.image.png());
+    png.map_err(|e| format!("render: {e}"))
+}
+
+/// What is wrong when the two pictures differ too much. A model with
+/// nothing to draw (a blank first choice) must still have nothing.
+fn looks(shipped: &Drawn, rebuilt: &Drawn) -> Result<(), String> {
+    let (shipped, rebuilt) = match (shipped, rebuilt) {
+        (Ok(a), Ok(b)) => (a, b),
+        (Err(a), Err(b)) if a == b => return Ok(()),
+        (Err(e), _) | (_, Err(e)) => return Err(e.clone()),
+    };
+    let changed = picture::diff(shipped, rebuilt)?;
     if changed <= picture::LIMIT {
         return Ok(());
     }
@@ -64,11 +79,7 @@ fn looks(shipped: &str, rebuilt: &str) -> Result<(), String> {
 
 type StageErr = (&'static str, String);
 
-fn rebuild(
-    ir: &mut prybar_mdl::ModelIr,
-    tmp: &Path,
-    tools: &Tools,
-) -> Result<(Metrics, String), StageErr> {
+fn rebuild(ir: &mut ModelIr, tmp: &Path, tools: &Tools) -> Result<ModelIr, StageErr> {
     let (dec, game) = (tmp.join("dec"), tmp.join("game"));
     write_model(ir, &dec, false).map_err(|e| ("decompile", e.to_string()))?;
     std::fs::create_dir_all(&game).map_err(|e| ("io", e.to_string()))?;
@@ -78,6 +89,5 @@ fn rebuild(
     let name = ir.name.replace('\\', "/");
     let stem = game.join("models").join(name.trim_end_matches(".mdl"));
     let stem = stem.to_string_lossy().into_owned();
-    let back = load(Origin::Disk, &stem).map_err(|e| ("reparse", e.to_string()))?;
-    Ok((Metrics::of(&back), format!("{stem}.mdl")))
+    load(Origin::Disk, &stem).map_err(|e| ("reparse", e.to_string()))
 }

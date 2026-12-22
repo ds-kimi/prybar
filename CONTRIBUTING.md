@@ -187,7 +187,8 @@ Decompiles a sample of real models from the local Garry's Mod install
 temp game dir, re-parses the result and compares bones and their bind-pose
 positions, vertices and triangles per LOD (2% tolerance), body groups,
 sequences and frames, flexes, used materials, skins, attachments,
-collision solids and a render of both (1% of pixels may change). Needs
+collision solids and an untextured render of both (1% of pixels may
+change). Needs
 Windows (or `PRYBAR_WINE` on Linux/macOS) and a GMod install found via
 `PRYBAR_GMOD_DIR` or Steam; without one it prints `skip:` and exits 0.
 `studiomdl` is the one configured for `garrysmod` (`prybar games`), else
@@ -233,8 +234,8 @@ scripts/roundtrip/roundtrip.sh --mode gltf --model a.mdl --model "pak_dir.vpk:mo
 ```
 
 exports models with their LODs, sends each through Blender's importer and exporter, and compares what returns:
-bones and bind pose, vertices (position, normal, UV), triangles, shape keys, materials, skins, every animation key,
-and a Blender render of both. It also measures what Blender changes (dropped extras, renamed images, 24 fps
+bones and bind pose, vertices (position, normal, UV, weights, shape key moves), triangles, materials, skins, every
+animation key, and a Blender render of both. It also measures what Blender changes (dropped extras, renamed images, 24 fps
 resampling...) and fails when a Blender update changes one of those. `--includes` adds `$includemodel` sequences:
 minutes instead of seconds for an NPC. `PRYBAR_BLENDER` picks another Blender than the one on `PATH`. The report
 goes to `target/roundtrip/`, the files and renders to `target/roundtrip/gltf/`.

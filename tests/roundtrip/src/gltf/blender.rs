@@ -12,13 +12,15 @@ pub fn roundtrip(input: &Path, output: &Path, extra: &[&str]) -> Result<(), Stri
     run(&mut cmd, &output.with_extension("log"))
 }
 
-/// The bind pose drawn by Blender.
-pub fn render(input: &Path, png: &Path) -> Result<Vec<u8>, String> {
+/// The bind pose drawn by Blender; `None` when no mesh is visible.
+pub fn render(input: &Path, png: &Path) -> Result<Option<Vec<u8>>, String> {
     let png = std::path::absolute(png).map_err(|e| e.to_string())?;
+    // A picture left by an earlier run must not pass for this one.
+    let _ = std::fs::remove_file(&png);
     let mut cmd = script("blender_inspect.py");
     cmd.arg(input).arg(&png).arg("rest");
     run(&mut cmd, &png.with_extension("png.log"))?;
-    std::fs::read(&png).map_err(|e| format!("no render: {e}"))
+    Ok(std::fs::read(&png).ok())
 }
 
 /// `PRYBAR_BLENDER`, else `blender` on PATH, on one of our scripts.
