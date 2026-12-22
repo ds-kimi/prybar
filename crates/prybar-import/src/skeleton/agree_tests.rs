@@ -16,22 +16,22 @@ fn bend(i: usize) -> DMat4 {
     DMat4::from_rotation_z((i + 1) as f64 * 0.04)
 }
 
-/// Posed joints, up to half, do not hide what the rest agree on, whether they are
-/// listed first or every so often; and a file in other units is told by
-/// its size even when every joint is posed.
+/// A transform baked into the matrices of a file at rest: all joints
+/// agree on it. Once some are posed that is no longer known, and the
+/// armature or the scene is used.
 #[test]
-fn majority_wins_wherever_it_is_listed() {
-    let want = DMat4::from_translation(DVec3::X * 500.0);
-    for n in [41, 68, 129] {
-        let limb = placed([NONE; 2], n, |i| if i < 20 { bend(i) } else { want });
-        assert!(near(&limb, &want), "{n} joints");
-        let some = |i: usize| i.is_multiple_of(2);
-        let controls = placed([NONE; 2], n, |i| if some(i) { bend(i) } else { want });
-        assert!(near(&controls, &want), "{n} joints");
-        let big = DMat4::from_scale(DVec3::splat(2.0));
-        let got = placed([NONE; 2], n, |i| big * bend(i));
-        assert!((got.x_axis.truncate().length() - 2.0).abs() < 1e-9);
+fn only_all_joints_together_overrule_the_file() {
+    let baked = DMat4::from_scale(DVec3::splat(2.0)) * DMat4::from_translation(DVec3::X * 500.0);
+    for n in [2, 41, 129] {
+        assert!(near(&placed([NONE; 2], n, |_| baked), &baked), "{n} joints");
+        let some = placed([NONE; 2], n, |i| if i == 0 { bend(i) } else { baked });
+        assert_eq!(some, NONE, "{n} joints");
     }
+    // Every joint posed under a scaled armature, as Blender writes it:
+    // only the size tells the scene is right.
+    let small = DMat4::from_scale(DVec3::splat(0.0254));
+    assert_eq!(placed([small, NONE], 17, bend), NONE);
+    assert_eq!(placed([NONE, small], 17, bend), NONE);
 }
 
 /// In a posed skeleton, neither a hand that moves as one, a scaled prop

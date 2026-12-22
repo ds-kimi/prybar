@@ -10,6 +10,8 @@ Run: blender -b --factory-startup --python-exit-code 3 \\
   --edit FILE   Python file run between import and export (`bpy` is set)
   --probe       adds test extras and empties to the input first, to
                 measure what survives (see `add_probe`)
+  --posed       bends every bone and saves the file in that pose, without
+                animations: node transforms are then not the bind pose
 
 Prints one line: PRYBAR_JSON {...}.
 """
@@ -75,6 +77,16 @@ def add_probe(path, out):
     write_glb(out, doc, rest)
 
 
+def pose():
+    """Each bone by another angle, so no two joints move together."""
+    for armature in (o for o in bpy.data.objects if o.type == "ARMATURE"):
+        armature.animation_data_clear()
+        for i, bone in enumerate(armature.pose.bones):
+            bone.rotation_mode = "XYZ"
+            bone.rotation_euler = (0.1 + 0.01 * i, 0.0, 0.05)
+    bpy.context.view_layer.update()
+
+
 def options():
     p = argparse.ArgumentParser(prog="blender_roundtrip.py")
     p.add_argument("input")
@@ -83,6 +95,7 @@ def options():
     p.add_argument("--defaults", action="store_true")
     p.add_argument("--edit")
     p.add_argument("--probe", action="store_true")
+    p.add_argument("--posed", action="store_true")
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:])
 
 
@@ -95,7 +108,10 @@ def roundtrip(o, source):
     if o.edit:
         with open(o.edit, encoding="utf-8") as f:
             exec(compile(f.read(), o.edit, "exec"), {"bpy": bpy, "__name__": "__main__"})
-    settings = {} if o.defaults else EXPECTED
+    settings = {} if o.defaults else dict(EXPECTED)
+    if o.posed:
+        pose()
+        settings.update(export_rest_position_armature=False, export_animations=False)
     bpy.ops.export_scene.gltf(filepath=o.output, export_format="GLB", **settings)
     return settings
 

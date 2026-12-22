@@ -7,38 +7,39 @@ use crate::space::rigid;
 const MOVE: f64 = 0.02;
 const TURN: f64 = 4e-3;
 
-/// The mesh placement the joints agree with: what the armature or the
-/// scene says when any joint confirms it, as one bone's own matrix
-/// carries its rounding into every vertex and its pose into the model.
-/// Only a majority overrules that. When no joint confirms them, half of
-/// the joints do; and when both are off in size, which a pose does not
-/// explain, the largest group does.
+/// The mesh placement: what every joint gives, when all agree (a file may
+/// have a transform baked into its matrices). Else the armature's or the
+/// scene's, whichever more joints confirm; with as many, the one of the
+/// size more joints have, as a pose seldom changes it; then the armature's.
+///
+/// Joints never outvote those two. In a posed file, joints that moved
+/// together and joints at rest look the same, so any count needed to win
+/// is wrong for some file; the caller warns about joints out of place.
 pub fn choose(likely: [DMat4; 2], binding: &[Option<DMat4>], posed: &[DMat4]) -> DMat4 {
-    let pairs = || binding.iter().zip(posed);
-    let agree = |c: &DMat4| {
-        let fits = |(b, now): &(&Option<DMat4>, &DMat4)| b.is_some_and(|b| near(&(*c * b), now));
-        pairs().filter(fits).count()
+    let pairs = || {
+        let all = binding.iter().zip(posed);
+        all.filter_map(|(b, now)| Some((b.as_ref()?, now)))
     };
-    // Every joint gets to propose: joints are listed in patterns (a posed
-    // limb first, a control before each deform joint), so any sample can
-    // miss the ones that agree. `joints::real` keeps a skin small enough.
-    let own = pairs().filter_map(|(b, now)| Some(*now * b.as_ref()?.inverse()));
-    let own: Vec<DMat4> = own.collect();
-    let sized = |c: &DMat4| own.iter().filter(|o| same_size(o, c)).count() * 2 > own.len();
-    let [first, second] = likely.map(|c| ((agree(&c), sized(&c)), c));
-    let ((mut most, fits), mut best) = if second.0 > first.0 { second } else { first };
-    let need = match (most, fits) {
-        (1.., _) => own.len() / 2 + 1,
-        (0, true) => (own.len() / 2).max(2),
-        (0, false) => 1,
+    let score = |c: &DMat4| {
+        let fits = pairs().filter(|(b, now)| near(&(*c * **b), now));
+        let sized = pairs().filter(|(b, now)| same_size(&(*c * **b), now));
+        (fits.count(), sized.count())
     };
-    for c in own.iter().filter(|c| sized(c)) {
-        let count = agree(c);
-        if count > most && count >= need {
-            (best, most) = (*c, count);
+    let [armature, scene] = likely;
+    let (first, second) = (score(&armature), score(&scene));
+    // One joint always agrees with itself, posed or not.
+    let count = pairs().count();
+    if first.0.max(second.0) == 0 && count > 1 {
+        let own = pairs().next().map(|(b, now)| *now * b.inverse());
+        if let Some(own) = own.filter(|c| score(c).0 == count) {
+            return own;
         }
     }
-    best
+    if second > first {
+        scene
+    } else {
+        armature
+    }
 }
 
 fn same_size(a: &DMat4, b: &DMat4) -> bool {
