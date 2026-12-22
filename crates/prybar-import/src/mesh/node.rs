@@ -36,8 +36,7 @@ pub fn add(
 /// other follows the joint above it, or the first bone.
 fn placement<'a>(cx: &Context<'a>, node: usize) -> Result<Placement<'a>, Error> {
     let skeleton = cx.skeleton;
-    let mut above = cx.tree.ancestors(node);
-    let above = above.find_map(|a| Some((a, *skeleton.of_node.get(&a)?)));
+    let above = cx.joint[node];
     let skin = cx.doc.gltf.nodes[node].skin;
     let skin = skin.map(|s| skeleton.skins.get(s));
     // Every skin is there unless they hold no joint at all.
@@ -47,8 +46,11 @@ fn placement<'a>(cx: &Context<'a>, node: usize) -> Result<Placement<'a>, Error> 
     let skin = skin.flatten();
     let own = cx.space * cx.tree.world[node];
     Ok(Placement {
-        matrix: skin.map_or_else(|| skeleton.unpose(above.map(|a| a.0)) * own, |s| s.place),
+        matrix: skin.map_or_else(|| skeleton.unpose(above) * own, |s| s.place),
         joints: skin.map(|s| &s.bones[..]),
-        fallback: above.map_or(0, |a| a.1),
+        fallback: above
+            .and_then(|a| skeleton.of_node.get(&a))
+            .copied()
+            .unwrap_or(0),
     })
 }

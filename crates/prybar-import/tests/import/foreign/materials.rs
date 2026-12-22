@@ -40,6 +40,23 @@ fn texture_transform_is_applied() {
     }
 }
 
+/// An invented name never lands on a real one.
+#[test]
+fn unnamed_materials_stay_apart() {
+    let mut file = File::triangle();
+    let prim = file.json["meshes"][0]["primitives"][0].clone();
+    let with = |m: usize| {
+        let mut prim = prim.clone();
+        prim["material"] = json!(m);
+        prim
+    };
+    file.json["meshes"][0]["primitives"] = json!([with(0), with(1), with(1)]);
+    file.json["materials"] = json!([{ "name": "material_1" }, {}]);
+    let materials = read(&file).unwrap().ir.materials;
+    let names: Vec<_> = materials.iter().map(|m| m.name.as_str()).collect();
+    assert_eq!(names, ["material_1", "material_1_2"]);
+}
+
 /// What is left out is said, and lighting starts at the mesh's middle.
 #[test]
 fn the_report_names_what_is_missing() {

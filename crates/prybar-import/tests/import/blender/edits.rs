@@ -1,3 +1,4 @@
+// limits: allow fns -- two helpers only these edits use
 //! What people do to an export in Blender before sending it back.
 
 use prybar_gltf::Units;
@@ -56,4 +57,22 @@ fn lods_stay_aligned_and_ascending() {
     assert_eq!(distances, [0.0, 15.0, 25.0, 35.0]);
     let count = |n: usize| -> usize { lods[n].meshes.iter().map(|m| m.triangles.len()).sum() };
     assert_eq!([count(0), count(1), count(2), count(3)], [2, 1, 1, 1]);
+}
+
+/// A shadow LOD stays last when a level is added after it.
+#[test]
+fn shadow_lod_stays_last() {
+    let mut ir = rig();
+    ir.body_parts[0].models[0].lods[1].switch_point = -1.0;
+    let mut file: File = crate::roundtrip::exported(&ir, Units::Meters);
+    under_armature(&mut file);
+    copy(&mut file, "body/a", "body/a/lod2");
+    let back = read(&file).unwrap().ir;
+    let lods = &back.body_parts[0].models[0].lods;
+    let shape = |l: &prybar_mdl::ir::Lod| {
+        let count: usize = l.meshes.iter().map(|m| m.triangles.len()).sum();
+        (l.switch_point, count)
+    };
+    let lods: Vec<_> = lods.iter().map(shape).collect();
+    assert_eq!(lods, [(0.0, 2), (10.0, 2), (-1.0, 1)]);
 }

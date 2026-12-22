@@ -9,6 +9,11 @@ pub const RECORD_VERSION: u32 = 1;
 /// Far above a player model with every included sequence (about 60 KiB);
 /// the string is parsed whole, so a hostile one is refused first.
 const MAX_BYTES: usize = 4 << 20;
+/// Far above any model; readers build tables of every choice's names.
+const MAX_CHOICES: usize = 4096;
+/// Longest name of a node, mesh or material: Source stops far earlier,
+/// and names are copied into every table and message.
+pub const MAX_NAME: usize = 512;
 
 /// What the export knows and glTF has no place for. Stored as one JSON
 /// string because Blender turns nested extras into Python text but
@@ -80,6 +85,19 @@ impl Record {
         serde_json::to_string(self).unwrap_or_default()
     }
 
+    fn check(&self) -> Result<(), String> {
+        let choices = self.body_parts.iter().flat_map(|p| &p.choices);
+        let parts = self.body_parts.iter().map(|p| &p.name);
+        if choices.clone().count() > MAX_CHOICES {
+            return Err(format!("it lists over {MAX_CHOICES} body group choices"));
+        }
+        let mut names = choices.chain(parts).chain(&self.bones);
+        if names.any(|n| n.len() > MAX_NAME) {
+            return Err(format!("a name in it is over {MAX_NAME} bytes"));
+        }
+        Ok(())
+    }
+
     /// Reads a string back. The file is untrusted: anything too large,
     /// malformed or of another version is refused with the reason.
     pub fn parse(text: &str) -> Result<Self, String> {
@@ -97,6 +115,7 @@ impl Record {
             ));
         }
         let mut record: Record = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        record.check()?;
         let rates = record.sequences.iter_mut().map(|s| &mut s.fps);
         let points = [&mut record.illum_position, &mut record.eye_position];
         let points = points.into_iter().flatten().flatten();

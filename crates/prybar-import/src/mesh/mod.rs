@@ -15,7 +15,7 @@ pub use choice::build;
 use std::collections::HashMap;
 
 use glam::DMat4;
-use prybar_gltf::convention::Record;
+use prybar_gltf::convention::{Names, Record};
 
 use crate::body::Plain;
 use crate::limits::MAX_CORNERS;
@@ -34,9 +34,15 @@ pub struct Context<'a> {
     pub report: &'a mut ImportReport,
     /// Undoes the numbers Blender adds to material names.
     plain: Plain<'a>,
+    /// Names in use, so an invented one is not a real one.
+    names: Names,
+    /// Materials the file does not name, by index.
+    unnamed: HashMap<Option<usize>, usize>,
     /// Material names in first-use order, and where each sits.
     pub materials: Vec<String>,
     pub material_of: HashMap<String, usize>,
+    /// The joint each node hangs from.
+    pub joint: Vec<Option<usize>>,
     /// Triangle corners read so far.
     pub corners: usize,
     /// Vertices whose weights were cut to three bones.
@@ -54,9 +60,13 @@ impl<'a> Context<'a> {
         record: Option<&Record>,
     ) -> Self {
         let recorded = record.into_iter().flat_map(|r| r.materials.keys());
-        let names = doc.gltf.materials.iter().map(|m| m.name.as_str());
+        let real = doc.gltf.materials.iter().map(|m| m.name.as_str());
+        let mut names = Names::default();
+        real.clone().for_each(|n| names.reserve(n));
         Context {
-            plain: Plain::new(names, recorded.cloned().collect()),
+            plain: Plain::new(real, recorded.cloned().collect()),
+            names,
+            unnamed: HashMap::new(),
             doc,
             tree,
             space,
@@ -64,6 +74,7 @@ impl<'a> Context<'a> {
             report,
             materials: Vec::new(),
             material_of: HashMap::new(),
+            joint: tree.nearest(|n| skeleton.of_node.contains_key(&n)),
             corners: 0,
             trimmed: 0,
             loose: 0,
@@ -86,17 +97,21 @@ impl<'a> Context<'a> {
     fn material(&mut self, index: Option<usize>) -> usize {
         let list = &self.doc.gltf.materials;
         let name = index.and_then(|i| list.get(i)).map(|m| m.name.as_str());
-        let name = name.filter(|n| !n.is_empty());
-        let name = name.map(|n| self.plain.name(n).to_owned());
-        let name = name.unwrap_or_else(|| match index {
-            Some(i) => format!("material_{i}"),
-            None => "no_material".into(),
-        });
-        if let Some(&at) = self.material_of.get(&name) {
+        if let Some(name) = name.filter(|n| !n.is_empty()) {
+            let name = self.plain.name(name);
+            let next = self.materials.len();
+            let at = *self.material_of.entry(name.to_owned()).or_insert(next);
+            if at == next {
+                self.materials.push(name.to_owned());
+            }
             return at;
         }
-        self.materials.push(name.clone());
-        self.material_of.insert(name, self.materials.len() - 1);
+        if let Some(&at) = self.unnamed.get(&index) {
+            return at;
+        }
+        let name = index.map_or("no_material".into(), |i| format!("material_{i}"));
+        self.materials.push(self.names.unique(&name, "material"));
+        self.unnamed.insert(index, self.materials.len() - 1);
         self.materials.len() - 1
     }
 }

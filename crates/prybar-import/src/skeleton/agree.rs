@@ -6,6 +6,7 @@ use crate::space::rigid;
 /// and radians. Blender alone moves some by 0.0115 and 0.0024.
 const MOVE: f64 = 0.02;
 const TURN: f64 = 4e-3;
+
 /// The mesh placement most joints agree with: what the armature or the
 /// scene says when it explains as many as any joint does by itself, as
 /// one bone's own matrix carries its rounding into every vertex. Another
@@ -17,7 +18,10 @@ pub fn choose(likely: [DMat4; 2], binding: &[Option<DMat4>], posed: &[DMat4]) ->
         let fits = |(b, now): &(&Option<DMat4>, &DMat4)| b.is_some_and(|b| near(&(*c * b), now));
         pairs().filter(fits).count()
     };
-    let own = pairs().filter_map(|(b, now)| Some(*now * b.as_ref()?.inverse()));
+    // When most joints agree, one of the first few is among them; trying
+    // all would let a file of many skins stall the import.
+    let own = pairs().take(16);
+    let own = own.filter_map(|(b, now)| Some(*now * b.as_ref()?.inverse()));
     let (mut best, mut most) = (likely[0], agree(&likely[0]));
     for c in likely.into_iter().skip(1).chain(own) {
         let count = agree(&c);

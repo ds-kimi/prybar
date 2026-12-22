@@ -1,6 +1,7 @@
 //! Broken files give an error, never a panic.
 
 mod arbitrary;
+mod deep;
 mod limits;
 
 use prybar_import::{import, Error, Files, Options};

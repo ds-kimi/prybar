@@ -37,7 +37,10 @@ pub fn find(
     let ours =
         |&&i: &&usize| gltf.nodes[i].mesh.is_some() && parse_choice(&gltf.nodes[i].name).is_some();
     let units = shown.iter().find(ours).and_then(|&i| {
-        let root = tree.ancestors(i).last().unwrap_or(i);
+        // A skinned mesh goes where its armature is, not its own node.
+        let skin = gltf.nodes[i].skin.and_then(|s| gltf.skins.get(s));
+        let from = skin.and_then(|s| s.joints.first()).copied().unwrap_or(i);
+        let root = tree.ancestors(from).last().unwrap_or(from);
         root_units(gltf, root)
     });
     match units {

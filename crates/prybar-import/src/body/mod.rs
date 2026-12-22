@@ -1,12 +1,14 @@
 //! Which nodes make which body group choice at which LOD.
 
 mod collect;
+mod lods;
 mod order;
 mod place;
 mod plain;
 mod roles;
 
 pub use collect::collect;
+pub use lods::distances;
 pub use plain::Plain;
 
 use std::collections::BTreeMap;

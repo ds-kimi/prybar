@@ -15,6 +15,8 @@ pub use uri::{Files, NoFiles};
 
 use std::rc::Rc;
 
+use prybar_gltf::convention::MAX_NAME;
+
 use crate::report::ImportReport;
 use crate::Error;
 
@@ -42,6 +44,13 @@ pub fn open(data: &[u8], files: &mut dyn Files, report: &mut ImportReport) -> Re
     let (json, bin) = container::split(data)?;
     let gltf: Gltf = serde_json::from_slice(json)
         .map_err(|e| Error::invalid(format!("Not a valid glTF: {e}")))?;
+    let names = gltf.nodes.iter().map(|n| &n.name);
+    let names = names.chain(gltf.meshes.iter().map(|m| &m.name));
+    let mut names = names.chain(gltf.materials.iter().map(|m| &m.name));
+    if names.any(|n| n.len() > MAX_NAME) {
+        let why = format!("A name in the file is over {MAX_NAME} bytes long");
+        return Err(Error::Invalid(why));
+    }
     let version = &gltf.asset.version;
     if !version.starts_with("2.") {
         let why = format!("glTF version {version:?} is not supported, export glTF 2.0");

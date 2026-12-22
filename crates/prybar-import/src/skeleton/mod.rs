@@ -1,6 +1,7 @@
 //! glTF skins as one Source skeleton, in bind pose.
 
 mod agree;
+mod bind;
 mod bone;
 mod joints;
 mod order;
@@ -8,6 +9,7 @@ mod place;
 
 use std::collections::HashMap;
 
+use bind::Binds;
 use glam::DMat4;
 use prybar_gltf::convention::Record;
 use prybar_mdl::ir::Bone;
@@ -56,14 +58,6 @@ pub struct Skin {
     /// Bone of each entry of `skin.joints`; `None` for Blender's helper
     /// joint, whose vertices have no weight of their own.
     pub bones: Vec<Option<u8>>,
-}
-
-/// Bind poses gathered from every skin, by joint node.
-#[derive(Default)]
-struct Binds {
-    /// Joint to Source space.
-    world: HashMap<usize, DMat4>,
-    unpose: HashMap<usize, DMat4>,
 }
 
 /// The skins the shown meshes use merged by joint node. `space` takes the file's

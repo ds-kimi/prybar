@@ -4760,7 +4760,6 @@ dependencies = [
  "proptest",
  "prybar-gltf",
  "prybar-mdl",
- "prybar-scene",
  "prybar-testkit",
  "serde",
  "serde_json",

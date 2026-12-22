@@ -1,4 +1,3 @@
-use prybar_gltf::convention::Record;
 use prybar_mdl::ir::SubModel;
 
 use super::{bucket, node, Context};
@@ -6,12 +5,13 @@ use crate::body::Choice;
 use crate::limits::{MAX_LODS, MAX_VERTICES};
 use crate::Error;
 
-/// Reads the choice's meshes. `part` names its body part in messages.
+/// Reads the choice's meshes. `part` names its body part in messages,
+/// `distances` holds the switch point of each LOD of the model.
 pub fn build(
     cx: &mut Context<'_>,
     part: &str,
     choice: &Choice,
-    record: Option<&Record>,
+    distances: &[f32],
 ) -> Result<SubModel, Error> {
     let label = format!("{part}/{}", choice.name);
     let levels = levels(cx, &label, choice)?;
@@ -21,8 +21,8 @@ pub fn build(
             node::add(cx, mesh, (level, levels.len()), &mut buckets)?;
         }
     }
-    let switches = (0..levels.len()).map(|n| switch(record, n));
-    let mut switches: Vec<f32> = switches.collect();
+    let switches = distances.iter().take(levels.len());
+    let mut switches: Vec<f32> = switches.copied().collect();
     if !levels.is_empty() && buckets.iter().all(|b| b.lods[0].is_empty()) {
         cx.report.warn(format!(
             "{label} has no triangles; it became a blank choice"
@@ -36,15 +36,6 @@ pub fn build(
              into several objects, each becomes its own body part"
         ))
     })
-}
-
-/// Distance LOD `n` takes over at: the recorded one, else 10 past the
-/// level before it. A shadow LOD (negative) is no distance to go on from.
-fn switch(record: Option<&Record>, n: usize) -> f32 {
-    let known = record.map_or(&[][..], |r| &r.lods);
-    let last = known.iter().copied().fold(0.0, f32::max);
-    let past = (n + 1).saturating_sub(known.len().max(1));
-    known.get(n).copied().unwrap_or(last + past as f32 * 10.0)
 }
 
 /// The mesh nodes of each LOD, LOD 0 first. `$lod` counts levels for the

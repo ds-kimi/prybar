@@ -8,7 +8,7 @@ use crate::{body, Error};
 /// Every body part of the file, read and checked against the limits.
 pub fn parts(cx: &mut Context<'_>, record: Option<&Record>) -> Result<Vec<BodyPart>, Error> {
     let (gltf, joints) = (&cx.doc.gltf, &cx.skeleton.of_node);
-    let found = body::collect(gltf, cx.tree, record, joints, cx.report);
+    let mut found = body::collect(gltf, cx.tree, record, joints, cx.report);
     let mut choices = found.iter().flat_map(|p| &p.choices);
     if choices.all(|c| c.levels.is_empty()) {
         return Err(Error::invalid("The file has no mesh in its scene"));
@@ -16,9 +16,10 @@ pub fn parts(cx: &mut Context<'_>, record: Option<&Record>) -> Result<Vec<BodyPa
     let count = ("body parts", found.len(), MAX_BODY_PARTS);
     let advice = "Join objects that never change separately (Ctrl+J in Blender).";
     limits::check(cx.report, count, advice)?;
+    let distances = body::distances(&mut found, record);
     let mut out = Vec::new();
     for part in found {
-        let build = |c| mesh::build(cx, &part.name, c, record);
+        let build = |c| mesh::build(cx, &part.name, c, &distances);
         let models: Result<Vec<_>, _> = part.choices.iter().map(build).collect();
         out.push(BodyPart {
             name: part.name,

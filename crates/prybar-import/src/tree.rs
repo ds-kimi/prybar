@@ -1,6 +1,7 @@
-use glam::{DMat4, DQuat, DVec3};
+use glam::DMat4;
 
-use crate::read::{Gltf, Node};
+use crate::read::Gltf;
+use crate::space::local;
 
 /// The node hierarchy, walked once.
 pub struct Tree {
@@ -57,23 +58,20 @@ impl Tree {
         }
     }
 
+    /// The nearest ancestor of each node that `wanted` holds, in one pass:
+    /// asking node by node would walk a deep chain again each time.
+    pub fn nearest(&self, wanted: impl Fn(usize) -> bool) -> Vec<Option<usize>> {
+        let mut out: Vec<Option<usize>> = vec![None; self.parent.len()];
+        for &i in &self.order {
+            let above = self.parent[i];
+            out[i] = above.and_then(|p| Some(p).filter(|&p| wanted(p)).or(out[p]));
+        }
+        out
+    }
+
     /// `node`'s parent, its parent, and so on.
     pub fn ancestors(&self, node: usize) -> impl Iterator<Item = usize> + '_ {
         let up = |i: &usize| self.parent.get(*i).copied().flatten();
         std::iter::successors(up(&node), up)
     }
-}
-
-fn local(node: &Node) -> DMat4 {
-    if let Some(m) = &node.matrix {
-        return DMat4::from_cols_array(m);
-    }
-    let turn = node.rotation.map_or(DQuat::IDENTITY, DQuat::from_array);
-    let turn = match turn.length() {
-        len if len.is_finite() && len > 1e-9 => turn / len,
-        _ => DQuat::IDENTITY,
-    };
-    let scale = node.scale.map_or(DVec3::ONE, DVec3::from_array);
-    let at = node.translation.map_or(DVec3::ZERO, DVec3::from_array);
-    DMat4::from_scale_rotation_translation(scale, turn, at)
 }

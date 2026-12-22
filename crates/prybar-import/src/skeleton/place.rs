@@ -3,6 +3,7 @@ use glam::DMat4;
 use super::agree::{choose, near};
 use super::joints::used;
 use super::Binds;
+use crate::limits::MAX_SKINS;
 use crate::read::{Accessor, Doc, Skin};
 use crate::report::ImportReport;
 use crate::space::rigid;
@@ -21,6 +22,10 @@ pub fn all(
     report: &mut ImportReport,
 ) -> Result<Vec<DMat4>, Error> {
     let used = used(doc, tree);
+    if used.len() > MAX_SKINS {
+        let why = format!("The meshes use over {MAX_SKINS} skins; join them first");
+        return Err(Error::Limit(why));
+    }
     let one = |(i, s): (usize, &Skin)| match used.contains(&i) {
         true => skin(doc, tree, (s, space), binds, report),
         false => Ok(*space),
@@ -39,20 +44,19 @@ fn skin(
     binds: &mut Binds,
     report: &mut ImportReport,
 ) -> Result<DMat4, Error> {
-    let binding = binding(doc, skin)?;
     let posed = skin.joints.iter().map(|&j| *space * tree.world[j]);
     let posed: Vec<DMat4> = posed.collect();
+    let Some(inverse) = skin.inverse_bind_matrices else {
+        return Ok(binds.unbound(skin, &posed, report));
+    };
+    let binding = binding(doc, inverse, posed.len())?;
     let place = choose([*space * above(tree, skin), *space], &binding, &posed);
     let mut off = 0;
     for ((&j, bind), now) in skin.joints.iter().zip(&binding).zip(&posed) {
-        let bound = bind.map(|b| place * b);
-        let bound = bound.unwrap_or(*now);
-        if !near(&bound, now) {
-            off += 1;
-            let undo = Some(bound * now.inverse()).filter(DMat4::is_finite);
-            binds.unpose.extend(undo.map(|m| (j, m)));
-        }
-        binds.world.entry(j).or_insert(bound);
+        let bound = bind.map_or(*now, |b| place * b);
+        let moved = !near(&bound, now);
+        off += usize::from(moved);
+        binds.add(j, bound, moved.then(|| bound * now.inverse()));
     }
     if off > 0 {
         report.warn(format!("{off} bones {POSED}"));
@@ -62,15 +66,13 @@ fn skin(
 
 /// Joint to mesh space for each joint; `None` where the file has no
 /// usable matrix.
-fn binding(doc: &Doc, skin: &Skin) -> Result<Vec<Option<DMat4>>, Error> {
-    let inverse = skin.inverse_bind_matrices;
-    let inverse = inverse.map(|i| Accessor::open(doc, i, "MAT4"));
-    let inverse = inverse.transpose()?;
+fn binding(doc: &Doc, inverse: usize, count: usize) -> Result<Vec<Option<DMat4>>, Error> {
+    let inverse = Accessor::open(doc, inverse, "MAT4")?;
     let bind = |k: usize| {
-        let m = DMat4::from_cols_array(&inverse.as_ref()?.get(k)?).inverse();
+        let m = DMat4::from_cols_array(&inverse.get(k)?).inverse();
         rigid(&m).map(|_| m)
     };
-    Ok((0..skin.joints.len()).map(bind).collect())
+    Ok((0..count).map(bind).collect())
 }
 
 /// World matrix of what the skeleton hangs from: the armature.

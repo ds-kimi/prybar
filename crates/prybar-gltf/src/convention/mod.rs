@@ -8,7 +8,7 @@ mod record;
 mod unique;
 
 pub use name::{choice_name, parse_choice, ChoiceName};
-pub use record::{MaterialPaths, Record, RecordedPart, RecordedSequence, RECORD_VERSION};
+pub use record::{MaterialPaths, Record, RecordedPart, RecordedSequence, MAX_NAME, RECORD_VERSION};
 pub use unique::Names;
 
 use crate::Units;

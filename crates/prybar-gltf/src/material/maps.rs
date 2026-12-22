@@ -14,9 +14,9 @@ impl Materials<'_> {
             base: i.base.clone(),
             bump: i.bump.clone(),
         };
-        if paths != MaterialPaths::default() {
-            self.paths.insert(name.to_owned(), paths);
-        }
+        // Also without paths: an import tells a real name from a numbered
+        // copy by it.
+        self.paths.insert(name.to_owned(), paths);
         let base = i.base.as_ref();
         let base = base.and_then(|p| self.texture(p, false, buf));
         let normal = i.bump.as_ref();
