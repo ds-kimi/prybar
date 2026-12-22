@@ -4694,7 +4694,9 @@ dependencies = [
  "proptest",
  "prybar-mdl",
  "prybar-scene",
+ "prybar-testkit",
  "prybar-vtf",
+ "serde",
  "serde_json",
  "tempfile",
 ]
@@ -4746,6 +4748,22 @@ dependencies = [
  "proptest",
  "prybar-io",
  "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "prybar-import"
+version = "0.5.0"
+dependencies = [
+ "base64 0.22.1",
+ "glam",
+ "proptest",
+ "prybar-gltf",
+ "prybar-mdl",
+ "prybar-scene",
+ "prybar-testkit",
+ "serde",
+ "serde_json",
  "thiserror 2.0.21",
 ]
 
@@ -4810,6 +4828,8 @@ version = "0.5.0"
 dependencies = [
  "glam",
  "png 0.18.1",
+ "prybar-gltf",
+ "prybar-import",
  "prybar-mdl",
  "prybar-render",
  "prybar-scene",
@@ -4871,6 +4891,7 @@ dependencies = [
 name = "prybar-testkit"
 version = "0.5.0"
 dependencies = [
+ "prybar-mdl",
  "prybar-tools",
 ]
 

@@ -1,0 +1,24 @@
+[package]
+name = "prybar-import"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+publish.workspace = true
+description = "glTF 2.0 reader that turns a model into prybar's model IR"
+
+[dependencies]
+prybar-gltf = { path = "../prybar-gltf" }
+prybar-mdl = { path = "../prybar-mdl" }
+prybar-scene = { path = "../prybar-scene" }
+base64 = "0.22"
+glam = "0.30"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+prybar-testkit = { path = "../prybar-testkit" }
+proptest.workspace = true
+
+[lints]
+workspace = true

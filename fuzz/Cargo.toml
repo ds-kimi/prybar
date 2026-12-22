@@ -19,6 +19,7 @@ prybar-apk = { path = "../crates/prybar-apk" }
 prybar-hfs = { path = "../crates/prybar-hfs" }
 prybar-mdl = { path = "../crates/prybar-mdl" }
 prybar-gltf = { path = "../crates/prybar-gltf" }
+prybar-import = { path = "../crates/prybar-import" }
 prybar-render = { path = "../crates/prybar-render" }
 prybar-tools = { path = "../crates/prybar-tools" }
 prybar-export = { path = "../crates/prybar-export" }
@@ -99,6 +100,8 @@ doc = false
 bench = false
 
 [dev-dependencies]
+base64 = "0.22"
+prybar-testkit = { path = "../crates/prybar-testkit" }
 prybar-io = { path = "../crates/prybar-io" }
 tempfile = "3"
 
@@ -140,6 +143,13 @@ bench = false
 [[bin]]
 name = "gltf_export"
 path = "fuzz_targets/gltf_export.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "import_gltf"
+path = "fuzz_targets/import_gltf.rs"
 test = false
 doc = false
 bench = false

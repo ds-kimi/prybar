@@ -1,0 +1,31 @@
+use serde::Serialize;
+
+/// What the import did beyond copying.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct ImportReport {
+    /// What may not be what the author wants.
+    pub warnings: Vec<String>,
+    /// What was changed to fit Source.
+    pub fixes: Vec<String>,
+    /// How close the model is to each studiomdl limit.
+    pub limits: Vec<Usage>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Usage {
+    pub what: &'static str,
+    pub used: usize,
+    pub max: usize,
+}
+
+impl ImportReport {
+    /// Adds a warning once: one cause often repeats per mesh.
+    pub(crate) fn warn(&mut self, text: impl Into<String>) {
+        let text = text.into();
+        // Past this a list helps nobody, and a hostile file could make
+        // it (and the search for repeats) grow without end.
+        if self.warnings.len() < 200 && !self.warnings.contains(&text) {
+            self.warnings.push(text);
+        }
+    }
+}
