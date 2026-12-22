@@ -8,6 +8,8 @@ description = "Round-trip harnesses over real game models: studiomdl rebuild and
 
 [dependencies]
 prybar-service = { path = "../../crates/prybar-service" }
+prybar-gltf = { path = "../../crates/prybar-gltf" }
+prybar-import = { path = "../../crates/prybar-import" }
 prybar-mdl = { path = "../../crates/prybar-mdl" }
 prybar-tools = { path = "../../crates/prybar-tools" }
 prybar-render = { path = "../../crates/prybar-render" }
