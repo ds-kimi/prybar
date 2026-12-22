@@ -17,10 +17,14 @@ pub struct Look {
     /// 0 to 1; its alpha is 1 when the material is opaque.
     pub color: [f32; 4],
     pub bump: Option<Map>,
+    /// How strong `bump` is; 1 is as drawn.
+    pub bump_strength: f32,
     pub alpha: Alpha,
     pub double_sided: bool,
     /// The texture paths it had when prybar exported it.
     pub recorded: Option<MaterialPaths>,
+    /// The material this one copies, when meshes needed two of it.
+    pub copy_of: Option<String>,
 }
 
 /// An image on a surface, and how it is sampled.
@@ -46,8 +50,12 @@ pub fn looks(
     let none = Material::default();
     let look = |m: &Made| {
         let source = m.source.map_or(&none, |i| &doc.gltf.materials[i]);
-        let recorded = record.and_then(|r| r.materials.get(&m.name)).cloned();
-        look(source, recorded, &mut images)
+        let name = m.copy_of.as_ref().unwrap_or(&m.name);
+        let recorded = record.and_then(|r| r.materials.get(name)).cloned();
+        Look {
+            copy_of: m.copy_of.clone(),
+            ..look(source, recorded, &mut images)
+        }
     };
     let looks = made.iter().map(look).collect();
     (looks, images.list)
@@ -69,14 +77,17 @@ fn look(m: &Material, recorded: Option<MaterialPaths>, images: &mut Images<'_>) 
     if alpha == Alpha::Opaque {
         color[3] = 1.0;
     }
+    let strength = m.normal_texture.as_ref().and_then(|n| n.scale);
     let mut map = |t: &Option<TextureRef>| t.as_ref().map(|t| map(t, images));
     Look {
         base: map(&pbr.base_color_texture),
         color,
         bump: map(&m.normal_texture),
+        bump_strength: strength.unwrap_or(1.0),
         alpha,
         double_sided: m.double_sided,
         recorded,
+        copy_of: None,
     }
 }
 

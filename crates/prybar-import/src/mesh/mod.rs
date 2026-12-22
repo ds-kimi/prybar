@@ -16,7 +16,7 @@ pub use uv::placed;
 use glam::DMat4;
 use prybar_gltf::convention::Record;
 
-use crate::limits::MAX_CORNERS;
+use crate::limits::{MAX_CORNERS, MAX_MATERIALS};
 use crate::material::Slots;
 use crate::read::Doc;
 use crate::report::ImportReport;
@@ -64,6 +64,17 @@ impl<'a> Context<'a> {
             trimmed: 0,
             loose: 0,
         }
+    }
+
+    /// Stops a file with far too many materials before it fills the
+    /// memory; near the limit the whole count is told at the end.
+    fn slots_left(&self) -> Result<(), Error> {
+        let most = MAX_MATERIALS * 8;
+        if self.slots.count() > most {
+            let why = format!("The model has over {most} materials, Source allows {MAX_MATERIALS}");
+            return Err(Error::Limit(why));
+        }
+        Ok(())
     }
 
     /// Counts `more` triangle corners against the cap.

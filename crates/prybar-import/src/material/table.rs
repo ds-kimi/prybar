@@ -12,6 +12,8 @@ use crate::read::Material;
 pub struct Made {
     pub name: String,
     pub source: Option<usize>,
+    /// The name of the material it is a copy of.
+    pub copy_of: Option<String>,
 }
 
 /// The model's materials, each made on first use.
@@ -80,18 +82,29 @@ impl<'a> Table<'a> {
 
     /// A second material that looks like `at`, under another name.
     pub fn copy(&mut self, at: usize) -> usize {
-        let Made { name, source } = self.made[at].clone();
+        let Made { name, source, .. } = self.made[at].clone();
         self.names.reserve(&name);
-        let name = self.names.unique(&name, "material");
-        self.add(name, source)
+        let copy = self.names.unique(&name, "material");
+        let at = self.add(copy, source);
+        self.made[at].copy_of = Some(name);
+        at
     }
 }
 
 impl Table<'_> {
+    /// The glTF material that model material `at` was made from.
+    pub fn source(&self, at: usize) -> Option<&Material> {
+        self.list.get(self.made[at].source?)
+    }
+
     fn add(&mut self, name: String, source: Option<usize>) -> usize {
         let at = self.made.len();
         self.of_name.insert(name.to_lowercase(), at);
-        self.made.push(Made { name, source });
+        self.made.push(Made {
+            name,
+            source,
+            copy_of: None,
+        });
         at
     }
 

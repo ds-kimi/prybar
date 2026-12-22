@@ -49,3 +49,27 @@ fn a_material_missing_at_export_is_not_written() {
     assert_eq!(report.warnings.len(), 3);
     assert!(!dir.path().join("out").exists());
 }
+
+/// Two meshes that need the game's material twice: the copy is made from
+/// the game's file, not from the little the glTF says.
+#[test]
+fn a_copy_of_a_game_material_is_the_games() {
+    let dir = tempfile::tempdir().unwrap();
+    let vmt = b"VertexLitGeneric { $phong 1 }";
+    put(
+        &dir.path().join("game"),
+        "materials/models/test/skin.vmt",
+        vmt,
+    );
+    let mut doc = export_with(&skinned(), &Options::default(), &mut Painted);
+    // The second mesh wears the first one's material, in every skin.
+    let meshes = doc.json["meshes"].as_array_mut().unwrap();
+    let prims = meshes[0]["primitives"].as_array_mut().unwrap();
+    prims[1]["material"] = prims[0]["material"].clone();
+    prims[1].as_object_mut().unwrap().remove("extensions");
+    let (import, report) = run(&doc.glb().unwrap(), dir.path(), false);
+    assert_eq!(import.ir.materials[1].name, "skin_2");
+    assert_eq!(report.materials[1].status, Status::Written);
+    let copy = dir.path().join("out/materials/models/test/skin_2.vmt");
+    assert_eq!(std::fs::read(copy).unwrap(), vmt);
+}

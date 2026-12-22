@@ -2,6 +2,8 @@
 
 use crate::Image;
 
+/// Drawn without blending between pixels.
+pub const POINT_SAMPLE: u32 = 0x1;
 /// DXT1 punch-through: alpha below 128 becomes a transparent texel.
 pub const ONEBITALPHA: u32 = 0x1000;
 pub const EIGHTBITALPHA: u32 = 0x2000;

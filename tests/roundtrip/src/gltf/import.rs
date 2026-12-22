@@ -2,7 +2,7 @@ use super::compare;
 use super::paint;
 use super::read::{Glb, Scene};
 use prybar_import::{import, Import, NoFiles, Options, Origin};
-use prybar_service::import::{write_materials, Target};
+use prybar_service::import::{write_materials, Status, Target, WrittenMaterial};
 use prybar_service::texture::{GltfTextures, Sources};
 use std::path::Path;
 
@@ -47,7 +47,9 @@ fn rewritten(back: &Import, game: &Path) -> Result<Glb, String> {
         overwrite: false,
     };
     let made = write_materials(back, &to).map_err(|e| e.to_string())?;
-    if !made.warnings.is_empty() {
+    // A checker stays one: the rewritten file draws it again.
+    let lost = |m: &&WrittenMaterial| m.status == Status::Missing;
+    if made.warnings.len() > made.materials.iter().filter(lost).count() {
         return Err(made.warnings.join("; "));
     }
     let opts = prybar_gltf::Options {

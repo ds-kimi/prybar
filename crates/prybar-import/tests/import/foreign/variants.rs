@@ -60,7 +60,16 @@ fn a_material_that_changes_two_ways_is_copied() {
     let back = worn(&["x", "y"], [0, 0], maps);
     assert_eq!(families(&back), ["a a_2", "b c"]);
     assert_eq!(back.report.fixes.len(), 1);
-    assert_eq!(back.materials[0], back.materials[1], "both look the same");
+    assert_eq!(back.materials[1].copy_of.as_deref(), Some("a"));
+}
+
+/// Blender keeps the variants when a mesh gets another material.
+#[test]
+fn a_new_material_in_a_skinned_export_is_used() {
+    let maps: [&[[usize; 2]]; 2] = [&[[0, 0], [2, 1]], &[]];
+    let back = worn(&["skin0", "skin1"], [3, 1], maps);
+    assert_eq!(families(&back), ["d b", "c b"]);
+    assert_eq!(back.report.warnings.len(), 1);
 }
 
 /// An index past the lists is a missing material, not a crash.
@@ -70,4 +79,25 @@ fn wrong_indices_are_survived() {
     let back = worn(&["x", "y"], [0, 50], maps);
     assert_eq!(back.ir.skins.len(), 3);
     assert_eq!(back.ir.materials.len(), back.materials.len());
+}
+
+/// Skins that need more materials than a model may have are left out.
+#[test]
+fn skins_past_the_material_limit_are_dropped() {
+    let names: Vec<String> = (0..40).map(|i| format!("m{i}")).collect();
+    let mut file = File::triangle();
+    let named = |n: &String| json!({ "name": n });
+    file.json["materials"] = names.iter().map(named).collect();
+    let variants: Vec<Value> = names.iter().map(named).collect();
+    file.json["extensions"] = json!({ "KHR_materials_variants": { "variants": variants } });
+    let maps: Vec<Value> = (0..40)
+        .map(|i| json!({ "material": i, "variants": [i] }))
+        .collect();
+    let prim = &mut file.json["meshes"][0]["primitives"][0];
+    prim["material"] = json!(0);
+    prim["extensions"] = json!({ "KHR_materials_variants": { "mappings": maps } });
+    let back = read(&file).unwrap();
+    assert_eq!((back.ir.materials.len(), back.ir.skins.len()), (32, 32));
+    assert_eq!(back.report.skins.len(), 32);
+    assert!(back.report.warnings[0].contains("first 32 of 40 skins"));
 }

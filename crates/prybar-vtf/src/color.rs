@@ -1,3 +1,4 @@
+// limits: allow fns -- one short function per edit
 //! Edits on decoded pixels, and the sRGB curve they and the mips share.
 
 use crate::Image;
@@ -29,6 +30,17 @@ impl Image {
     pub fn flip_green(&mut self) {
         for px in self.rgba.as_chunks_mut::<4>().0 {
             px[1] = 255 - px[1];
+        }
+    }
+
+    /// Makes a normal map `by` times as strong, 0 being flat.
+    pub fn strengthen(&mut self, by: f32) {
+        for px in self.rgba.as_chunks_mut::<4>().0 {
+            let [x, y, z] = [px[0], px[1], px[2]].map(|c| f32::from(c) / 127.5 - 1.0);
+            let v = [x * by, y * by, z];
+            let len = v.iter().map(|c| c * c).sum::<f32>().sqrt().max(1e-6);
+            let byte = |c: f32| ((c / len + 1.0) * 127.5 + 0.5) as u8;
+            [px[0], px[1], px[2]] = v.map(byte);
         }
     }
 

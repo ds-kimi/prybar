@@ -1,3 +1,4 @@
+// limits: allow fns -- one test per thing a material may say
 use prybar_gltf::Units;
 use serde_json::json;
 
@@ -70,4 +71,37 @@ fn the_report_names_what_is_missing() {
     assert_eq!(back.report.warnings.len(), 2, "{:?}", back.report.warnings);
     let [x, y, z] = back.ir.illum_position;
     assert!((x - 19.685).abs() < 1e-2 && y.abs() < 1e-3 && (z - 39.37).abs() < 1e-2);
+}
+
+/// What a VMT made from the file will not show is said.
+#[test]
+fn texture_settings_source_lacks_are_reported() {
+    let mut file = File::triangle();
+    let mut other = file.json["meshes"][0]["primitives"][0].clone();
+    other["material"] = json!(1);
+    let maps = json!([{ "material": 1, "variants": [0] }]);
+    let prim = &mut file.json["meshes"][0]["primitives"][0];
+    prim["material"] = json!(0);
+    prim["extensions"] = json!({ "KHR_materials_variants": { "mappings": maps } });
+    file.json["extensions"] =
+        json!({ "KHR_materials_variants": { "variants": [{ "name": "big" }] } });
+    let tiled = json!({ "KHR_texture_transform": { "scale": [8.0, 8.0] } });
+    file.json["materials"] = json!([
+        { "name": "plain", "pbrMetallicRoughness": { "baseColorTexture": { "index": 0 } } },
+        { "name": "fabric", "pbrMetallicRoughness": {
+            "baseColorTexture": { "index": 0, "extensions": tiled } },
+          "normalTexture": { "index": 0, "scale": 0.25 } },
+    ]);
+    file.json["textures"] = json!([{ "sampler": 0 }]);
+    file.json["samplers"] = json!([{ "wrapS": 33648 }]);
+    let back = read(&file).unwrap();
+    assert_eq!(back.materials[1].bump_strength, 0.25);
+    for part in [
+        "place their textures differently",
+        "cannot mirror",
+        "other UVs",
+    ] {
+        let said = back.report.warnings.iter().any(|w| w.contains(part));
+        assert!(said, "{part}: {:?}", back.report.warnings);
+    }
 }

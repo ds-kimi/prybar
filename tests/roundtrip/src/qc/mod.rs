@@ -70,7 +70,7 @@ fn looks(shipped: &Drawn, rebuilt: &Drawn) -> Result<(), String> {
         (Err(a), Err(b)) if a == b => return Ok(()),
         (Err(e), _) | (_, Err(e)) => return Err(e.clone()),
     };
-    let changed = picture::diff(shipped, rebuilt)?;
+    let changed = picture::diff(shipped, rebuilt, false)?;
     if changed <= picture::LIMIT {
         return Ok(());
     }

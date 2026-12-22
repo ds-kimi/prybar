@@ -25,7 +25,7 @@ pub fn diff(sent: &Glb, back: &Glb) -> Result<Vec<String>, String> {
         for (what, x, y) in pairs {
             let share = match (image(sent, &x), image(back, &y)) {
                 (None, None) => continue,
-                (Some(x), Some(y)) => picture::diff(x, y)?,
+                (Some(x), Some(y)) => picture::diff(x, y, true)?,
                 _ => 1.0,
             };
             if share > picture::LIMIT {

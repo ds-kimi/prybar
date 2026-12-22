@@ -19,6 +19,16 @@ pub fn nearest_pot(n: u32) -> u32 {
 /// unchanged when it already is one. Lanczos keeps edges sharp where a
 /// box filter would blur a texture that is only slightly off.
 pub fn resize_pot(img: Image) -> Image {
+    resample(img, FilterType::Lanczos3)
+}
+
+/// [`resize_pot`] for a texture drawn with hard pixels, which blending
+/// would smear.
+pub fn resize_pot_hard(img: Image) -> Image {
+    resample(img, FilterType::Nearest)
+}
+
+fn resample(img: Image, filter: FilterType) -> Image {
     let (w, h) = (nearest_pot(img.width), nearest_pot(img.height));
     if (w, h) == (img.width, img.height) {
         return img;
@@ -26,7 +36,7 @@ pub fn resize_pot(img: Image) -> Image {
     let Some(buf) = image::RgbaImage::from_raw(img.width, img.height, img.rgba.clone()) else {
         return img;
     };
-    let out = image::imageops::resize(&buf, w, h, FilterType::Lanczos3);
+    let out = image::imageops::resize(&buf, w, h, filter);
     Image {
         width: w,
         height: h,

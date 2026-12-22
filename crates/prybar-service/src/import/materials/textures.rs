@@ -16,14 +16,18 @@ pub struct Paint {
     /// `None` is a plain color.
     pub map: Option<Map>,
     pub color: [f32; 4],
-    pub normal: bool,
+    /// How strong it is, for a normal map.
+    pub normal: Option<f32>,
 }
+
+/// [`Paint`], its numbers as bits so it can be looked up.
+type Key = (Option<Map>, [u32; 4], Option<u32>);
 
 /// The VTFs written so far: materials that share an image share its file.
 pub struct Textures<'a> {
     pub import: &'a Import,
     pub to: &'a Target<'a>,
-    known: HashMap<(Option<Map>, [u32; 4], bool), Option<String>>,
+    known: HashMap<Key, Option<String>>,
     names: Names,
     pub report: MaterialsReport,
 }
@@ -48,7 +52,8 @@ impl<'a> Textures<'a> {
     /// The engine path of `paint`, written near `wanted` on first use.
     /// `None` for a normal map that cannot be read.
     pub fn get(&mut self, paint: Paint, wanted: &str) -> Result<Option<String>> {
-        let key = (paint.map, paint.color.map(f32::to_bits), paint.normal);
+        let strength = paint.normal.map(f32::to_bits);
+        let key = (paint.map, paint.color.map(f32::to_bits), strength);
         if let Some(known) = self.known.get(&key) {
             return Ok(known.clone());
         }
@@ -69,7 +74,7 @@ impl Textures<'_> {
             None => picture::white(),
             Some((_, Ok(image))) => image,
             Some((picture, Err(why))) => {
-                let instead = match paint.normal {
+                let instead = match paint.normal.is_some() {
                     true => "the normal map was left out",
                     false => "a pink and black checker stands in",
                 };
@@ -77,11 +82,14 @@ impl Textures<'_> {
                 self.warn(format!(
                     "Image {name:?} could not be read ({why}): {instead}"
                 ));
-                return (!paint.normal).then(|| (picture::checker(), true));
+                return paint.normal.is_none().then(|| (picture::checker(), true));
             }
         };
-        if paint.normal {
+        if let Some(strength) = paint.normal {
             image.flip_green();
+            if strength != 1.0 {
+                image.strengthen(strength);
+            }
         } else if paint.color != [1.0; 4] {
             image.tint(paint.color);
         }
@@ -137,7 +145,7 @@ fn settings(paint: &Paint, nearest: bool) -> EncodeSettings {
     let flags = [("clamp_s", s), ("clamp_t", t), ("point_sample", nearest)];
     let set = flags.iter().filter(|f| f.1).map(|f| f.0.to_owned());
     EncodeSettings {
-        normal: Some(paint.normal),
+        normal: Some(paint.normal.is_some()),
         flags: FlagEdit {
             set: set.collect(),
             clear: Vec::new(),

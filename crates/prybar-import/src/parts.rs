@@ -43,7 +43,8 @@ fn number(parts: &mut [BodyPart]) {
 
 /// The limits only known once everything is read, and what was changed.
 fn totals(cx: &mut Context<'_>, parts: &[BodyPart]) -> Result<(), Error> {
-    let count = ("materials", cx.slots.materials(), MAX_MATERIALS);
+    let used = cx.slots.trim(MAX_MATERIALS, cx.report);
+    let count = ("materials", used, MAX_MATERIALS);
     limits::check(cx.report, count, "Merge materials that share a texture.")?;
     let models = parts.iter().flat_map(|p| &p.models);
     let most = models.map(|m| m.vertices.len()).max().unwrap_or(0);

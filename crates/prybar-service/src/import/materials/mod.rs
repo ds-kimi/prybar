@@ -41,7 +41,7 @@ pub struct WrittenMaterial {
     pub status: Status,
     /// `materials/...vmt`.
     pub vmt: String,
-    /// The folder or package a kept one is in.
+    /// The folder or package a kept one is in, or was copied from.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub location: Option<String>,
 }

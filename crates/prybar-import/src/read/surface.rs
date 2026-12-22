@@ -32,6 +32,8 @@ pub struct Pbr {
 pub struct TextureRef {
     pub index: usize,
     pub tex_coord: usize,
+    /// Strength of a normal map.
+    pub scale: Option<f32>,
     pub extensions: TextureExtensions,
 }
 

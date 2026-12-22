@@ -13,12 +13,8 @@ pub fn write(name: &str, look: &Look, textures: &mut Textures<'_>) -> Result<Wri
     let path = normalize(&format!("{folder}/{name}"));
     let mut out = WrittenMaterial::missing(name, &path);
     let lost = picture::lost(&textures.import.images, look);
-    if !to.overwrite || lost {
-        if let (_, Some((vmt, found))) = find_vmt(ir, name, to.sources) {
-            (out.status, out.vmt) = (Status::Kept, vmt);
-            out.location = Some(found.location);
-            return Ok(out);
-        }
+    if (!to.overwrite || lost) && kept(&mut out, look, textures)? {
+        return Ok(out);
     }
     if lost {
         // Written, the checker would hide the real one in the game.
@@ -36,6 +32,34 @@ pub fn write(name: &str, look: &Look, textures: &mut Textures<'_>) -> Result<Wri
         None => textures.warn(format!("Material {name:?} has a name no file can have")),
     }
     Ok(out)
+}
+
+/// Uses the game's material when there is one. A copy of a material the
+/// game has becomes a copy of its VMT, which holds more than glTF does.
+fn kept(out: &mut WrittenMaterial, look: &Look, textures: &mut Textures<'_>) -> Result<bool> {
+    let (ir, to) = (&textures.import.ir, textures.to);
+    if let (_, Some((vmt, found))) = find_vmt(ir, &out.name, to.sources) {
+        if look.recorded.is_none() && look.base.is_some() {
+            textures.warn(format!(
+                "Material {} is already in the game ({}), which is used instead of the one in \
+                 the file: rename it, or overwrite, to use yours",
+                out.name, found.location
+            ));
+        }
+        (out.status, out.vmt) = (Status::Kept, vmt);
+        out.location = Some(found.location);
+        return Ok(true);
+    }
+    let original = look.copy_of.as_deref();
+    let found = original.and_then(|name| find_vmt(ir, name, to.sources).1);
+    let file = safe_join(to.out, &out.vmt);
+    let (Some((_, found)), Some(file)) = (found, file) else {
+        return Ok(false);
+    };
+    write_file(&file, &found.bytes)?;
+    out.status = Status::Written;
+    out.location = Some(found.location);
+    Ok(true)
 }
 
 impl WrittenMaterial {
@@ -56,7 +80,7 @@ fn paint(look: &Look, path: &str, textures: &mut Textures<'_>) -> Result<[Option
     let base = Paint {
         map: look.base,
         color: look.color,
-        normal: false,
+        normal: None,
     };
     let base = textures.get(base, known.base.as_deref().unwrap_or(path))?;
     let Some(bump) = look.bump else {
@@ -65,7 +89,7 @@ fn paint(look: &Look, path: &str, textures: &mut Textures<'_>) -> Result<[Option
     let bump = Paint {
         map: Some(bump),
         color: [1.0; 4],
-        normal: true,
+        normal: Some(look.bump_strength),
     };
     let wanted = known.bump.unwrap_or_else(|| format!("{path}_normal"));
     Ok([base, textures.get(bump, &wanted)?])
