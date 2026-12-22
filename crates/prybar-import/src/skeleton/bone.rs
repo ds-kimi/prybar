@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use glam::{DMat4, DQuat, DVec3};
 use prybar_gltf::convention::Names;
 use prybar_mdl::anim::math::quat_to_euler;
-use prybar_mdl::ir::Bone;
+use prybar_mdl::ir::{Bone, Quat, Vec3};
 
 use crate::read::Gltf;
 use crate::report::ImportReport;
@@ -47,17 +47,23 @@ pub fn all(
 
 type Place = (DQuat, DVec3);
 
-/// A bone at `own` in model space, under `parent` (its index and place).
-fn bone(name: String, parent: Option<(usize, Place)>, own: Place) -> Bone {
-    let (above, base) = parent.map_or((DQuat::IDENTITY, DVec3::ZERO), |p| p.1);
+/// `own` (in model space) relative to what is `above`, if anything is.
+pub fn under(above: Option<Place>, own: Place) -> (Vec3, Quat) {
+    let (above, base) = above.unwrap_or((DQuat::IDENTITY, DVec3::ZERO));
     let undo = above.inverse();
     let quat = (undo * own.0).normalize().as_quat().to_array();
+    ((undo * (own.1 - base)).as_vec3().to_array(), quat)
+}
+
+/// A bone at `own` in model space, under `parent` (its index and place).
+fn bone(name: String, parent: Option<(usize, Place)>, own: Place) -> Bone {
+    let (position, quat) = under(parent.map(|p| p.1), own);
     let inverse = DMat4::from_rotation_translation(own.0, own.1).inverse();
     let row = |r: usize| inverse.row(r).as_vec4().to_array();
     Bone {
         name,
         parent: parent.and_then(|p| i32::try_from(p.0).ok()).unwrap_or(-1),
-        position: (undo * (own.1 - base)).as_vec3().to_array(),
+        position,
         quat,
         rotation: quat_to_euler(quat),
         pose_to_bone: [row(0), row(1), row(2)],

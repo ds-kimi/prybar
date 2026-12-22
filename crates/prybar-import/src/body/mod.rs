@@ -9,7 +9,7 @@ mod roles;
 
 pub use collect::collect;
 pub use lods::distances;
-pub use plain::Plain;
+pub use plain::{numbered, Plain};
 
 use std::collections::BTreeMap;
 

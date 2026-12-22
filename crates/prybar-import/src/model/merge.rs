@@ -1,0 +1,52 @@
+use prybar_gltf::convention::Record;
+use prybar_mdl::ir::ModelIr;
+
+use super::{defaults, finish};
+use crate::anim::Clip;
+use crate::attach::{self, Found};
+use crate::like::{self, Bones};
+use crate::physics::Triangle;
+use crate::report::ImportReport;
+use crate::{Error, Options};
+
+/// What the file holds besides meshes, before the other model is asked.
+pub struct Moving {
+    pub clips: Vec<Clip>,
+    pub attachments: Vec<Found>,
+    pub pieces: Vec<Vec<Triangle>>,
+}
+
+/// The rate of an animation the export did not record.
+pub fn rates(opts: &Options) -> impl Fn(&str) -> Option<f32> + '_ {
+    |name| {
+        let like = opts.like.as_ref().and_then(|l| like::rate(l, name));
+        like.or(opts.fps)
+    }
+}
+
+/// Puts `moving` into the model, over what [`Options::like`] has. Gives
+/// whether it had to make up a sequence.
+pub fn merge(
+    ir: &mut ModelIr,
+    mut moving: Moving,
+    (record, opts): (Option<&Record>, &Options),
+    report: &mut ImportReport,
+) -> Result<bool, Error> {
+    defaults::collision(ir, moving.pieces, (record, opts.like.is_some()), report);
+    if let Some(like) = &opts.like {
+        let bones = Bones::new(&ir.bones, &like.bones, report);
+        like::header(ir, like, record);
+        like::attachments(&mut moving.attachments, &ir.bones, like, &bones);
+        ir.attachments = attach::settle(moving.attachments, report);
+        let chains = like::rig(ir, like, &bones);
+        like::face(ir, like, &bones, report);
+        like::physics(ir, like, &bones, report);
+        like::motion(ir, &moving.clips, like, (&bones, &chains), report)?;
+    } else {
+        ir.attachments = attach::settle(moving.attachments, report);
+        defaults::sequences(ir, &moving.clips, report)?;
+        defaults::center(ir, record);
+    }
+    finish::finish(ir, report);
+    Ok(defaults::idle(ir))
+}

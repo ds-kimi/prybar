@@ -68,7 +68,11 @@ fn the_report_names_what_is_missing() {
     file.json["animations"] = json!([{}]);
     file.json["meshes"][0]["primitives"][0]["targets"] = json!([{}]);
     let back = read(&file).unwrap();
-    assert_eq!(back.report.warnings.len(), 2, "{:?}", back.report.warnings);
+    let warned = &back.report.warnings;
+    assert!(
+        warned.len() == 1 && warned[0].contains("moves no bone"),
+        "{warned:?}"
+    );
     let [x, y, z] = back.ir.illum_position;
     assert!((x - 19.685).abs() < 1e-2 && y.abs() < 1e-3 && (z - 39.37).abs() < 1e-2);
 }

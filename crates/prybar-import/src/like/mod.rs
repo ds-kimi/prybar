@@ -1,0 +1,17 @@
+//! What glTF cannot hold, taken from an existing model (`--like`).
+//! Bones, attachments, materials and shapes are matched by name; what
+//! names a bone the file no longer has is left out, with a warning.
+
+mod bones;
+mod face;
+mod header;
+mod motion;
+mod physics;
+mod rig;
+
+pub use bones::Bones;
+pub use face::merge as face;
+pub use header::merge as header;
+pub use motion::{merge as motion, rate};
+pub use physics::merge as physics;
+pub use rig::{attachments, merge as rig};

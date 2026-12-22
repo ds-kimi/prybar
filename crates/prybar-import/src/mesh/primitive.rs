@@ -13,6 +13,7 @@ use crate::Error;
 const TRIANGLES: u32 = 4;
 const STRIP: u32 = 5;
 const FAN: u32 = 6;
+const BROKEN: &str = "a triangle names a missing vertex, or one with a broken number";
 
 /// Whether `prim` holds triangles, not points or lines.
 pub fn solid(prim: &Primitive) -> bool {
@@ -23,11 +24,11 @@ pub fn solid(prim: &Primitive) -> bool {
 /// into it.
 pub fn triangles(
     cx: &mut Context<'_>,
-    prim: &Primitive,
+    (prim, flexes): (&Primitive, &[u16]),
     place: &Placement<'_>,
     bucket: &mut Bucket,
 ) -> Result<Vec<[u32; 3]>, Error> {
-    let source = Source::open(cx, (prim, bucket.slot), place)?;
+    let source = Source::open(cx, (prim, bucket.slot, flexes), place)?;
     let to = &mut bucket.vertices;
     let indices = prim.indices.map(|i| Accessor::open(cx.doc, i, "SCALAR"));
     let indices = indices.transpose()?;
@@ -36,14 +37,14 @@ pub fn triangles(
         None => Some(k),
     };
     let count = indices.as_ref().map_or(source.position.count, |a| a.count);
+    let most = count.saturating_mul(3).min(source.position.count);
+    cx.flexes.spend(most.saturating_mul(source.flexes.len()))?;
     let faces = faces(cx, prim, (count, place))?;
     let mut seen = HashMap::new();
     let mut out = Vec::new();
     for face in faces {
         let read = triangle(cx, (&source, place), face.map(corner), (to, &mut seen));
-        out.push(read.ok_or_else(|| {
-            Error::invalid("a triangle names a missing vertex, or one with a broken number")
-        })?);
+        out.push(read.ok_or_else(|| Error::invalid(BROKEN))?);
         // The choice will be refused; no need to read the rest first.
         if to.vertices.len() > MAX_VERTICES {
             break;

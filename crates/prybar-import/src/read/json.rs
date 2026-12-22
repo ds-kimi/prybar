@@ -2,10 +2,10 @@
 //! ignored; a wrong type or a negative index fails the whole parse with
 //! its line and column.
 
-use serde::de::IgnoredAny;
 use serde::Deserialize;
 use std::collections::HashMap;
 
+use super::motion::Animation;
 use super::surface::{Image, Material, PrimitiveExtensions, RootExtensions, Sampler, Texture};
 
 #[derive(Debug, Default, Deserialize)]
@@ -21,7 +21,7 @@ pub struct Gltf {
     pub textures: Vec<Texture>,
     pub images: Vec<Image>,
     pub samplers: Vec<Sampler>,
-    pub animations: Vec<IgnoredAny>,
+    pub animations: Vec<Animation>,
     pub accessors: Vec<Accessor>,
     pub buffer_views: Vec<BufferView>,
     pub buffers: Vec<Buffer>,
@@ -61,6 +61,8 @@ pub struct Node {
 pub struct Mesh {
     pub name: String,
     pub primitives: Vec<Primitive>,
+    /// Holds `targetNames`, the names of the shape keys.
+    pub extras: serde_json::Value,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -69,7 +71,8 @@ pub struct Primitive {
     pub attributes: HashMap<String, usize>,
     pub indices: Option<usize>,
     pub material: Option<usize>,
-    pub targets: Vec<IgnoredAny>,
+    /// Shape keys: the accessors of what each adds, by attribute.
+    pub targets: Vec<HashMap<String, usize>>,
     /// 4 (triangles) when absent.
     pub mode: Option<u32>,
     pub extensions: PrimitiveExtensions,

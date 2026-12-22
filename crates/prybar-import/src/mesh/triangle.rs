@@ -26,7 +26,9 @@ pub fn triangle(
                     Some(n) => n,
                     None => *flat.insert(normal(source, place, at)?),
                 };
-                let v = to.add(source.vertex(cx, i, (place, flat))?);
+                let v = source.vertex(cx, i, (place, flat))?;
+                let moves = source.moves(i, &v, place)?;
+                let v = to.add(v, moves);
                 seen.insert(i, v);
                 v
             }

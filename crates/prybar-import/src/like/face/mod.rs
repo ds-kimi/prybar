@@ -1,0 +1,64 @@
+//! Flexes, their controllers and rules, and eyes.
+
+mod descs;
+mod eyes;
+mod keep;
+mod shapes;
+mod twins;
+
+use prybar_gltf::labels;
+use prybar_mdl::ir::{ModelIr, SubModel};
+
+use super::Bones;
+use crate::report::ImportReport;
+
+/// Takes the other model's face. A shape the file did not change keeps
+/// how that model stores it (stereo pairs, ramps, eyelids); the others
+/// are the file's.
+pub fn merge(ir: &mut ModelIr, like: &ModelIr, bones: &Bones, report: &mut ImportReport) {
+    descs::merge(ir, like);
+    let parts = labels(like);
+    for (theirs, part) in parts.iter().zip(&like.body_parts) {
+        for (choice, from) in theirs.choices.iter().zip(&part.models) {
+            let Some(at) = find(ir, &theirs.name, choice) else {
+                continue;
+            };
+            let eyes = eyes::moved(from, (ir, like), bones, report);
+            let own = &mut ir.body_parts[at.0].models[at.1];
+            own.eyeball_count = eyes.len() as i32;
+            own.eyeballs = eyes;
+            let kept = keep::unchanged(own, from);
+            if own
+                .eyeballs
+                .iter()
+                .any(|e| lids(from, e).any(|d| !kept.contains(&d)))
+            {
+                report.warn(format!(
+                    "The eyelid shapes of {choice:?} changed, or its vertices did: glTF cannot \
+                     hold how they close, check the eyelid lines of the QC"
+                ));
+            }
+        }
+    }
+    ir.flex_controllers.clone_from(&like.flex_controllers);
+    ir.flex_rules.clone_from(&like.flex_rules);
+}
+
+fn find(ir: &ModelIr, part: &str, choice: &str) -> Option<(usize, usize)> {
+    let mut parts = ir.body_parts.iter();
+    let pi = parts.position(|p| p.name.eq_ignore_ascii_case(part))?;
+    let mut models = ir.body_parts[pi].models.iter();
+    let mi = models.position(|m| m.name.eq_ignore_ascii_case(choice))?;
+    Some((pi, mi))
+}
+
+/// The lid flexes of `eye` that `model` has shapes for.
+fn lids(model: &SubModel, eye: &prybar_mdl::ir::Eyeball) -> impl Iterator<Item = i32> {
+    let has = |d: &i32| {
+        let mut all = model.meshes.iter().flat_map(|m| &m.flexes);
+        all.any(|f| f.desc == *d)
+    };
+    let both = [eye.upper_lid_flex_desc, eye.lower_lid_flex_desc];
+    let found: Vec<i32> = both.into_iter().filter(has).collect();
+    found.into_iter()
+}

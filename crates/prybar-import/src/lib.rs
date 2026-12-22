@@ -10,28 +10,40 @@
 //! Pure: the file's own bytes come in, other files it names are asked
 //! for through [`Files`], and nothing is written.
 
+mod anim;
+mod attach;
 mod body;
 mod error;
+mod flex;
+mod like;
 mod limits;
 mod material;
 mod mesh;
 mod model;
 mod origin;
 mod parts;
+mod physics;
 mod read;
 mod report;
 mod skeleton;
 mod space;
 mod tree;
+mod union;
 
 pub use error::Error;
-pub use limits::{MAX_BODY_PARTS, MAX_BONES, MAX_LODS, MAX_MATERIALS, MAX_VERTICES};
+pub use limits::{
+    MAX_BODY_PARTS, MAX_BONES, MAX_CONTROLLERS, MAX_FLEXES, MAX_LODS, MAX_MATERIALS, MAX_SEQUENCES,
+    MAX_VERTICES,
+};
 pub use material::{clean as clean_name, Look, Map, Picture};
 pub use model::import;
 pub use origin::Origin;
+pub use physics::DEFAULT_MASS;
 pub use read::{Files, NoFiles};
 pub use report::{ImportReport, Usage};
 pub use space::Up;
+
+use std::sync::Arc;
 
 use prybar_gltf::convention::Record;
 use prybar_gltf::Units;
@@ -49,6 +61,11 @@ pub struct Options {
     /// Extra scale, for files made at another size.
     pub scale: Option<f64>,
     pub up: Up,
+    /// Frames per second of the animations, when neither the export nor
+    /// `like` says.
+    pub fps: Option<f32>,
+    /// A model to take what glTF cannot hold from.
+    pub like: Option<Arc<ModelIr>>,
 }
 
 /// An imported model.
@@ -60,6 +77,9 @@ pub struct Import {
     /// The images they use.
     pub images: Vec<Picture>,
     pub report: ImportReport,
+    /// Whether the only sequence is a bind pose made up because studiomdl
+    /// wants one.
+    pub made_idle: bool,
     pub origin: Origin,
     /// What our own export stored in the file, when it is still there.
     pub record: Option<Record>,

@@ -1,41 +1,56 @@
-use glam::Vec3;
-use prybar_gltf::convention::Record;
-use prybar_mdl::ModelIr;
+use prybar_mdl::ir::{FlexController, FlexOp, FlexRule, ModelIr};
 
-use crate::read::Doc;
+use crate::flex::flexed;
+use crate::limits::MAX_CONTROLLERS;
 use crate::report::ImportReport;
 
-/// What needs the whole model: its lighting origin and what is missing.
-pub fn finish(ir: &mut ModelIr, doc: &Doc, record: Option<&Record>, report: &mut ImportReport) {
-    if record.is_none_or(|r| r.illum_position.is_none()) {
-        ir.illum_position = center(ir);
+const LOST: &str =
+    "has several choices, and Source gives shape keys only to a body part with one: \
+     they are lost";
+
+/// A slider from 0 to 1 for every flex that nothing drives yet.
+pub fn finish(ir: &mut ModelIr, report: &mut ImportReport) {
+    let mut idle = undriven(ir);
+    let room = MAX_CONTROLLERS.saturating_sub(ir.flex_controllers.len());
+    if idle.len() > room {
+        let left = idle.len() - room;
+        report.warn(format!(
+            "Source allows {MAX_CONTROLLERS} flex controllers: {left} shape keys got none and \
+             need rules of their own"
+        ));
+        idle.truncate(room);
     }
-    unread(doc, report);
+    for flex in idle {
+        let at = ir.flex_controllers.len() as i32;
+        let name = usize::try_from(flex)
+            .ok()
+            .and_then(|d| ir.flex_descs.get(d));
+        ir.flex_controllers.push(FlexController {
+            kind: "default".into(),
+            name: name.cloned().unwrap_or_default(),
+            min: 0.0,
+            max: 1.0,
+        });
+        let ops = vec![FlexOp::Fetch(at)];
+        ir.flex_rules.push(FlexRule { flex, ops });
+    }
+    let several = ir.body_parts.iter().filter(|p| p.models.len() > 1);
+    for part in several.filter(|p| p.models.iter().any(flexed)) {
+        report.warn(format!("Body group {:?} {LOST}", part.name));
+    }
 }
 
-/// Names what the file holds and the import does not read.
-fn unread(doc: &Doc, report: &mut ImportReport) {
-    let gltf = &doc.gltf;
-    let prims = || gltf.meshes.iter().flat_map(|m| &m.primitives);
-    let kinds = [
-        ("animations", !gltf.animations.is_empty()),
-        ("shape keys", prims().any(|p| !p.targets.is_empty())),
-    ];
-    for (what, _) in kinds.iter().filter(|k| k.1) {
-        report.warn(format!("The {what} in the file are not imported"));
-    }
-}
-
-/// Between the ends of the reference meshes, where studiomdl puts it when
-/// a QC does not say.
-fn center(ir: &ModelIr) -> [f32; 3] {
+/// The flexes that move something and have no rule.
+fn undriven(ir: &ModelIr) -> Vec<i32> {
     let models = ir.body_parts.iter().flat_map(|p| &p.models);
-    let at = models
-        .flat_map(|m| &m.vertices)
-        .map(|v| Vec3::from_array(v.position));
-    let ends = at.fold(None, |ends: Option<(Vec3, Vec3)>, p| {
-        let (low, high) = ends.unwrap_or((p, p));
-        Some((low.min(p), high.max(p)))
-    });
-    ends.map_or([0.0; 3], |(low, high)| low.midpoint(high).to_array())
+    let flexes = models.flat_map(|m| &m.meshes).flat_map(|m| &m.flexes);
+    let stereo = |f: &prybar_mdl::ir::Flex| Some(f.partner).filter(|p| *p > 0);
+    let mut out: Vec<i32> = flexes
+        .flat_map(|f| [Some(f.desc), stereo(f)])
+        .flatten()
+        .collect();
+    out.sort_unstable();
+    out.dedup();
+    out.retain(|d| ir.flex_rules.iter().all(|r| r.flex != *d));
+    out
 }

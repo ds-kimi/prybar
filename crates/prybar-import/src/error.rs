@@ -13,4 +13,12 @@ impl Error {
     pub(crate) fn invalid(why: impl Into<String>) -> Self {
         Error::Invalid(why.into())
     }
+
+    /// Puts what the error is about in front of it.
+    pub(crate) fn of(self, what: &str) -> Self {
+        match self {
+            Error::Invalid(why) => Error::Invalid(format!("{what}: {why}")),
+            Error::Limit(why) => Error::Limit(format!("{what}: {why}")),
+        }
+    }
 }

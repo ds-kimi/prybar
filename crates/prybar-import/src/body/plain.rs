@@ -33,7 +33,7 @@ impl<'a> Plain<'a> {
 }
 
 /// `name` without a `.001`, when it ends in one.
-fn numbered(name: &str) -> Option<&str> {
+pub fn numbered(name: &str) -> Option<&str> {
     let (base, digits) = name.rsplit_once('.')?;
     let number = digits.len() == 3 && digits.bytes().all(|b| b.is_ascii_digit());
     (number && !base.is_empty()).then_some(base)
