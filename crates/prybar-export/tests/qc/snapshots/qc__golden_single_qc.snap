@@ -53,7 +53,6 @@ $jointsurfaceprop "head" "flesh"
 $attachment "eyes" "head" 1 2 3 rotate 0 0 0 world_align
 $hboxset "default"
 $hbox 1 "head" -1 -1 -1 1 1 1
-
 $jigglebone "tail" {
   is_flexible {
     length 5

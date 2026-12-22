@@ -7,7 +7,8 @@ pub fn write(s: &mut String, ir: &ModelIr) {
         let _ = writeln!(s, "$hboxset {}", quote(&set.name));
         for h in &set.hitboxes {
             let bone = usize::try_from(h.bone).ok().and_then(|b| ir.bones.get(b));
-            let _ = writeln!(
+            // The name must stay on the line: studiomdl reads it from there.
+            let _ = write!(
                 s,
                 "$hbox {} {} {} {}",
                 h.group,
