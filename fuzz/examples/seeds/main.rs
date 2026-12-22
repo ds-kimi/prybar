@@ -2,14 +2,15 @@
 //! synthetic test builders, so seeds never contain game assets.
 //! Run from `fuzz/`: `cargo run --example seeds`.
 
-#[path = "../../../crates/prybar-hfs/tests/support/mod.rs"]
-mod hfs_support;
-#[path = "../../../crates/prybar-mdl/tests/common/mod.rs"]
-mod mdl_common;
 #[path = "../../../crates/prybar-mdl/tests/anim/fixture/mod.rs"]
 mod anim_fixture;
 #[path = "../../../crates/prybar-mdl/tests/flex/fixture.rs"]
 mod flex_fixture;
+mod gltf;
+#[path = "../../../crates/prybar-hfs/tests/support/mod.rs"]
+mod hfs_support;
+#[path = "../../../crates/prybar-mdl/tests/common/mod.rs"]
+mod mdl_common;
 mod packs;
 #[path = "../../../crates/prybar-mdl/tests/phy/fixture.rs"]
 mod phy_fixture;
@@ -44,9 +45,22 @@ fn main() {
     save("vtx", "v49.vtx", &mdl_common::geometry::vtx());
     save("gltf_export", "sample.bin", &gltf_seed());
     save("render", "sample.bin", &gltf_seed());
+    gltf::save_all();
+    vtfs();
+}
+
+fn vtfs() {
     let dxt1 = vtf_support::dxt1_red_blue();
-    save("vtf", "dxt1.vtf", &vtf_support::vtf(5, 13, (4, 4), 1, &dxt1));
-    save("vtf", "bgr888_mips.vtf", &vtf_support::vtf(1, 3, (2, 2), 2, &[9; 15]));
+    save(
+        "vtf",
+        "dxt1.vtf",
+        &vtf_support::vtf(5, 13, (4, 4), 1, &dxt1),
+    );
+    save(
+        "vtf",
+        "bgr888_mips.vtf",
+        &vtf_support::vtf(1, 3, (2, 2), 2, &[9; 15]),
+    );
 }
 
 /// `gltf_export` input: MDL and VVD lengths (u32 LE), then MDL, VVD, VTX.

@@ -4,7 +4,9 @@
 mod tangent;
 #[cfg(test)]
 mod tests;
-mod weights;
+pub mod weights;
+#[cfg(test)]
+mod weights_tests;
 
 use prybar_mdl::ir::ModelIr;
 use prybar_scene::mesh::{Scene, STRIDE};

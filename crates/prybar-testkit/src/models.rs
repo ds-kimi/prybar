@@ -1,6 +1,7 @@
-#![allow(dead_code)]
+//! Small synthetic models for the writers, the glTF reader and the fuzz
+//! seeds: no game assets, every feature by hand.
 
-#[path = "../../../prybar-mdl/tests/common/mod.rs"]
+#[path = "../../prybar-mdl/tests/common/mod.rs"]
 mod mdl;
 
 use prybar_mdl::ir::{BodyPart, Bone, Lod, LodMesh, Material, Mesh, ModelIr, SubModel, Vertex};

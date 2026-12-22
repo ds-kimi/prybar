@@ -167,7 +167,8 @@ corpus stays small. Seeds are regenerated from our own writers with
 model plus its `.ani` file from one input: the first two bytes (u16 LE)
 give the MDL length, the rest is the `.ani`. The `gltf_export` target reads
 a model with its geometry: two u32 LE lengths (MDL, VVD), then the MDL, VVD
-and VTX bytes back to back; the `render` target reads the same layout.
+and VTX bytes back to back; the `render` target reads the same layout. The `import_gltf` target reads a
+`.glb`, or a `.gltf` with its buffer embedded.
 
 On Windows (MSVC), the fuzzer needs the ASan runtime
 `clang_rt.asan_dynamic-x86_64.dll` on `PATH`. It ships with Visual Studio's

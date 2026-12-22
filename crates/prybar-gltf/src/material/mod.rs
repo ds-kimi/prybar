@@ -4,11 +4,12 @@
 //! checker and noted, so the gap is visible in any viewer.
 
 mod declare;
+mod maps;
 mod png;
 mod texture;
 mod variants;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use prybar_mdl::ir::ModelIr;
 use serde_json::{json, Value};
@@ -17,6 +18,7 @@ pub use declare::extend;
 pub use prybar_scene::material::{Alpha, MaterialInfo, NoTextures, Textures};
 
 use crate::buffer::Builder;
+use crate::convention::MaterialPaths;
 
 /// glTF materials, images and textures, created on first use.
 pub struct Materials<'a> {
@@ -37,6 +39,8 @@ pub struct Materials<'a> {
     /// Linear and nearest samplers, made when first needed.
     sampler: [Option<usize>; 2],
     pub notes: Vec<String>,
+    /// Texture paths of each material looked up, by name.
+    pub paths: BTreeMap<String, MaterialPaths>,
 }
 
 impl<'a> Materials<'a> {
@@ -54,6 +58,7 @@ impl<'a> Materials<'a> {
             image_bytes: 0,
             sampler: [None; 2],
             notes: Vec::new(),
+            paths: BTreeMap::new(),
         }
     }
 
@@ -84,19 +89,10 @@ impl<'a> Materials<'a> {
         self.notes.append(&mut info.lookup);
         self.notes.append(&mut info.notes);
         if found && info.base.is_none() {
-            self.notes.push(format!(
-                "Material {name} has no base texture; drawn as a checker"
-            ));
+            let why = "has no base texture; drawn as a checker";
+            self.notes.push(format!("Material {name} {why}"));
         }
-        let base = info
-            .base
-            .as_deref()
-            .and_then(|p| self.texture(p, false, buf));
-        let base = base.unwrap_or_else(|| self.checker(buf));
-        let normal = info
-            .bump
-            .as_deref()
-            .and_then(|p| self.texture(p, true, buf));
+        let (base, normal) = self.maps(&name, &info, buf);
         finish(name, base, normal, &info)
     }
 }

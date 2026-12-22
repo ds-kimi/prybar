@@ -3,6 +3,7 @@ use prybar_scene::mesh::{self, Pick};
 use serde_json::{json, Value};
 
 use super::{conversion, State};
+use crate::convention::{choice_name, RecordedPart};
 use crate::geometry;
 use crate::skeleton::Skeleton;
 use crate::{Options, Units};
@@ -34,7 +35,7 @@ pub fn nodes(
         }
         let bones = skel.map_or(0, |s| s.bones.len());
         let prims = primitives(ir, (at, lod), (lods, bones), st);
-        let node = node(ir, at, lod, opts.units, skel.is_some());
+        let node = node(&st.labels, at, lod, opts.units, skel.is_some());
         out.push(push(node, prims, skel.is_some(), st));
     }
     out
@@ -93,20 +94,16 @@ fn push(mut node: Value, prims: Vec<Value>, skinned: bool, st: &mut State) -> us
 
 /// `<body part>/<choice>[/lodN]`. Without a skeleton the node carries
 /// the unit conversion itself; with one the armature does.
-fn node(ir: &ModelIr, (pi, mi): (usize, usize), lod: usize, units: Units, skinned: bool) -> Value {
-    let part = &ir.body_parts[pi];
-    let label = |s: &str, i: usize| {
-        if s.is_empty() {
-            i.to_string()
-        } else {
-            s.to_string()
-        }
-    };
-    let (group, choice) = (label(&part.name, pi), label(&part.models[mi].name, mi));
-    let mut name = format!("{group}/{choice}");
-    if lod > 0 {
-        name.push_str(&format!("/lod{lod}"));
-    }
+fn node(
+    labels: &[RecordedPart],
+    (pi, mi): (usize, usize),
+    lod: usize,
+    units: Units,
+    skinned: bool,
+) -> Value {
+    let part = &labels[pi];
+    let group = &part.name;
+    let name = choice_name(group, &part.choices[mi], lod);
     let extras =
         json!({ "bodygroup": group, "choice": mi, "visible": mi == 0 && lod == 0, "lod": lod });
     let node = json!({ "name": name, "extras": extras });

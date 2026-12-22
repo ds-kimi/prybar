@@ -1,6 +1,7 @@
 use serde_json::{json, Value};
 
 use crate::buffer::Builder;
+use crate::convention::RecordedPart;
 use crate::material::{Materials, Textures};
 use crate::morph::Morph;
 
@@ -26,6 +27,10 @@ pub struct State<'a> {
     /// Morph targets of the choice being written, shared by its LODs.
     pub morph: Option<Morph>,
     pub anims: Vec<Value>,
+    /// Which sequences `anims` holds.
+    pub sequences: Vec<usize>,
+    /// Body part and choice names of the nodes.
+    pub labels: Vec<RecordedPart>,
     pub room: Room,
     /// Set once the size cap was hit, so it is noted only once.
     pub skipped: bool,
@@ -42,6 +47,8 @@ impl<'a> State<'a> {
             attrs: None,
             morph: None,
             anims: Vec::new(),
+            sequences: Vec::new(),
+            labels: Vec::new(),
             room: Room {
                 refs: crate::buffer::MAX_ACCESSORS,
                 bytes: crate::buffer::MAX_BIN / 4,

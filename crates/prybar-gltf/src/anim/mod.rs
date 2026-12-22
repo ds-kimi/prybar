@@ -32,6 +32,7 @@ pub fn build(ir: &ModelIr, opts: &Options, bones: &[usize], st: &mut State<'_>) 
         }
         if let Some(a) = track::sequence(ir, si, bones, &mut st.buf) {
             st.anims.push(a);
+            st.sequences.push(si);
         }
     }
     filter::notes(&skipped, &mut st.notes);

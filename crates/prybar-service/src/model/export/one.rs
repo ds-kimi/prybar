@@ -73,7 +73,12 @@ fn convert(
         true => Included::default(),
         false => merge(&mut ir, &sources),
     };
-    let doc = prybar_gltf::export_with(&ir, &opts.gltf, &mut GltfTextures { sources: &sources });
+    let counts = inc.files.iter().map(|f| (f.path.clone(), f.sequences));
+    let gltf = prybar_gltf::Options {
+        included: counts.collect(),
+        ..opts.gltf.clone()
+    };
+    let doc = prybar_gltf::export_with(&ir, &gltf, &mut GltfTextures { sources: &sources });
     let name = job.stem.rsplit(['/', '\\']).next().unwrap_or(&job.stem);
     let (file, bytes) = save::write(&doc, &job.dir, name, opts.format)?;
     let mut notes = ir.notes;

@@ -23,6 +23,7 @@ pub fn export(a: &ExportArgs, out: &Output) -> Result<u8> {
             lods: a.lods,
             no_animations: a.no_animations,
             all_sequences: a.all_sequences,
+            ..Default::default()
         },
         no_includes: a.no_includes,
         cancel: None,

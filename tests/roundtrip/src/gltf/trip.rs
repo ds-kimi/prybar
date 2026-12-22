@@ -1,5 +1,6 @@
 use super::read::{Glb, Scene};
-use super::{blender, compare, facts};
+use super::{blender, compare, facts, import};
+use prybar_import::Origin;
 use prybar_service::model::{export, ExportOptions, GltfOptions};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
@@ -19,6 +20,10 @@ pub fn run(model: &str, out: &Path, includes: bool) -> Outcome {
     facts.extend(facts::probe(&probe));
     facts.push(facts::picture(&pictures.0, &pictures.1)?);
     let mut diffs = compare::diff(&a, &b);
+    for (tag, origin) in [("back", Origin::Recorded), ("defaults", Origin::Named)] {
+        let file = sent.with_extension(format!("{tag}.glb"));
+        diffs.extend(import::check(&a, &file, origin)?);
+    }
     let broken = facts.iter().filter(|f| !f.1);
     diffs.extend(broken.map(|f| format!("not true: {} ({})", f.0, f.2)));
     let lines = facts.iter().map(facts::line).collect();
