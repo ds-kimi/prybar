@@ -6,8 +6,6 @@ use crate::space::rigid;
 /// and radians. Blender alone moves some by 0.0115 and 0.0024.
 const MOVE: f64 = 0.02;
 const TURN: f64 = 4e-3;
-/// How many joints get to propose a placement.
-const SAMPLE: usize = 32;
 
 /// The mesh placement most joints agree with: what the armature or the
 /// scene says when it explains as many as any joint does by itself, as
@@ -20,19 +18,15 @@ pub fn choose(likely: [DMat4; 2], binding: &[Option<DMat4>], posed: &[DMat4]) ->
         let fits = |(b, now): &(&Option<DMat4>, &DMat4)| b.is_some_and(|b| near(&(*c * b), now));
         pairs().filter(fits).count()
     };
+    // Every joint gets to propose: joints are listed in patterns (a posed
+    // limb first, a control before each deform joint), so any sample can
+    // miss the ones that agree. `joints::real` keeps a skin small enough.
     let own = pairs().filter_map(|(b, now)| Some(*now * b.as_ref()?.inverse()));
-    let own: Vec<DMat4> = own.collect();
-    // When many joints agree, a sample across the list holds one of them;
-    // trying all would let a file of many skins stall the import. Hashed
-    // positions, as joints are listed in patterns: a posed limb first, or
-    // a control before each deform joint, which regular steps can follow.
-    let hash = |k: usize| (k as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    let mix = |h: u64| (h ^ (h >> 29)).wrapping_mul(0xBF58_476D_1CE4_E5B9) >> 33;
-    let any = |k: usize| mix(hash(k)) as usize % own.len().max(1);
-    let few = own.len() <= SAMPLE;
-    let own = (0..SAMPLE).filter_map(|k| own.get(if few { k } else { any(k) }).copied());
     let (mut best, mut most) = (likely[0], agree(&likely[0]));
     for c in likely.into_iter().skip(1).chain(own) {
+        if most == posed.len() {
+            break;
+        }
         let count = agree(&c);
         let sized = (size(&c) / size(&likely[0]) - 1.0).abs() < 1e-2;
         if count > most && (count > 1 || !sized) {
@@ -66,7 +60,7 @@ mod tests {
         let want = at(500.0);
         let bent: [fn(usize) -> bool; 3] =
             [|i| i < 20, |i| i.is_multiple_of(2), |i| i.is_multiple_of(3)];
-        for (n, bent) in [48, 68, 100, 178, 267, 534]
+        for (n, bent) in [41, 68, 100, 129]
             .into_iter()
             .flat_map(|n| bent.map(|b| (n, b)))
         {
