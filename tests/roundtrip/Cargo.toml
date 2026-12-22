@@ -4,12 +4,15 @@ version.workspace = true
 edition.workspace = true
 license-file.workspace = true
 publish.workspace = true
-description = "Decompile -> studiomdl -> re-parse harness over real game models"
+description = "Round-trip harnesses over real game models: studiomdl rebuild and Blender glTF"
 
 [dependencies]
 prybar-service = { path = "../../crates/prybar-service" }
 prybar-mdl = { path = "../../crates/prybar-mdl" }
 prybar-tools = { path = "../../crates/prybar-tools" }
+prybar-scene = { path = "../../crates/prybar-scene" }
+glam = "0.30"
+png = "0.18"
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true

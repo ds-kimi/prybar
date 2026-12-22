@@ -4808,7 +4808,10 @@ dependencies = [
 name = "prybar-roundtrip"
 version = "0.5.0"
 dependencies = [
+ "glam",
+ "png 0.18.1",
  "prybar-mdl",
+ "prybar-scene",
  "prybar-service",
  "prybar-tools",
  "rayon",

@@ -1,8 +1,10 @@
 """Headless Blender import of a glb/gltf; prints one JSON document.
 
-Run: blender -b --python blender_inspect.py -- <file> [render.png]
+Run: blender -b --python blender_inspect.py -- <file> [render.png] [rest]
 With a PNG path, also renders the visible meshes (nodes whose glTF
-extras say `visible: false` are hidden) from a front-left angle.
+extras say `visible: false` are hidden) from a front-left angle. `rest`
+renders the bind pose: Blender otherwise poses the model with whichever
+action it imported first, so two files could not be compared.
 """
 import json
 import os
@@ -57,6 +59,8 @@ def render(png):
     for o in placed:
         if o.type == "MESH" and o not in shown:
             o.hide_render = True
+        elif o.type == "ARMATURE" and "rest" in args[2:]:
+            o.data.pose_position = "REST"
     bpy.context.view_layer.update()
     graph = bpy.context.evaluated_depsgraph_get()
     # Posed (armature-deformed) vertices: bound_box ignores the skin.
