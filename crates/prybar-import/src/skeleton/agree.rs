@@ -6,6 +6,8 @@ use crate::space::rigid;
 /// and radians. Blender alone moves some by 0.0115 and 0.0024.
 const MOVE: f64 = 0.02;
 const TURN: f64 = 4e-3;
+/// How many joints get to propose a placement.
+const SAMPLE: usize = 32;
 
 /// The mesh placement most joints agree with: what the armature or the
 /// scene says when it explains as many as any joint does by itself, as
@@ -20,12 +22,15 @@ pub fn choose(likely: [DMat4; 2], binding: &[Option<DMat4>], posed: &[DMat4]) ->
     };
     let own = pairs().filter_map(|(b, now)| Some(*now * b.as_ref()?.inverse()));
     let own: Vec<DMat4> = own.collect();
-    // When most joints agree, a sample across the list holds one of them;
-    // trying all would let a file of many skins stall the import. Golden
-    // ratio steps, as the first joints may be one posed limb and an even
-    // stride may only meet the controls of a (control, deform) pattern.
-    let spread = |k: usize| (k as f64 * 0.618_033_988_75).fract() * own.len() as f64;
-    let own = (0..32).filter_map(|k| own.get(spread(k) as usize).copied());
+    // When many joints agree, a sample across the list holds one of them;
+    // trying all would let a file of many skins stall the import. Hashed
+    // positions, as joints are listed in patterns: a posed limb first, or
+    // a control before each deform joint, which regular steps can follow.
+    let hash = |k: usize| (k as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    let mix = |h: u64| (h ^ (h >> 29)).wrapping_mul(0xBF58_476D_1CE4_E5B9) >> 33;
+    let any = |k: usize| mix(hash(k)) as usize % own.len().max(1);
+    let few = own.len() <= SAMPLE;
+    let own = (0..SAMPLE).filter_map(|k| own.get(if few { k } else { any(k) }).copied());
     let (mut best, mut most) = (likely[0], agree(&likely[0]));
     for c in likely.into_iter().skip(1).chain(own) {
         let count = agree(&c);
@@ -59,17 +64,20 @@ mod tests {
     fn majority_wins_wherever_it_is_listed() {
         let at = |x: f64| DMat4::from_translation(DVec3::new(x, 0.0, 0.0));
         let want = at(500.0);
-        let limb = |i: usize| i < 20;
-        let controls = |i: usize| i.is_multiple_of(3);
-        for bent in [&limb as &dyn Fn(usize) -> bool, &controls] {
-            let binding: Vec<_> = (0..48).map(|i| Some(at(i as f64))).collect();
-            let posed = (0..48).map(|i| match bent(i) {
+        let bent: [fn(usize) -> bool; 3] =
+            [|i| i < 20, |i| i.is_multiple_of(2), |i| i.is_multiple_of(3)];
+        for (n, bent) in [48, 68, 100, 178, 267, 534]
+            .into_iter()
+            .flat_map(|n| bent.map(|b| (n, b)))
+        {
+            let binding: Vec<_> = (0..n).map(|i| Some(at(i as f64))).collect();
+            let posed = (0..n).map(|i| match bent(i) {
                 true => DMat4::from_rotation_z((i + 1) as f64 * 0.1) * at(i as f64),
                 false => want * at(i as f64),
             });
             let posed: Vec<_> = posed.collect();
             let got = choose([DMat4::IDENTITY; 2], &binding, &posed);
-            assert!(near(&got, &want));
+            assert!(near(&got, &want), "{n} joints");
         }
     }
 }
