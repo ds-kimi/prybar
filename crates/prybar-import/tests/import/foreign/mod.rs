@@ -2,6 +2,7 @@ mod materials;
 mod posed;
 mod skin;
 mod sparse;
+mod unbound;
 
 use glam::Vec3;
 use prybar_gltf::Units;

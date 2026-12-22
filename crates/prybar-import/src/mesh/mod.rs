@@ -61,10 +61,12 @@ impl<'a> Context<'a> {
     ) -> Self {
         let recorded = record.into_iter().flat_map(|r| r.materials.keys());
         let real = doc.gltf.materials.iter().map(|m| m.name.as_str());
+        let plain = Plain::new(real.clone(), recorded.cloned().collect());
         let mut names = Names::default();
-        real.clone().for_each(|n| names.reserve(n));
+        // As written and as shortened: the model holds the short one.
+        real.for_each(|n| [n, plain.name(n)].iter().for_each(|n| names.reserve(n)));
         Context {
-            plain: Plain::new(real, recorded.cloned().collect()),
+            plain,
             names,
             unnamed: HashMap::new(),
             doc,

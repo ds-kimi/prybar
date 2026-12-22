@@ -51,10 +51,13 @@ fn unnamed_materials_stay_apart() {
         prim
     };
     file.json["meshes"][0]["primitives"] = json!([with(0), with(1), with(1)]);
-    file.json["materials"] = json!([{ "name": "material_1" }, {}]);
-    let materials = read(&file).unwrap().ir.materials;
-    let names: Vec<_> = materials.iter().map(|m| m.name.as_str()).collect();
-    assert_eq!(names, ["material_1", "material_1_2"]);
+    // Blender's number goes when nothing else has the plain name.
+    for name in ["material_1", "material_1.001"] {
+        file.json["materials"] = json!([{ "name": name }, {}]);
+        let materials = read(&file).unwrap().ir.materials;
+        let names: Vec<_> = materials.iter().map(|m| m.name.as_str()).collect();
+        assert_eq!(names, ["material_1", "material_1_2"]);
+    }
 }
 
 /// What is left out is said, and lighting starts at the mesh's middle.

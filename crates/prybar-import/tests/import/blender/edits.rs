@@ -76,3 +76,17 @@ fn shadow_lod_stays_last() {
     let lods: Vec<_> = lods.iter().map(shape).collect();
     assert_eq!(lods, [(0.0, 2), (10.0, 2), (-1.0, 1)]);
 }
+
+/// LODs added to a file that held LOD 0 only are all ordinary.
+#[test]
+fn added_lods_are_not_the_shadow() {
+    let mut ir = rig();
+    ir.body_parts[0].models[0].lods[1].switch_point = -1.0;
+    let mut file: File = prybar_gltf::export(&ir, &Default::default()).into();
+    under_armature(&mut file);
+    (1..4).for_each(|n| copy(&mut file, "body/a", &format!("body/a/lod{n}")));
+    let back = read(&file).unwrap().ir;
+    let lods = back.body_parts[0].models[0].lods.iter();
+    let distances: Vec<f32> = lods.map(|l| l.switch_point).collect();
+    assert_eq!(distances, [0.0, 10.0, 20.0, 30.0]);
+}

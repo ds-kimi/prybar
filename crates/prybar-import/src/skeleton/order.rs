@@ -18,6 +18,10 @@ pub fn order(gltf: &Gltf, tree: &Tree, joints: &[usize], record: Option<&Record>
     let real: HashSet<usize> = joints.iter().copied().collect();
     let (mut out, mut done) = (Vec::new(), HashSet::new());
     for j in known.chain(joints.iter().copied()) {
+        // A hostile record may name one deep joint a million times.
+        if done.contains(&j) {
+            continue;
+        }
         let above = tree.ancestors(j).filter(|a| real.contains(a));
         let mut chain: Vec<usize> = std::iter::once(j).chain(above).collect();
         chain.reverse();

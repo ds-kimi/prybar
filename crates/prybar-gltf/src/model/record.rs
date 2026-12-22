@@ -28,6 +28,9 @@ fn record(ir: &ModelIr, opts: &Options, st: &State<'_>) -> Record {
     // the level knows its distance.
     let switch = |l: usize| models().find_map(|m| m.lods.get(l)).map(|l| l.switch_point);
     let finite = |x: f32| if x.is_finite() { x } else { 0.0 };
+    // A file with LOD 0 only has no shadow LOD (negative distance) either:
+    // the levels an artist adds are all ordinary ones.
+    let kept = |d: &f32| opts.lods || *d >= 0.0;
     let point = |p: Vec3| Some(p).filter(|p| p.iter().all(|c| c.is_finite()));
     Record {
         v: RECORD_VERSION,
@@ -38,6 +41,7 @@ fn record(ir: &ModelIr, opts: &Options, st: &State<'_>) -> Record {
         body_parts: st.labels.clone(),
         lods: (0..mesh::lods(ir))
             .map(|l| finite(switch(l).unwrap_or(0.0)))
+            .filter(kept)
             .collect(),
         surface_prop: ir.surface_prop.clone(),
         flags: ir.flags,

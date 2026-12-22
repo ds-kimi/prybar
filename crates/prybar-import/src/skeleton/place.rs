@@ -47,7 +47,7 @@ fn skin(
     let posed = skin.joints.iter().map(|&j| *space * tree.world[j]);
     let posed: Vec<DMat4> = posed.collect();
     let Some(inverse) = skin.inverse_bind_matrices else {
-        return Ok(binds.unbound(skin, &posed, report));
+        return Ok(binds.unbound(skin, &posed, report).unwrap_or(*space));
     };
     let binding = binding(doc, inverse, posed.len())?;
     let place = choose([*space * above(tree, skin), *space], &binding, &posed);

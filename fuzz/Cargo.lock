@@ -458,7 +458,6 @@ dependencies = [
  "glam",
  "prybar-gltf",
  "prybar-mdl",
- "prybar-scene",
  "serde",
  "serde_json",
  "thiserror",

@@ -40,17 +40,6 @@ fn rigid_mesh_follows_its_joint_to_the_bind_pose() {
     );
 }
 
-/// Without matrices the vertices are relative to the joint.
-#[test]
-fn skin_without_matrices_follows_its_joint() {
-    let mut file = File::skinned(["root", "tip"], &[FIRST]);
-    file.json["skins"] = json!([{ "joints": [2] }]);
-    let ir = read(&file).unwrap().ir;
-    let z = ir.body_parts[0].models[0].vertices[0].position[2];
-    assert!((z - 39.37008).abs() < 1e-3, "{z}");
-    assert_eq!(ir.bones[0].name, "tip");
-}
-
 /// Bones of a scene that is not shown are not the model's.
 #[test]
 fn other_scenes_are_left_out() {

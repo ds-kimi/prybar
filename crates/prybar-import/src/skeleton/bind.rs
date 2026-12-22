@@ -24,16 +24,24 @@ impl Binds {
         let undo = undo.filter(DMat4::is_finite);
         self.unpose.extend(undo.map(|m| (joint, m)));
     }
+
     /// Adds a skin without matrices, which glTF reads as identity: its
     /// vertices are stored relative to the joint, and the nodes are the
-    /// bind pose. Gives its mesh to Source matrix.
-    pub fn unbound(&mut self, skin: &Skin, posed: &[DMat4], report: &mut ImportReport) -> DMat4 {
+    /// bind pose. Gives its mesh to Source matrix, `None`
+    /// without joints.
+    pub fn unbound(
+        &mut self,
+        skin: &Skin,
+        posed: &[DMat4],
+        report: &mut ImportReport,
+    ) -> Option<DMat4> {
         for (&j, now) in skin.joints.iter().zip(posed) {
             self.add(j, *now, None);
         }
         if posed.len() > 1 {
             report.warn("A skin has no bind pose; its mesh follows the first joint");
         }
-        posed.first().copied().unwrap_or(DMat4::IDENTITY)
+        // Not the node: another skin may have set a bind pose for the bone.
+        self.world.get(skin.joints.first()?).copied()
     }
 }
