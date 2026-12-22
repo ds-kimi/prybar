@@ -1,8 +1,11 @@
+pub mod fixtures;
+mod sample;
+
 use glam::{Mat4, Vec3};
 
-use super::fixtures::rig;
 use super::*;
 use crate::mesh::Scene;
+use fixtures::rig;
 
 #[test]
 fn clip_blends_frames_and_skins_vertices() {

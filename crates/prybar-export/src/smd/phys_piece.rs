@@ -1,6 +1,5 @@
-use super::phys_math::face_normal;
+use super::phys_weld::{key, vertex_normals};
 use prybar_mdl::ir::Vec3;
-use std::collections::HashMap;
 use std::fmt::Write;
 
 /// One convex piece. studiomdl welds collision vertices only when position
@@ -21,32 +20,6 @@ pub fn write(s: &mut String, bone: usize, tris: &[[Vec3; 3]]) {
             );
         }
     }
-}
-
-fn vertex_normals(tris: &[[Vec3; 3]]) -> HashMap<[i64; 3], Vec3> {
-    let mut sums: HashMap<[i64; 3], Vec3> = HashMap::new();
-    for tri in tris {
-        let n = face_normal(tri);
-        for p in tri {
-            let e = sums.entry(key(p)).or_default();
-            *e = [0, 1, 2].map(|c| e[c] + n[c]);
-        }
-    }
-    for n in sums.values_mut() {
-        let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
-        *n = if len > 1e-12 {
-            n.map(|c| c / len)
-        } else {
-            [0.0, 0.0, 1.0]
-        };
-    }
-    sums
-}
-
-/// The text output rounds to 6 decimals, so positions equal on disk must
-/// share a key.
-fn key(p: &Vec3) -> [i64; 3] {
-    p.map(|c| (f64::from(c) * 1e6).round() as i64)
 }
 
 #[cfg(test)]

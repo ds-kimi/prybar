@@ -88,7 +88,7 @@ fn bone_node(b: &Bone) -> Value {
 /// when the stored one is broken (NaN or singular), so no vertex
 /// collapses. The bottom row is forced to exactly 0 0 0 1, which glTF
 /// requires of inverse bind matrices.
-fn inverse_bind(b: &Bone, world: &Mat4) -> Mat4 {
+pub fn inverse_bind(b: &Bone, world: &Mat4) -> Mat4 {
     let stored = pose::inverse_bind(&b.pose_to_bone);
     let ok = |m: &Mat4| m.is_finite() && m.determinant().abs() > 1e-12;
     let mut m = if ok(&stored) { stored } else { world.inverse() };

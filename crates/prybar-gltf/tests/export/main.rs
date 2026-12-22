@@ -3,6 +3,7 @@
 
 mod animation;
 mod arbitrary;
+mod hung;
 mod materials;
 mod morph;
 mod readback;

@@ -4,6 +4,14 @@
 #[path = "../../prybar-mdl/tests/common/mod.rs"]
 mod mdl;
 
+mod living;
+mod moving;
+mod solid;
+
+pub use living::living;
+pub use moving::{animated, flexed};
+pub use solid::{boxes, cube};
+
 use prybar_mdl::ir::{BodyPart, Bone, Lod, LodMesh, Material, Mesh, ModelIr, SubModel, Vertex};
 
 /// The parser tests' synthetic v49 model with its VVD and VTX loaded.

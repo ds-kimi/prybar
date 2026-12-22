@@ -2,28 +2,8 @@
 //! target holds the flex's deltas.
 
 use prybar_gltf::{export, Options};
-use prybar_mdl::ir::{Flex, ModelIr, VertexDelta};
 
-use super::{fixtures, validate};
-
-/// The rig whose first mesh moves vertex 2 by `+x` under desc 1 of 3.
-fn flexed() -> ModelIr {
-    let mut ir = fixtures::rig();
-    ir.flex_descs = vec!["blink".into(), "smile".into(), "frown".into()];
-    let mesh = &mut ir.body_parts[0].models[0].meshes[0];
-    mesh.vertex_count = 4;
-    mesh.flexes = vec![Flex {
-        desc: 1,
-        targets: [0.0, 1.0, 1.0, 2.0],
-        deltas: vec![VertexDelta {
-            index: 2,
-            position: [3.0, 0.0, 0.0],
-            ..VertexDelta::default()
-        }],
-        ..Flex::default()
-    }];
-    ir
-}
+use super::{fixtures::flexed, validate};
 
 #[test]
 fn one_target_per_flex_desc_with_names() {

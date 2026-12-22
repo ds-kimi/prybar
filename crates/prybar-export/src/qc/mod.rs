@@ -13,6 +13,7 @@ mod skeleton;
 use crate::smd::{mesh_files, physics_smd, SmdFile};
 pub use names::Names;
 use prybar_mdl::ModelIr;
+pub use sanitize::ident;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct QcOptions {

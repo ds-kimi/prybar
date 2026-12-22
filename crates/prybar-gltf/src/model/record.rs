@@ -2,7 +2,7 @@ use prybar_mdl::ir::{ModelIr, Vec3};
 use prybar_scene::{mesh, pose};
 use serde_json::Value;
 
-use super::State;
+use super::{attach, collision, State};
 use crate::convention::{Record, RecordedSequence, EXTRAS_KEY, MAX_COPIES, RECORD_VERSION};
 use crate::Options;
 
@@ -27,7 +27,7 @@ fn record(ir: &ModelIr, opts: &Options, st: &State<'_>) -> Record {
     // `$lod` is one command for the whole model, so any choice that has
     // the level knows its distance.
     let switch = |l: usize| models().find_map(|m| m.lods.get(l)).map(|l| l.switch_point);
-    let finite = |x: f32| if x.is_finite() { x } else { 0.0 };
+    let levels = (0..mesh::lods(ir)).map(|l| switch(l).filter(|x| x.is_finite()).unwrap_or(0.0));
     // A file with LOD 0 only has no shadow LOD (negative distance) either:
     // the levels an artist adds are all ordinary ones.
     let kept = |d: &f32| opts.lods || *d >= 0.0;
@@ -39,16 +39,15 @@ fn record(ir: &ModelIr, opts: &Options, st: &State<'_>) -> Record {
         material_dirs: ir.material_dirs.clone(),
         bones: ir.bones.iter().map(|b| b.name.clone()).collect(),
         body_parts: st.labels.clone(),
-        lods: (0..mesh::lods(ir))
-            .map(|l| finite(switch(l).unwrap_or(0.0)))
-            .filter(kept)
-            .collect(),
+        lods: levels.filter(kept).collect(),
         surface_prop: ir.surface_prop.clone(),
         flags: ir.flags,
         illum_position: point(ir.illum_position),
         eye_position: point(ir.eye_position),
         sequences: sequences(ir, opts, &st.sequences),
         include_models: ir.include_models.iter().map(|m| m.path.clone()).collect(),
+        attachments: attach::record(ir),
+        mass: collision::mass(ir).filter(|_| opts.physics),
         materials: st.mats.paths.clone(),
     }
 }
@@ -70,6 +69,7 @@ fn sequences(ir: &ModelIr, opts: &Options, exported: &[usize]) -> Vec<RecordedSe
             fps: pose::rate(anim),
             frames: anim.frames.len().min(pose::MAX_FRAMES),
             flags: seq.flags,
+            anim_flags: anim.flags,
             activity: seq.activity_name.clone(),
             activity_weight: seq.activity_weight,
             include: sources.get(i).copied().unwrap_or_default().into(),

@@ -7,8 +7,10 @@ publish.workspace = true
 description = "glTF 2.0 reader that turns a model into prybar's model IR"
 
 [dependencies]
+prybar-export = { path = "../prybar-export" }
 prybar-gltf = { path = "../prybar-gltf" }
 prybar-mdl = { path = "../prybar-mdl" }
+prybar-scene = { path = "../prybar-scene" }
 base64 = "0.22"
 glam = "0.30"
 serde.workspace = true

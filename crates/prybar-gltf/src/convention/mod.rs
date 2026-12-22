@@ -8,13 +8,24 @@ mod record;
 mod unique;
 
 pub use name::{choice_name, parse_choice, ChoiceName};
-pub use record::{MaterialPaths, Record, RecordedPart, RecordedSequence, MAX_NAME, RECORD_VERSION};
+pub use record::{
+    MaterialPaths, Record, RecordedAttachment, RecordedPart, RecordedSequence, MAX_NAME,
+    RECORD_VERSION,
+};
 pub use unique::Names;
 
 use crate::Units;
 
 /// Key of the data string in a node's `extras`.
 pub const EXTRAS_KEY: &str = "prybar";
+/// An empty named `attachment:<name>` is a `$attachment`. It hangs from
+/// the armature in model space (Blender moves what hangs from a bone by
+/// the bone's length); its bone is in the `bone` extra.
+pub const ATTACHMENT: &str = "attachment:";
+/// Extra of an attachment node: the name of its bone.
+pub const ATTACHMENT_BONE: &str = "bone";
+/// The mesh node that holds the collision model.
+pub const COLLISION: &str = "collision";
 /// How many nodes of a model without bones carry the string, and how many
 /// are tried. One is enough; the rest survive an edit that deletes it.
 pub const MAX_COPIES: usize = 8;
