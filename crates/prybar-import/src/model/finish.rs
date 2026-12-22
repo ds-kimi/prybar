@@ -17,14 +17,9 @@ pub fn finish(ir: &mut ModelIr, doc: &Doc, record: Option<&Record>, report: &mut
 fn unread(doc: &Doc, report: &mut ImportReport) {
     let gltf = &doc.gltf;
     let prims = || gltf.meshes.iter().flat_map(|m| &m.primitives);
-    let variants = "KHR_materials_variants";
     let kinds = [
         ("animations", !gltf.animations.is_empty()),
         ("shape keys", prims().any(|p| !p.targets.is_empty())),
-        (
-            "material variants (skins)",
-            gltf.extensions_used.iter().any(|e| e == variants),
-        ),
     ];
     for (what, _) in kinds.iter().filter(|k| k.1) {
         report.warn(format!("The {what} in the file are not imported"));

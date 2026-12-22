@@ -2,9 +2,10 @@ use prybar_mdl::ir::ModelIr;
 use prybar_scene::mesh::Part;
 use serde_json::{json, Value};
 
-use super::declare::{root, MAX_VARIANTS};
+use super::declare::root;
 use super::Materials;
 use crate::buffer::Builder;
+use crate::convention::{MAX_VARIANTS, VARIANTS};
 
 impl Materials<'_> {
     /// The primitive's `KHR_materials_variants` extension for skin `slot`:
@@ -22,7 +23,7 @@ impl Materials<'_> {
             .into_iter()
             .map(|(material, variants)| json!({ "material": material, "variants": variants }))
             .collect();
-        Some(json!({ "KHR_materials_variants": { "mappings": mappings } }))
+        Some(json!({ VARIANTS: { "mappings": mappings } }))
     }
 
     /// Whether any part's material, or any skin family's for its slot,

@@ -7,11 +7,13 @@ mod container;
 mod dense;
 mod json;
 mod percent;
+mod surface;
 mod uri;
 
 pub use accessor::Accessor;
-pub use json::{Gltf, Node, Primitive, Skin, TextureRef};
-pub use uri::{Files, NoFiles};
+pub use json::{Gltf, Node, Primitive, Skin};
+pub use surface::{Image, Material, TextureRef};
+pub use uri::{load, Files, NoFiles, MAX_BYTES};
 
 use std::rc::Rc;
 
@@ -24,6 +26,15 @@ use crate::Error;
 pub struct Doc {
     pub gltf: Gltf,
     pub buffers: Vec<Rc<[u8]>>,
+}
+
+impl Doc {
+    /// The bytes of buffer view `index`, if they are all there.
+    pub fn view(&self, index: usize) -> Option<&[u8]> {
+        let view = self.gltf.buffer_views.get(index)?;
+        let end = view.byte_offset.checked_add(view.byte_length)?;
+        self.buffers.get(view.buffer)?.get(view.byte_offset..end)
+    }
 }
 
 /// Geometry in these is unreadable without a decoder.

@@ -2,9 +2,9 @@ use std::collections::HashMap;
 
 use glam::DMat3;
 
+use super::bucket::Bucket;
 use super::triangle::triangle;
 use super::vertex::{Placement, Source};
-use super::weld::Welder;
 use super::Context;
 use crate::limits::MAX_VERTICES;
 use crate::read::{Accessor, Primitive};
@@ -19,15 +19,16 @@ pub fn solid(prim: &Primitive) -> bool {
     (TRIANGLES..=FAN).contains(&prim.mode.unwrap_or(TRIANGLES))
 }
 
-/// Adds `prim`'s vertices to `to`, and gives its triangles as indices
+/// Adds `prim`'s vertices to `bucket`, and gives its triangles as indices
 /// into it.
 pub fn triangles(
     cx: &mut Context<'_>,
     prim: &Primitive,
     place: &Placement<'_>,
-    to: &mut Welder,
+    bucket: &mut Bucket,
 ) -> Result<Vec<[u32; 3]>, Error> {
-    let source = Source::open(cx, prim, place)?;
+    let source = Source::open(cx, (prim, bucket.slot), place)?;
+    let to = &mut bucket.vertices;
     let indices = prim.indices.map(|i| Accessor::open(cx.doc, i, "SCALAR"));
     let indices = indices.transpose()?;
     let corner = |k: usize| match &indices {

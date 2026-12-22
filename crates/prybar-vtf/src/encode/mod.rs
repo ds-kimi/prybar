@@ -11,7 +11,9 @@ mod mips;
 mod options;
 
 pub use flags::set_flags;
-pub use format::{OutFormat, EIGHTBITALPHA, ENVMAP, NOLOD, NOMIP, NORMAL, ONEBITALPHA};
+pub use format::{
+    OutFormat, EIGHTBITALPHA, ENVMAP, NOLOD, NOMIP, NORMAL, ONEBITALPHA, POINT_SAMPLE,
+};
 pub use options::{full_chain, EncodeOptions};
 
 use crate::error::{Error, Result};

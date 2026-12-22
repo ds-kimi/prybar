@@ -9,15 +9,16 @@ const CHANNEL_TOLERANCE: u8 = 24;
 pub const LIMIT: f64 = 0.01;
 
 /// Share of the pixels either picture draws that differ. Empty
-/// background is left out: it would hide a change on a thin model.
-pub fn diff(a: &[u8], b: &[u8]) -> Result<f64, String> {
+/// background is left out: it would hide a change on a thin model. For a
+/// texture `whole` counts every pixel, as its alpha may mean anything.
+pub fn diff(a: &[u8], b: &[u8], whole: bool) -> Result<f64, String> {
     let (a, b) = (decode(a)?, decode(b)?);
     if a.len() != b.len() {
         return Err("renders differ in size".into());
     }
     let (mut drawn, mut changed) = (0usize, 0usize);
     for (x, y) in a.iter().zip(&b) {
-        if x[3] == 0 && y[3] == 0 {
+        if !whole && x[3] == 0 && y[3] == 0 {
             continue;
         }
         drawn += 1;
@@ -68,8 +69,9 @@ mod tests {
     fn counts_changed_pixels_over_drawn_ones() {
         let a = png(&[[0; 4], [200, 0, 0, 255], [9, 9, 9, 255]]);
         let b = png(&[[0; 4], [190, 0, 0, 255], [99, 9, 9, 255]]);
-        assert_eq!(diff(&a, &a), Ok(0.0));
-        assert_eq!(diff(&a, &b), Ok(0.5));
-        assert!(diff(&a, &png(&[[0; 4]])).is_err());
+        assert_eq!(diff(&a, &a, false), Ok(0.0));
+        assert_eq!(diff(&a, &b, false), Ok(0.5));
+        assert_eq!(diff(&a, &b, true), Ok(1.0 / 3.0));
+        assert!(diff(&a, &png(&[[0; 4]]), false).is_err());
     }
 }

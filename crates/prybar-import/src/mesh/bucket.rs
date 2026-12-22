@@ -3,20 +3,20 @@ use prybar_mdl::ir::{Lod, LodMesh, Mesh, SubModel};
 use super::weld::Welder;
 use crate::limits::MAX_VERTICES;
 
-/// One material of a choice, across its LODs.
+/// One skin slot of a choice, across its LODs.
 pub struct Bucket {
-    pub material: usize,
+    pub slot: usize,
     pub vertices: Welder,
     /// Triangles per LOD.
     pub lods: Vec<Vec<[u32; 3]>>,
 }
 
-/// The bucket of `material`, added on first use.
-pub fn of(buckets: &mut Vec<Bucket>, material: usize, levels: usize) -> &mut Bucket {
-    let known = buckets.iter().position(|b| b.material == material);
+/// The bucket of `slot`, added on first use.
+pub fn of(buckets: &mut Vec<Bucket>, slot: usize, levels: usize) -> &mut Bucket {
+    let known = buckets.iter().position(|b| b.slot == slot);
     let at = known.unwrap_or_else(|| {
         buckets.push(Bucket {
-            material,
+            slot,
             vertices: Welder::default(),
             lods: vec![Vec::new(); levels],
         });
@@ -44,7 +44,7 @@ pub fn finish(name: String, buckets: Vec<Bucket>, switches: &[f32]) -> Option<Su
             lod.meshes.push(LodMesh { triangles });
         }
         model.meshes.push(Mesh {
-            material: i32::try_from(bucket.material).ok()?,
+            material: i32::try_from(bucket.slot).ok()?,
             vertex_count: i32::try_from(bucket.vertices.vertices.len()).ok()?,
             vertex_offset: i32::try_from(base).ok()?,
             id: i32::try_from(id).ok()?,

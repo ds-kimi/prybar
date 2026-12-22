@@ -3,20 +3,8 @@
 //! it blurs; normal maps are averaged as vectors and renormalized, so
 //! distant bumps do not flatten into short vectors that shade darker.
 
+use crate::color::{to_linear, to_srgb};
 use crate::Image;
-use std::sync::LazyLock;
-
-static LINEAR: LazyLock<[f32; 256]> = LazyLock::new(|| {
-    std::array::from_fn(|i| match i as f32 / 255.0 {
-        c if c <= 0.04045 => c / 12.92,
-        c => ((c + 0.055) / 1.055).powf(2.4),
-    })
-});
-
-/// sRGB byte to linear light, 0.0 to 1.0.
-pub fn to_linear(c: u8) -> f32 {
-    LINEAR[c as usize]
-}
 
 /// Every level from `img` down to 1x1, full size first.
 pub fn chain(img: &Image, normal: bool) -> Vec<Image> {
@@ -67,12 +55,7 @@ fn finish(mut v: [f32; 4], normal: bool) -> [u8; 4] {
             (0..3).for_each(|i| v[i] = xyz[i] / len * 0.5 + 0.5);
         }
     } else {
-        v.iter_mut().take(3).for_each(|c| {
-            *c = match *c {
-                l if l <= 0.003_130_8 => l * 12.92,
-                l => 1.055 * l.powf(1.0 / 2.4) - 0.055,
-            }
-        });
+        v.iter_mut().take(3).for_each(|c| *c = to_srgb(*c));
     }
     v.map(|c| (c.clamp(0.0, 1.0) * 255.0 + 0.5) as u8)
 }

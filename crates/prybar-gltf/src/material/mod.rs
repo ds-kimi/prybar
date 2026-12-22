@@ -15,6 +15,7 @@ use prybar_mdl::ir::ModelIr;
 use serde_json::{json, Value};
 
 pub use declare::extend;
+pub use png::checker as checker_png;
 pub use prybar_scene::material::{Alpha, MaterialInfo, NoTextures, Textures};
 
 use crate::buffer::Builder;

@@ -14,7 +14,8 @@ pub fn run(model: &str, out: &Path, includes: bool) -> Outcome {
     let (legs, drawn) = rayon::join(|| legs(&sent), || png(&sent));
     let [back, plain, probe, _] = legs?;
     let pictures = (drawn?, png(&sent.with_extension("back.glb"))?);
-    let (a, b) = (Scene::read(&Glb::read(&sent)?)?, Scene::read(&back)?);
+    let glb = Glb::read(&sent)?;
+    let (a, b) = (Scene::read(&glb)?, Scene::read(&back)?);
     let mut facts = facts::expected(&a, &b, &back);
     facts.extend(facts::defaults(&a, &Scene::read(&plain)?, &plain));
     facts.extend(facts::probe(&probe));
@@ -27,7 +28,7 @@ pub fn run(model: &str, out: &Path, includes: bool) -> Outcome {
         ("posed", recorded),
     ] {
         let file = sent.with_extension(format!("{tag}.glb"));
-        let found = import::check(&a, &file, (origin, tag == "posed"))?;
+        let found = import::check((&a, &glb), &file, (origin, tag == "posed"))?;
         diffs.extend(found.iter().map(|d| format!("import of {tag}: {d}")));
     }
     let broken = facts.iter().filter(|f| !f.1);

@@ -3,14 +3,18 @@
 
 mod flags;
 mod input;
+mod resize;
 mod settings;
 mod vtf_flags;
 
 pub use flags::{names as flag_names, FlagEdit};
-pub use input::{load as load_image, nearest_pot, resize_pot};
+pub(crate) use input::decode as decode_image;
+pub use input::load as load_image;
+pub use resize::{nearest_pot, resize_pot};
 pub use vtf_flags::{edit_vtf_flags, write as write_file, FlagsReport};
 
 use crate::{Result, ServiceError};
+use prybar_vtf::encode::POINT_SAMPLE;
 use prybar_vtf::{EncodeOptions, Header, Image};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -63,7 +67,12 @@ pub struct Encoded {
 /// (exit 4) naming the nearest sizes, unless `s.resize_pot`.
 pub fn encode_image(img: Image, like: Option<&Header>, s: &EncodeSettings) -> Result<Encoded> {
     let from = [img.width, img.height];
-    let img = if s.resize_pot { resize_pot(img) } else { img };
+    let hard = s.flags.apply(0)? & POINT_SAMPLE != 0;
+    let img = match s.resize_pot {
+        true if hard => resize::resize_pot_hard(img),
+        true => resize_pot(img),
+        false => img,
+    };
     let resized_from = (from != [img.width, img.height]).then_some(from);
     let options = settings::options(&img, like, s)?;
     let (_, keeps_alpha) = settings::describe(&options);

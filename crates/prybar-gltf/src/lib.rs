@@ -43,7 +43,7 @@ mod skeleton;
 
 pub use doc::Document;
 pub use geometry::weights;
-pub use material::{Alpha, MaterialInfo, NoTextures, Textures};
+pub use material::{checker_png, Alpha, MaterialInfo, NoTextures, Textures};
 pub use model::export_with;
 
 use serde::{Deserialize, Serialize};

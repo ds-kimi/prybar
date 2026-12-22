@@ -12,10 +12,13 @@ pub struct Uv<'a> {
 }
 
 impl<'a> Uv<'a> {
-    pub fn open(doc: &'a Doc, prim: &Primitive) -> Result<Self, Error> {
-        let material = prim.material.and_then(|m| doc.gltf.materials.get(m));
-        let texture = material.map(|m| &m.pbr_metallic_roughness.base_color_texture);
-        let (n, transform) = texture.map_or((0, DAffine2::IDENTITY), placed);
+    /// `texture` is the one the UVs follow, of the material in skin 0.
+    pub fn open(
+        doc: &'a Doc,
+        prim: &Primitive,
+        texture: Option<&TextureRef>,
+    ) -> Result<Self, Error> {
+        let (n, transform) = placed(texture);
         let set = prim.attributes.get(&format!("TEXCOORD_{n}"));
         let set = set.map(|&i| Accessor::open(doc, i, "VEC2"));
         Ok(Uv {
@@ -37,7 +40,11 @@ impl<'a> Uv<'a> {
 
 /// The UV set and transform of `KHR_texture_transform`: scale, then a
 /// turn that is counter-clockwise on the image (V grows down), then move.
-fn placed(texture: &TextureRef) -> (usize, DAffine2) {
+/// Without a texture it is the first set, as it is.
+pub fn placed(texture: Option<&TextureRef>) -> (usize, DAffine2) {
+    let Some(texture) = texture else {
+        return (0, DAffine2::IDENTITY);
+    };
     let Some(t) = &texture.extensions.transform else {
         return (texture.tex_coord, DAffine2::IDENTITY);
     };

@@ -19,7 +19,7 @@ pub fn picture(a: &Option<Vec<u8>>, b: &Option<Vec<u8>>) -> Result<Fact, String>
     let (held, more) = match (a, b) {
         (None, None) => (true, "nothing visible".to_owned()),
         (Some(a), Some(b)) => {
-            let changed = picture::diff(a, b)?;
+            let changed = picture::diff(a, b, false)?;
             let more = format!("{:.2}% of the model's pixels changed", changed * 100.0);
             (changed <= picture::LIMIT, more)
         }

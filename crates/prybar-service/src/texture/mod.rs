@@ -15,6 +15,7 @@ mod sources;
 mod vmt;
 mod vmt_file;
 
+pub(crate) use encode::decode_image;
 pub use encode::{
     edit_vtf_flags, encode_file, encode_image, flag_names, load_image, nearest_pot, resize_pot,
     write_file, EncodeReport, EncodeSettings, Encoded, FlagEdit, FlagsReport, FormatChoice,
