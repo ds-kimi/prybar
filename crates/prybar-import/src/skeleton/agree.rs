@@ -21,10 +21,11 @@ pub fn choose(likely: [DMat4; 2], binding: &[Option<DMat4>], posed: &[DMat4]) ->
     let own = pairs().filter_map(|(b, now)| Some(*now * b.as_ref()?.inverse()));
     let own: Vec<DMat4> = own.collect();
     // When most joints agree, a sample across the list holds one of them;
-    // trying all would let a file of many skins stall the import. Not the
-    // first ones: those may be one posed limb.
-    let step = own.len().div_ceil(16).max(1);
-    let own = own.into_iter().step_by(step);
+    // trying all would let a file of many skins stall the import. Golden
+    // ratio steps, as the first joints may be one posed limb and an even
+    // stride may only meet the controls of a (control, deform) pattern.
+    let spread = |k: usize| (k as f64 * 0.618_033_988_75).fract() * own.len() as f64;
+    let own = (0..32).filter_map(|k| own.get(spread(k) as usize).copied());
     let (mut best, mut most) = (likely[0], agree(&likely[0]));
     for c in likely.into_iter().skip(1).chain(own) {
         let count = agree(&c);
@@ -52,18 +53,23 @@ mod tests {
     use super::*;
     use glam::DVec3;
 
-    /// A posed limb listed first does not hide what the rest agree on.
+    /// Posed joints do not hide what the rest agree on, whether they are
+    /// listed first or every so often.
     #[test]
-    fn late_majority_wins() {
+    fn majority_wins_wherever_it_is_listed() {
         let at = |x: f64| DMat4::from_translation(DVec3::new(x, 0.0, 0.0));
         let want = at(500.0);
-        let binding: Vec<_> = (0..100).map(|i| Some(at(f64::from(i)))).collect();
-        let bend = |i: i32| DMat4::from_rotation_z(f64::from(i + 1) * 0.1);
-        let posed = (0..100).map(|i| match i {
-            0..20 => bend(i) * at(f64::from(i)),
-            _ => want * at(f64::from(i)),
-        });
-        let posed: Vec<_> = posed.collect();
-        assert!(near(&choose([DMat4::IDENTITY; 2], &binding, &posed), &want));
+        let limb = |i: usize| i < 20;
+        let controls = |i: usize| i.is_multiple_of(3);
+        for bent in [&limb as &dyn Fn(usize) -> bool, &controls] {
+            let binding: Vec<_> = (0..48).map(|i| Some(at(i as f64))).collect();
+            let posed = (0..48).map(|i| match bent(i) {
+                true => DMat4::from_rotation_z((i + 1) as f64 * 0.1) * at(i as f64),
+                false => want * at(i as f64),
+            });
+            let posed: Vec<_> = posed.collect();
+            let got = choose([DMat4::IDENTITY; 2], &binding, &posed);
+            assert!(near(&got, &want));
+        }
     }
 }
