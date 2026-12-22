@@ -12,7 +12,7 @@ pub fn run(model: &str, out: &Path, includes: bool) -> Outcome {
     let sent = exported(model, out, includes)?;
     let png = |glb: &Path| blender::render(glb, &glb.with_extension("png"));
     let (legs, drawn) = rayon::join(|| legs(&sent), || png(&sent));
-    let [back, plain, probe] = legs?;
+    let [back, plain, probe, _] = legs?;
     let pictures = (drawn?, png(&sent.with_extension("back.glb"))?);
     let (a, b) = (Scene::read(&Glb::read(&sent)?)?, Scene::read(&back)?);
     let mut facts = facts::expected(&a, &b, &back);
@@ -20,9 +20,15 @@ pub fn run(model: &str, out: &Path, includes: bool) -> Outcome {
     facts.extend(facts::probe(&probe));
     facts.push(facts::picture(&pictures.0, &pictures.1)?);
     let mut diffs = compare::diff(&a, &b);
-    for (tag, origin) in [("back", Origin::Recorded), ("defaults", Origin::Named)] {
+    let recorded = Origin::Recorded;
+    for (tag, origin) in [
+        ("back", recorded),
+        ("defaults", Origin::Named),
+        ("posed", recorded),
+    ] {
         let file = sent.with_extension(format!("{tag}.glb"));
-        diffs.extend(import::check(&a, &file, origin)?);
+        let found = import::check(&a, &file, (origin, tag == "posed"))?;
+        diffs.extend(found.iter().map(|d| format!("import of {tag}: {d}")));
     }
     let broken = facts.iter().filter(|f| !f.1);
     diffs.extend(broken.map(|f| format!("not true: {} ({})", f.0, f.2)));
@@ -30,18 +36,19 @@ pub fn run(model: &str, out: &Path, includes: bool) -> Outcome {
     Ok((diffs, lines))
 }
 
-/// The same file through Blender three ways: the settings prybar asks
-/// for, Blender's defaults, and with test extras added.
-fn legs(sent: &Path) -> Result<[Glb; 3], String> {
+/// The same file through Blender four ways: the settings prybar asks
+/// for, Blender's defaults, with test extras added, and saved in a pose.
+fn legs(sent: &Path) -> Result<[Glb; 4], String> {
     let leg = |(tag, extra): (&str, &[&str])| {
         let to = sent.with_extension(format!("{tag}.glb"));
         blender::roundtrip(sent, &to, extra)?;
         Glb::read(&to)
     };
-    let all: [(&str, &[&str]); 3] = [
+    let all: [(&str, &[&str]); 4] = [
         ("back", &[]),
         ("defaults", &["--defaults"]),
         ("probe", &["--probe"]),
+        ("posed", &["--posed"]),
     ];
     let done = all.into_par_iter().map(leg);
     let done = done.collect::<Result<Vec<_>, String>>()?;

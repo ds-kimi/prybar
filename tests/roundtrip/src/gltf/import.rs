@@ -5,18 +5,17 @@ use std::path::Path;
 
 /// Imports `file`, which holds what `sent` became, and compares the model
 /// it gives with `sent`. The model is written as glTF again for that: the
-/// comparison and its reader know nothing of the importer.
-pub fn check(sent: &Scene, file: &Path, origin: Origin) -> Result<Vec<String>, String> {
+/// comparison and its reader know nothing of the importer. A `posed` file
+/// must give the same model, and a warning.
+pub fn check(
+    sent: &Scene,
+    file: &Path,
+    (origin, posed): (Origin, bool),
+) -> Result<Vec<String>, String> {
     let data = std::fs::read(file).map_err(|e| e.to_string())?;
     let back = import(&data, &mut NoFiles, &Options::default());
     let back = back.map_err(|e| format!("import of {}: {e}", file.display()))?;
-    let opts = prybar_gltf::Options {
-        lods: true,
-        ..prybar_gltf::Options::default()
-    };
-    let doc = prybar_gltf::export(&back.ir, &opts);
-    let (json, bin) = (doc.json, doc.bin);
-    let got = shape(Scene::read(&Glb { json, bin })?);
+    let got = shape(rewritten(&back.ir)?);
     let want = shape(sent.clone());
     let mut out = compare::diff(&want, &got);
     // Without the record the order of bones is Blender's.
@@ -26,9 +25,24 @@ pub fn check(sent: &Scene, file: &Path, origin: Origin) -> Result<Vec<String>, S
     if back.origin != origin {
         out.push(format!("read as {:?}, not {origin:?}", back.origin));
     }
+    let warned = back.report.warnings.iter().any(|w| w.contains("bind pose"));
+    if warned != posed {
+        out.push(format!("bind pose warning: {warned}, not {posed}"));
+    }
     let fixes = back.report.fixes.iter();
     out.extend(fixes.map(|f| format!("changed: {f}")));
-    Ok(out.iter().map(|d| format!("import: {d}")).collect())
+    Ok(out)
+}
+
+/// `ir` as our exporter writes it.
+fn rewritten(ir: &prybar_mdl::ModelIr) -> Result<Scene, String> {
+    let opts = prybar_gltf::Options {
+        lods: true,
+        ..prybar_gltf::Options::default()
+    };
+    let doc = prybar_gltf::export(ir, &opts);
+    let (json, bin) = (doc.json, doc.bin);
+    Scene::read(&Glb { json, bin })
 }
 
 /// What the import reads so far: no animations, flexes or skins.
