@@ -68,8 +68,10 @@ fn a_copy_of_a_game_material_is_the_games() {
     prims[1]["material"] = prims[0]["material"].clone();
     prims[1].as_object_mut().unwrap().remove("extensions");
     let (import, report) = run(&doc.glb().unwrap(), dir.path(), false);
-    assert_eq!(import.ir.materials[1].name, "skin_2");
+    assert_eq!(import.ir.materials[1].name, "skin_skin_copy");
     assert_eq!(report.materials[1].status, Status::Written);
-    let copy = dir.path().join("out/materials/models/test/skin_2.vmt");
+    let copy = dir
+        .path()
+        .join("out/materials/models/test/skin_skin_copy.vmt");
     assert_eq!(std::fs::read(copy).unwrap(), vmt);
 }

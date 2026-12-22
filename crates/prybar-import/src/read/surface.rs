@@ -16,6 +16,15 @@ pub struct Material {
     pub alpha_mode: Option<String>,
     pub alpha_cutoff: Option<f32>,
     pub double_sided: bool,
+    pub emissive_factor: [f32; 3],
+    pub extensions: MaterialExtensions,
+}
+
+#[derive(Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct MaterialExtensions {
+    #[serde(rename = "KHR_materials_unlit")]
+    pub unlit: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Default, PartialEq, Deserialize)]

@@ -1,4 +1,4 @@
-use prybar_import::Look;
+use prybar_import::{Look, Origin};
 use prybar_io::safe_join;
 
 use super::textures::{Paint, Textures};
@@ -39,7 +39,8 @@ pub fn write(name: &str, look: &Look, textures: &mut Textures<'_>) -> Result<Wri
 fn kept(out: &mut WrittenMaterial, look: &Look, textures: &mut Textures<'_>) -> Result<bool> {
     let (ir, to) = (&textures.import.ir, textures.to);
     if let (_, Some((vmt, found))) = find_vmt(ir, &out.name, to.sources) {
-        if look.recorded.is_none() && look.base.is_some() {
+        // Without the record every name of an export would look new.
+        if look.recorded.is_none() && textures.import.origin != Origin::Named {
             textures.warn(format!(
                 "Material {} is already in the game ({}), which is used instead of the one in \
                  the file: rename it, or overwrite, to use yours",

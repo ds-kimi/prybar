@@ -6,7 +6,7 @@ use prybar_gltf::convention::Record;
 use super::families::families;
 use super::maps;
 use super::table::{Made, Table};
-use crate::read::{Gltf, Primitive};
+use crate::read::{Gltf, Primitive, TextureRef};
 use crate::report::ImportReport;
 
 const EDITED: &str = "A mesh has a material that none of its skins has, as after a change in \
@@ -87,6 +87,11 @@ impl<'a> Slots<'a> {
 }
 
 impl Slots<'_> {
+    /// The color texture of `slot` in skin 0, which the UVs follow.
+    pub fn color(&self, slot: usize) -> Option<&TextureRef> {
+        self.table.color(self.slots.get(slot)?[0])
+    }
+
     /// How many slots there are.
     pub fn count(&self) -> usize {
         self.slots.len()

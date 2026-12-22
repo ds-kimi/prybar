@@ -27,7 +27,7 @@ pub fn add(
         let slot = cx.slots.of(prim, (id, i), cx.report);
         cx.slots_left()?;
         let bucket = bucket::of(buckets, slot, levels);
-        let read = primitive::triangles(cx, prim, &place, &mut bucket.vertices);
+        let read = primitive::triangles(cx, prim, &place, bucket);
         bucket.lods[level].extend(read.map_err(fail)?);
     }
     Ok(())

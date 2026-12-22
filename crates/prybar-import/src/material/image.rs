@@ -1,3 +1,4 @@
+// limits: allow fns -- one type; its count of bytes is private to these steps
 use std::collections::HashMap;
 
 use crate::read::{load, Doc, Files, Image, MAX_BYTES};
@@ -61,20 +62,24 @@ impl<'a> Images<'a> {
             (None, Some(view)) => {
                 let bytes = self.doc.view(view);
                 let bytes = bytes.ok_or("its data is outside the file")?;
-                // Checked before the copy.
-                self.total = self.total.saturating_add(bytes.len());
-                if self.total > MAX_BYTES {
-                    return Err(format!("the images are over {} MiB", MAX_BYTES >> 20));
-                }
+                // Counted before the copy.
+                self.spend(bytes.len())?;
                 return Ok(bytes.to_vec());
             }
             _ => return Err("the file gives no data for it".into()),
         };
-        self.total = self.total.saturating_add(data.len());
-        if self.total > MAX_BYTES {
+        self.spend(data.len())?;
+        Ok(data)
+    }
+
+    /// Counts an image of `size` bytes, unless it is too much.
+    fn spend(&mut self, size: usize) -> Result<(), String> {
+        let total = self.total.saturating_add(size);
+        if total > MAX_BYTES {
             return Err(format!("the images are over {} MiB", MAX_BYTES >> 20));
         }
-        Ok(data)
+        self.total = total;
+        Ok(())
     }
 }
 

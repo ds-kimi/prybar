@@ -58,7 +58,7 @@ fn skin_0_is_what_the_author_sees() {
 fn a_material_that_changes_two_ways_is_copied() {
     let maps: [&[[usize; 2]]; 2] = [&[[0, 0], [1, 1]], &[[0, 0], [2, 1]]];
     let back = worn(&["x", "y"], [0, 0], maps);
-    assert_eq!(families(&back), ["a a_2", "b c"]);
+    assert_eq!(families(&back), ["a a_skin_copy", "b c"]);
     assert_eq!(back.report.fixes.len(), 1);
     assert_eq!(back.materials[1].copy_of.as_deref(), Some("a"));
 }
@@ -70,6 +70,11 @@ fn a_new_material_in_a_skinned_export_is_used() {
     let back = worn(&["skin0", "skin1"], [3, 1], maps);
     assert_eq!(families(&back), ["d b", "c b"]);
     assert_eq!(back.report.warnings.len(), 1);
+    // One that another skin has cannot be told from showing that skin.
+    let maps: [&[[usize; 2]]; 2] = [&[[0, 0], [2, 1]], &[[1, 0], [3, 1]]];
+    let back = worn(&["skin0", "skin1"], [2, 1], maps);
+    assert_eq!(families(&back), ["a b", "c d"]);
+    assert!(back.report.warnings[0].contains("do not all show the same skin"));
 }
 
 /// An index past the lists is a missing material, not a crash.

@@ -45,7 +45,7 @@ pub fn looks(
     record: Option<&Record>,
     report: &mut ImportReport,
 ) -> (Vec<Look>, Vec<Picture>) {
-    maps::unread(doc, made, record, report);
+    maps::unread(doc, made, report);
     let mut images = Images::new(doc, files);
     let none = Material::default();
     let look = |m: &Made| {

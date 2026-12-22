@@ -5,7 +5,10 @@ use prybar_gltf::convention::{Names, Record};
 
 use super::clean;
 use crate::body::Plain;
-use crate::read::Material;
+use crate::read::{Material, TextureRef};
+
+/// Looks compared before a material of a repeated name is a new one.
+const MAX_LOOKS: usize = 64;
 
 /// A model material, and the glTF material it was made from.
 #[derive(Debug, Clone)]
@@ -25,8 +28,9 @@ pub struct Table<'a> {
     /// Names in use, so an invented one is not a real one.
     names: Names,
     of_index: HashMap<Option<usize>, usize>,
-    /// By lower case name.
-    of_name: HashMap<String, usize>,
+    /// By the lower case name they asked for: materials of one name that
+    /// look different are numbered.
+    of_name: HashMap<String, Vec<usize>>,
     pub made: Vec<Made>,
 }
 
@@ -65,17 +69,7 @@ impl<'a> Table<'a> {
             let invented = index.map_or("no_material".into(), |i| format!("material_{i}"));
             name = self.names.unique(&invented, "material");
         }
-        let known = self.of_name.get(&name.to_lowercase()).copied();
-        let look = |i: Option<usize>| i.map(|i| &self.list[i]);
-        let at = match known {
-            // Written twice, as exporters that split meshes do.
-            Some(at) if look(self.made[at].source) == look(source) => at,
-            Some(_) => {
-                let name = self.names.unique(&name, "material");
-                self.add(name, source)
-            }
-            None => self.add(name, source),
-        };
+        let at = self.named(name, source);
         self.of_index.insert(index, at);
         at
     }
@@ -83,8 +77,8 @@ impl<'a> Table<'a> {
     /// A second material that looks like `at`, under another name.
     pub fn copy(&mut self, at: usize) -> usize {
         let Made { name, source, .. } = self.made[at].clone();
-        self.names.reserve(&name);
-        let copy = self.names.unique(&name, "material");
+        // Not a plain number: the game may well have a `metal_2`.
+        let copy = self.names.unique(&format!("{name}_skin_copy"), "material");
         let at = self.add(copy, source);
         self.made[at].copy_of = Some(name);
         at
@@ -92,14 +86,37 @@ impl<'a> Table<'a> {
 }
 
 impl Table<'_> {
-    /// The glTF material that model material `at` was made from.
-    pub fn source(&self, at: usize) -> Option<&Material> {
-        self.list.get(self.made[at].source?)
+    /// The color texture of model material `at`.
+    pub fn color(&self, at: usize) -> Option<&TextureRef> {
+        let source = self.list.get(self.made[at].source?)?;
+        source.pbr_metallic_roughness.base_color_texture.as_ref()
+    }
+
+    /// The material `name` that looks like `source`, new if need be.
+    fn named(&mut self, name: String, source: Option<usize>) -> usize {
+        let same = self.of_name.entry(name.to_lowercase()).or_default();
+        let look = |i: Option<usize>| i.map(|i| &self.list[i]);
+        // Written twice, as exporters that split meshes do. A few looks
+        // of one name are real; comparing with thousands would not end.
+        let twin = same.iter().take(MAX_LOOKS);
+        let mut twin = twin.filter(|&&at| look(self.made[at].source) == look(source));
+        match twin.next() {
+            Some(&at) => at,
+            None => {
+                let next = self.made.len();
+                let first = same.is_empty();
+                same.push(next);
+                let name = match first {
+                    true => name,
+                    false => self.names.unique(&name, "material"),
+                };
+                self.add(name, source)
+            }
+        }
     }
 
     fn add(&mut self, name: String, source: Option<usize>) -> usize {
         let at = self.made.len();
-        self.of_name.insert(name.to_lowercase(), at);
         self.made.push(Made {
             name,
             source,

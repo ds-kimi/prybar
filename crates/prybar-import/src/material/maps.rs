@@ -1,6 +1,4 @@
 // limits: allow fns -- one short check per thing a VMT cannot say
-use prybar_gltf::convention::Record;
-
 use super::table::Table;
 use super::Made;
 use crate::mesh::placed;
@@ -8,7 +6,7 @@ use crate::read::{Doc, Material};
 use crate::report::ImportReport;
 
 /// Says what the materials ask for that a VMT made from them will not do.
-pub fn unread(doc: &Doc, made: &[Made], record: Option<&Record>, report: &mut ImportReport) {
+pub fn unread(doc: &Doc, made: &[Made], report: &mut ImportReport) {
     let used = made.iter().filter_map(|m| m.source);
     let used: Vec<&Material> = used.map(|i| &doc.gltf.materials[i]).collect();
     let left = left_out(&used);
@@ -21,10 +19,7 @@ pub fn unread(doc: &Doc, made: &[Made], record: Option<&Record>, report: &mut Im
     if any_mirrored(doc, &used) {
         report.warn("Source cannot mirror a repeated texture: it repeats plainly");
     }
-    let old = "KHR_materials_pbrSpecularGlossiness";
-    if record.is_none() && doc.gltf.extensions_used.iter().any(|e| e == old) {
-        report.warn(format!("Textures in {old} are not read"));
-    }
+    unlike(doc, &used, report);
     for m in used.iter().filter(|m| apart(m)) {
         report.warn(format!(
             "Material {:?} places its normal map with other UVs than its color: Source has one \
@@ -37,20 +32,33 @@ pub fn unread(doc: &Doc, made: &[Made], record: Option<&Record>, report: &mut Im
 /// Warns when the materials one mesh wears in different skins place
 /// their textures differently: its only UVs follow the first.
 pub fn placed_apart(table: &Table<'_>, worn: &[usize], report: &mut ImportReport) {
-    let at = |&m: &usize| {
-        let base = &table.source(m)?.pbr_metallic_roughness.base_color_texture;
-        base.as_ref().map(placed)
-    };
-    let Some(first) = at(&worn[0]) else {
-        return;
-    };
-    let other = worn.iter().find(|m| at(m).is_some_and(|p| p != first));
+    // Without a texture there is nothing to misplace.
+    let textured = worn.iter().filter(|m| table.color(**m).is_some());
+    let first = placed(table.color(worn[0]));
+    let mut other = textured.filter(|m| placed(table.color(**m)) != first);
+    let other = other.next();
     if let Some(&other) = other {
         report.warn(format!(
             "Materials {} and {} are skins of one mesh and place their textures differently: \
              both follow the first",
             table.made[worn[0]].name, table.made[other].name
         ));
+    }
+}
+
+/// Warns of materials that are more than a lit surface with a color.
+fn unlike(doc: &Doc, used: &[&Material], report: &mut ImportReport) {
+    let glows =
+        |m: &&Material| m.emissive_texture.is_some() || m.emissive_factor.iter().any(|&c| c > 0.0);
+    if used
+        .iter()
+        .any(|m| glows(m) || m.extensions.unlit.is_some())
+    {
+        report.warn("Glowing and unlit materials are written as lit ones: set $selfillum yourself");
+    }
+    let old = "KHR_materials_pbrSpecularGlossiness";
+    if doc.gltf.extensions_used.iter().any(|e| e == old) {
+        report.warn(format!("Textures in {old} are not read"));
     }
 }
 
@@ -64,7 +72,6 @@ fn left_out(used: &[&Material]) -> Vec<&'static str> {
     };
     let kinds = [
         ("roughness and metal", any(rough)),
-        ("glow", any(|m| m.emissive_texture.is_some())),
         ("occlusion", any(|m| m.occlusion_texture.is_some())),
     ];
     kinds.iter().filter(|k| k.1).map(|k| k.0).collect()
@@ -73,10 +80,8 @@ fn left_out(used: &[&Material]) -> Vec<&'static str> {
 /// Whether the normal map does not lie where the color texture does.
 fn apart(m: &Material) -> bool {
     let base = m.pbr_metallic_roughness.base_color_texture.as_ref();
-    let at = |t| Some(placed(t));
-    m.normal_texture
-        .as_ref()
-        .is_some_and(|n| at(n) != base.map_or(Some((0, glam::DAffine2::IDENTITY)), at))
+    let bump = m.normal_texture.as_ref();
+    bump.is_some() && placed(bump) != placed(base)
 }
 
 /// Whether a texture the import reads is mirrored each time it repeats.

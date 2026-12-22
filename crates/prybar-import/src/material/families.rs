@@ -3,6 +3,12 @@ use prybar_gltf::convention::{variant_name, MAX_VARIANTS};
 use crate::read::Gltf;
 use crate::report::ImportReport;
 
+const OWN_FIRST: &str = "The first material variant is not the one shown in the file: what is \
+     shown became skin 0, and the variants start at skin 1";
+const MIXED: &str = "The meshes do not all show the same skin. Each skin was read as the file \
+     lists it, so a mesh that was given a material of another skin does not keep it: change the \
+     skin itself, or use a new material";
+
 /// Which look each skin family is, in order: a variant of the file, or
 /// `None` for the materials the meshes carry themselves.
 ///
@@ -15,7 +21,11 @@ pub fn families(gltf: &Gltf, report: &mut ImportReport) -> Vec<Option<usize>> {
         return vec![None];
     }
     let ours = list[0].name == variant_name(0);
-    let first = usize::from(!ours && !shown_first(gltf));
+    let shown = shown(gltf, list.len().min(MAX_VARIANTS), ours);
+    let first = usize::from(!ours && !shown.contains(&0));
+    if ours && shown.is_empty() {
+        report.warn(MIXED);
+    }
     let count = list.len().min(MAX_VARIANTS - first);
     if count < list.len() {
         report.warn(format!(
@@ -25,10 +35,7 @@ pub fn families(gltf: &Gltf, report: &mut ImportReport) -> Vec<Option<usize>> {
         ));
     }
     if first == 1 {
-        report.warn(
-            "No material variant is first and shown as the file was saved, so skin 0 is what \
-             the file shows and its variants start at skin 1",
-        );
+        report.warn(OWN_FIRST);
     }
     let own = std::iter::repeat_n(None, first);
     let out: Vec<_> = own.chain((0..count).map(Some)).collect();
@@ -37,12 +44,17 @@ pub fn families(gltf: &Gltf, report: &mut ImportReport) -> Vec<Option<usize>> {
     out
 }
 
-/// Whether the first variant is what every mesh shows.
-fn shown_first(gltf: &Gltf) -> bool {
-    let mut prims = gltf.meshes.iter().flat_map(|m| &m.primitives);
-    prims.all(|p| {
-        let maps = p.extensions.variants.mappings.iter();
-        let mut first = maps.filter(|m| m.variants.contains(&0));
-        first.all(|m| m.material == p.material)
-    })
+/// The variants, out of the first `count`, that the file shows on every
+/// mesh. In `ours` a material no variant of its mesh has says nothing: it
+/// is an edit, and [`super::Slots`] deals with it.
+fn shown(gltf: &Gltf, count: usize, ours: bool) -> Vec<usize> {
+    let mut left: Vec<usize> = (0..count).collect();
+    for prim in gltf.meshes.iter().flat_map(|m| &m.primitives) {
+        let worn = prim.extensions.variants.worn();
+        let edit = ours && !worn.values().any(|m| *m == prim.material);
+        if !edit {
+            left.retain(|v| worn.get(v).is_none_or(|m| *m == prim.material));
+        }
+    }
+    left
 }
