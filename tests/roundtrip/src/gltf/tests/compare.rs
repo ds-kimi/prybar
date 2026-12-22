@@ -1,6 +1,6 @@
 use super::glb;
 use crate::gltf::compare::diff;
-use crate::gltf::read::Scene;
+use crate::gltf::read::{Scene, Track};
 use glam::DVec3;
 
 #[test]
@@ -45,4 +45,17 @@ fn lost_weights_shapes_and_skins_are_reported() {
     b = a.clone();
     b.pieces[0].skins.clear();
     assert_eq!(diff(&a, &b).len(), 1);
+}
+
+#[test]
+fn held_keys_and_broken_keys_are_reported() {
+    let a = Scene::read(&glb(3.0)).unwrap();
+    let with = |edit: fn(&mut Track)| {
+        let mut b = a.clone();
+        b.clips[0].tracks.values_mut().for_each(edit);
+        diff(&a, &b).len()
+    };
+    assert_eq!(with(|_| ()), 0);
+    assert_eq!(with(|t| t.step = true), 1);
+    assert_eq!(with(|t| t.values[1] = f64::NAN), 1);
 }

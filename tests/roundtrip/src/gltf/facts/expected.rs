@@ -48,5 +48,6 @@ fn scale_drift(s: &Scene) -> f64 {
     let tracks = s.clips.iter().flat_map(|c| &c.tracks);
     let scale = tracks.filter(|((_, path), _)| path == "scale");
     let off = scale.flat_map(|(_, t)| &t.values).map(|v| (v - 1.0).abs());
-    off.fold(0.0, f64::max)
+    // Not `max`: it would drop a NaN key.
+    off.fold(0.0, |worst, v| if v <= worst { worst } else { v })
 }

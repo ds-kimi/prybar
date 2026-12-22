@@ -21,15 +21,21 @@ pub struct Args {
     pub includes: bool,
 }
 
+impl Default for Args {
+    fn default() -> Self {
+        Self {
+            mode: Mode::Qc,
+            count: 25,
+            out: "target/roundtrip".into(),
+            models: Vec::new(),
+            includes: false,
+        }
+    }
+}
+
 /// `[count] [report dir] [--mode qc|gltf] [--model REF]... [--includes]`.
 pub fn parse(args: impl Iterator<Item = String>) -> Result<Args, String> {
-    let mut out = Args {
-        mode: Mode::Qc,
-        count: 25,
-        out: "target/roundtrip".into(),
-        models: Vec::new(),
-        includes: false,
-    };
+    let mut out = Args::default();
     let (mut args, mut plain) = (args, Vec::new());
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -43,6 +49,9 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Args, String> {
             _ if a.starts_with("--") => return Err(format!("unknown option {a}")),
             _ => plain.push(a),
         }
+    }
+    if out.mode == Mode::Qc && (out.includes || !out.models.is_empty()) {
+        return Err("--model and --includes need --mode gltf".into());
     }
     let mut plain = plain.into_iter();
     if let Some(n) = plain.next() {
@@ -65,6 +74,7 @@ mod tests {
         let new = run("--mode gltf --model a.mdl --model b.mdl").unwrap();
         assert_eq!((new.mode, new.models.len()), (Mode::Gltf, 2));
         assert!(run("--mode obj").is_err());
+        assert!(run("--model a.mdl").is_err());
         assert!(run("--frobnicate").is_err());
     }
 }

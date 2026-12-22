@@ -188,9 +188,9 @@ temp game dir, re-parses the result and compares bones and their bind-pose
 positions, vertices and triangles per LOD (2% tolerance), body groups,
 sequences and frames, flexes, used materials, skins, attachments,
 collision solids and an untextured render of both (1% of pixels may
-change). Needs
-Windows (or `PRYBAR_WINE` on Linux/macOS) and a GMod install found via
-`PRYBAR_GMOD_DIR` or Steam; without one it prints `skip:` and exits 0.
+change). Needs Windows (or `PRYBAR_WINE` on Linux/macOS) and a GMod
+install found via `PRYBAR_GMOD_DIR` or Steam; without one it prints
+`skip:` and exits 0.
 `studiomdl` is the one configured for `garrysmod` (`prybar games`), else
 `<GMod>/bin/studiomdl.exe`.
 

@@ -38,28 +38,36 @@ fn at_rest(t: &Track) -> bool {
     t.values.chunks(t.width).all(|v| gap(v, &t.rest) < TURN)
 }
 
-/// Largest gap at any key of `a`: radians for rotations, else units.
+/// Largest gap at any key of `a` and halfway to the next, where a held
+/// key differs from a blended one: radians for rotations, else units.
 /// `None` when a track is empty or changed type.
 fn drift(a: &Track, b: &Track) -> Option<f64> {
     if a.width != b.width || a.times.is_empty() {
         return None;
     }
+    let halfway = a.times.windows(2).map(|w| (w[0] + w[1]) / 2.0);
     let mut worst = 0.0f64;
-    for &t in &a.times {
-        let (x, y) = (a.sample(t)?, b.sample(t)?);
-        worst = worst.max(gap(&x, &y));
+    for t in a.times.iter().copied().chain(halfway) {
+        worst = worst.max(gap(&a.sample(t)?, &b.sample(t)?));
     }
     Some(worst)
 }
 
+/// Infinite when either side is not a number: `max` would drop a NaN and
+/// a destroyed key would count as unchanged.
 fn gap(x: &[f64], y: &[f64]) -> f64 {
-    if x.len() == 4 && y.len() == 4 {
+    let far = if x.len() == 4 && y.len() == 4 {
         let q = |v: &[f64]| DQuat::from_slice(v).normalize();
         // q and -q are the same turn. The difference, not acos: that
         // one cannot tell apart turns below 1e-8 from its own error.
         let (p, q) = (q(x), q(y));
-        return 2.0 * (p - q).length().min((p + q).length());
+        2.0 * (p - q).length().min((p + q).length())
+    } else {
+        x.iter().zip(y).map(|(p, q)| (p - q).abs()).sum()
+    };
+    if far.is_finite() {
+        far
+    } else {
+        f64::INFINITY
     }
-    let far = x.iter().zip(y).map(|(p, q)| (p - q).abs());
-    far.fold(0.0, f64::max)
 }
