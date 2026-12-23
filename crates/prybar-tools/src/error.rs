@@ -21,6 +21,17 @@ pub enum ToolError {
         exe: PathBuf,
         source: std::io::Error,
     },
+    #[error("stopped after {0} seconds without an end")]
+    Timeout(u64),
+    #[error("cancelled")]
+    Cancelled,
+    #[error(
+        "{0}: a .blend needs Blender. Install it or set PRYBAR_BLENDER to its program, or \
+         export the model yourself (File > Export > glTF 2.0) and import the .glb"
+    )]
+    NoBlender(String),
+    #[error("Blender could not export the file: {0}")]
+    Blender(String),
 }
 
 impl ToolError {
