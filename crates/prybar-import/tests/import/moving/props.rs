@@ -25,6 +25,24 @@ fn an_animated_prop_is_not_static() {
     assert!(back.report.notes.iter().any(|n| n.contains("$staticprop")));
 }
 
+/// So little per frame that no two neighbours differ.
+#[test]
+fn a_slow_prop_is_not_static() {
+    let mut ir = prybar_testkit::models::animated();
+    ir.flags |= 0x10;
+    let pose = ir.animations[0].frames[0].clone();
+    let slid = |f: usize| {
+        let mut pose = pose.clone();
+        pose[0].position[2] += f as f32 * 9e-4;
+        pose
+    };
+    ir.animations.truncate(1);
+    ir.sequences.truncate(1);
+    ir.animations[0].frames = (0..400).map(slid).collect();
+    ir.animations[0].frame_count = 400;
+    assert_eq!(read(&whole(&ir)).unwrap().ir.flags & 0x10, 0);
+}
+
 /// Blender tells `A` from `a`, Source does not.
 #[test]
 fn shapes_that_differ_in_case() {

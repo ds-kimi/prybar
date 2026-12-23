@@ -1,7 +1,7 @@
 use prybar_mdl::ir::ModelIr;
 use prybar_testkit::models::{flexed, living};
 
-use super::whole;
+use super::{merged, whole};
 use crate::support::{read, same};
 
 /// Where and how far each flex moves, by name.
@@ -40,6 +40,26 @@ fn flexes_come_back() {
         .collect();
     assert_eq!(names, ["smile"]);
     assert_eq!((back.flex_rules.len(), back.flex_rules[0].flex), (1, 1));
+}
+
+/// A rule is an expression: `smile-left` would subtract.
+#[test]
+fn names_a_rule_can_hold() {
+    for (drawn, name) in [
+        ("smile-left", "smile_left"),
+        ("Blink.L", "Blink_L"),
+        ("1_open", "shape_1_open"),
+    ] {
+        let mut ir = flexed();
+        ir.body_parts[0].base = 1;
+        ir.flex_descs[1] = drawn.into();
+        let back = read(&whole(&ir)).unwrap().ir;
+        assert!(back.flex_descs.iter().any(|d| d == name), "{drawn}");
+        assert_eq!(back.flex_controllers[0].name, name);
+        // The model it came from keeps its own spelling.
+        let back = merged(&whole(&ir), &ir).ir;
+        assert_eq!(back.flex_descs, ir.flex_descs);
+    }
 }
 
 /// The halves of a stereo flex are two shape keys, each with its share.

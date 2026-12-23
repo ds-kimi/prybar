@@ -16,7 +16,7 @@ use crate::read::{self, Files};
 use crate::report::ImportReport;
 use crate::skeleton;
 use crate::tree::Tree;
-use crate::{attach, flex, origin, parts, physics, space, Error, Import, Options};
+use crate::{attach, flex, origin, parts, physics, space, Error, Import, Options, Origin};
 use merge::Moving;
 
 /// Reads a `.glb` or `.gltf` (`data`), asking `files` for the buffers it
@@ -31,7 +31,8 @@ pub fn import(data: &[u8], files: &mut dyn Files, opts: &Options) -> Result<Impo
     let known = record.as_ref();
     let skeleton = skeleton::build(&doc, &tree, &to, known, &mut report)?;
     let rig = Rig::new((&doc, &tree), to, &skeleton);
-    let clips = anim::all((&doc, known), rig, &merge::rates(opts), &mut report)?;
+    let lost = (origin == Origin::Named).then_some(&opts.included);
+    let clips = anim::all((&doc, known, lost), rig, &merge::rates(opts), &mut report)?;
     let mut cx = Context::new((&doc, &tree), to, &skeleton, &mut report, known);
     let (body_parts, moving) = shapes(&mut cx, (known, opts), clips)?;
     let flex_descs = flex::names(&mut cx.flexes, cx.report);
@@ -40,13 +41,12 @@ pub fn import(data: &[u8], files: &mut dyn Files, opts: &Options) -> Result<Impo
     (ir.body_parts, ir.skins, ir.flex_descs) = (body_parts, skins, flex_descs);
     ir.materials = made.iter().map(material).collect();
     let (materials, images) = material::looks((&doc, files), &made, known, &mut report);
-    let made_idle = merge::merge(&mut ir, moving, (known, opts), &mut report)?;
     Ok(Import {
+        made_idle: merge::merge(&mut ir, moving, (known, opts), &mut report)?,
         ir,
         materials,
         images,
         report,
-        made_idle,
         origin,
         record,
     })

@@ -45,7 +45,7 @@ pub use read::{Files, NoFiles};
 pub use report::{ImportReport, Usage};
 pub use space::Up;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use prybar_gltf::convention::Record;
@@ -72,6 +72,10 @@ pub struct Options {
     pub rates: HashMap<String, f32>,
     /// A model to take what glTF cannot hold from.
     pub like: Option<Arc<ModelIr>>,
+    /// Names, in lower case, of the sequences `like` plays from its
+    /// `$includemodel` files. An export that lost its record holds them
+    /// like its own; they stay in those files.
+    pub included: HashSet<String>,
 }
 
 /// An imported model.

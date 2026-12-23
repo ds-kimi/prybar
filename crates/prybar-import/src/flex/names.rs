@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use prybar_export::qc::ident;
 use prybar_gltf::convention::{Names, MAX_NAME};
 
+use super::spelled::spelled;
 use crate::limits::{MAX_FLEXES, MAX_MOVES};
 use crate::read::Mesh;
 use crate::Error;
@@ -56,10 +56,10 @@ impl Flexes {
         Ok(out)
     }
 
-    /// A new flex. The QC writer cleans names the same way, so two that
-    /// would meet there (all of Japanese is `_`) get a number here.
+    /// A new flex. Two names that are spelled the same in a QC (all of
+    /// Japanese is `_`) get a number here.
     fn add(&mut self, name: &str) -> u16 {
-        let clean = ident(name);
+        let clean = spelled(name);
         let own = self.taken.unique(&clean, "shape");
         if own != clean {
             self.renamed.push(format!("{name} -> {own}"));

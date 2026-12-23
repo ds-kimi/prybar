@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use prybar_mdl::ir::{Flex, Mesh, ModelIr, SubModel, VertexDelta};
 
-use super::shapes::key;
+use crate::flex::key;
 
 /// Per mesh, the shapes `names` added up: the two halves of a pair are
 /// one frame of a VTA.

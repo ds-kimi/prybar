@@ -43,8 +43,6 @@ fn same(ir: &ModelIr, back: &Import) -> Vec<String> {
         all
     };
     let solids = |m: &ModelIr| m.physics.as_ref().map_or(0, |p| p.solids.len());
-    // As text: some hold NaN, which `==` never finds equal.
-    let text = |m: &ModelIr| format!("{:?}", m.sequences);
     let checks = [
         ("sequences", text(ir) == text(new)),
         ("animations", moved(ir, new) < 1e-3),
@@ -63,6 +61,11 @@ fn same(ir: &ModelIr, back: &Import) -> Vec<String> {
     let odd = back.report.notes.iter().filter(|n| n.contains("changed"));
     let warned = back.report.warnings.iter().chain(odd);
     lost.chain(warned.map(|w| format!("--like: {w}"))).collect()
+}
+
+/// The sequences as text: some hold NaN, which `==` never finds equal.
+fn text(m: &ModelIr) -> String {
+    format!("{:?}", m.sequences)
 }
 
 /// The largest change of any stored pose.

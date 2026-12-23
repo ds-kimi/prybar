@@ -2,10 +2,12 @@
 
 mod moves;
 mod names;
+mod spelled;
 mod target;
 
 pub use moves::{flexes, same, Move};
 pub use names::Flexes;
+pub use spelled::key;
 pub use target::Target;
 
 use prybar_mdl::ir::SubModel;

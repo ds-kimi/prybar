@@ -61,6 +61,7 @@ fn read(job: &Job, env: &Env, opts: &ImportOptions) -> Result<(Import, Project)>
         fps: opts.fps.or(made.fps),
         rates: qc.as_ref().map(|q| q.0.rates()).unwrap_or_default(),
         like: env.like.clone(),
+        included: env.included.clone(),
     };
     let mut folder = Folder(job.file.parent().unwrap_or(Path::new("")).to_path_buf());
     let import = prybar_import::import(&made.glb, &mut folder, &options);

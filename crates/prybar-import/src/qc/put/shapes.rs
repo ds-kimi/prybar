@@ -1,4 +1,3 @@
-use prybar_export::qc::ident;
 use prybar_export::vta::{vta_of, Frame};
 use prybar_mdl::ir::{Flex, ModelIr, SubModel};
 
@@ -44,11 +43,6 @@ pub fn put(
     let missing = shapes.iter().filter(still);
     warnings.extend(missing.map(|(name, _)| format!("{}: no shape key {name:?}", one.at)));
     Put::Text(text(ir, model, &shapes))
-}
-
-/// Flex names as the QC and the export spell them.
-pub fn key(name: &str) -> String {
-    ident(name).to_lowercase()
 }
 
 /// The name and the flexes, one per mesh, of frames 1, 2 and so on; those

@@ -70,7 +70,9 @@ pub fn moving(ir: &mut ModelIr, report: &mut ImportReport) {
     let far = |a: &[f32], b: &[f32]| a.iter().zip(b).any(|(x, y)| (x - y).abs() > 1e-3);
     let pose = |a: &Pose, b: &Pose| far(&a.position, &b.position) || far(&a.quat, &b.quat);
     let moves = |a: &Animation| {
-        let mut pairs = a.frames.windows(2).flat_map(|f| f[0].iter().zip(&f[1]));
+        // Not frame by frame: a slow slide moves too little in each.
+        let first = a.frames.first().into_iter().flatten().cycle();
+        let mut pairs = first.zip(a.frames.iter().flatten());
         pairs.any(|(a, b)| pose(a, b))
     };
     if ir.flags & STATIC_PROP != 0 && ir.animations.iter().any(moves) {

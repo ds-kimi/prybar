@@ -1,5 +1,6 @@
 use prybar_gltf::convention::{Names, Record, RecordedSequence};
 use prybar_mdl::ir::Pose;
+use std::collections::HashSet;
 
 use super::sampled::frames;
 use super::{channels, Rig, DEFAULT_FPS};
@@ -28,9 +29,10 @@ pub struct Clip {
 pub type Rates<'a> = &'a dyn Fn(&str) -> Option<f32>;
 
 /// The animations that move bones. Those our export took from an
-/// `$includemodel` stay in that model.
+/// `$includemodel` stay in that model: the record tells, or `lost`, their
+/// names when an export has no record any more.
 pub fn all(
-    (doc, record): (&Doc, Option<&Record>),
+    (doc, record, lost): (&Doc, Option<&Record>, Option<&HashSet<String>>),
     mut rig: Rig<'_>,
     rates: Rates<'_>,
     report: &mut ImportReport,
@@ -43,7 +45,7 @@ pub fn all(
     for anim in &doc.gltf.animations {
         let name = plain.name(&anim.name);
         let known = recorded.iter().find(|s| s.name == name);
-        if known.is_some_and(|k| !k.include.is_empty()) {
+        if included(name, known, lost) {
             shared += 1;
             continue;
         }
@@ -58,6 +60,11 @@ pub fn all(
     report.notes.extend(shared);
     resized(&out, report);
     Ok(out)
+}
+
+fn included(name: &str, known: Option<&RecordedSequence>, lost: Option<&HashSet<String>>) -> bool {
+    known.is_some_and(|k| !k.include.is_empty())
+        || lost.is_some_and(|l| l.contains(&name.to_ascii_lowercase()))
 }
 
 /// `anim` without its name; `None` when it moves no bone. `room` counts
