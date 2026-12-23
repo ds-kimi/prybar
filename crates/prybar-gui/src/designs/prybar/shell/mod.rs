@@ -47,8 +47,7 @@ pub fn bar(s: &AppState, t: Tokens, cx: &Context<Root>) -> AnyElement {
         .border_b_1()
         .border_color(t.border)
         .child(brand::logo(t, cx))
-        .children(items)
-        .child(div().flex_1())
+        .child(screens(items.collect()))
         .children(status::job(s, t))
         .children(update::button(s, t, cx))
         .child(account::badge(s, t, cx))
@@ -56,6 +55,21 @@ pub fn bar(s: &AppState, t: Tokens, cx: &Context<Root>) -> AnyElement {
         .child(nav(Screen::Settings, s, t, cx))
         .children(status::sweep(s, t))
         .into_any_element()
+}
+
+/// The screens take the room the right side leaves, and scroll when it
+/// is short: a narrow window must not push Settings out. Full height, so
+/// the line under the current one is not cut.
+fn screens(items: Vec<AnyElement>) -> impl IntoElement {
+    div()
+        .id("pb-nav-screens")
+        .flex_1()
+        .min_w_0()
+        .h_full()
+        .overflow_x_scroll()
+        .flex()
+        .items_center()
+        .children(items)
 }
 
 fn nav(screen: Screen, s: &AppState, t: Tokens, cx: &Context<Root>) -> AnyElement {

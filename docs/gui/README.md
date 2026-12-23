@@ -11,12 +11,13 @@ cargo run -p prybar-gui --release -- --sample
 
 - `--sample` writes a generated model and VPK to the temp folder and opens them.
 - `--screen <name>` opens on a screen by its bar label (`model`, `package`,
-  `decompile`, `compile`, `publish`, `settings`, `"3d preview"`, `textures`).
+  `decompile`, `export`, `import`, `compile`, `publish`, `settings`, `"3d preview"`, `textures`).
 - `--size <w>x<h>` opens the window at that size in points (for example
   `900x600`), to check layouts at a fixed size.
 - Other arguments are files to open, including a model inside a package:
   `pak_dir.vpk:models/props/crate.mdl`. Files can also be dropped on the window.
-  A `.vtf`, `.png`, `.tga`, `.jpg` or `.bmp` opens on the Textures screen.
+  A `.vtf`, `.png`, `.tga`, `.jpg` or `.bmp` opens on the Textures screen,
+  a `.glb`, `.gltf` or `.blend` on the Import screen.
 
 The app is dark by default. The theme choice is saved in `gui.txt` next to the
 games config (`PRYBAR_CONFIG` moves both).
@@ -63,6 +64,28 @@ On the Textures screen with a model open, once the preview has focus:
 - Double-click a point on the model to orbit around it.
 - In the texture preview, drag or two fingers pan, wheel or pinch zooms
   toward the cursor, double-click or Fit shows the whole texture.
+
+## Import
+
+Turns a glTF or Blender file, or a folder of them, into a QC project, like
+`prybar import` and the MCP tool `import_model`.
+
+- Pick or drop the input, choose the output folder and the game the model
+  is for. Materials that game has are kept, not written again. With no
+  game set up the project is still written.
+- Compile into the game also runs studiomdl. The compiled model then shows
+  in the docked 3D view, with the project's materials, which are not in
+  the game yet. With a folder, Show in 3D on a model's card switches to it.
+- More options: the original model or QC to keep what glTF cannot hold
+  (`--like`), model name, scale, frame rate, overwrite, materials, units,
+  up axis, subfolders and folder tree. Overwrite replaces QC and VMT files
+  you changed by hand.
+- Each model gets a card: where it went or why it did not compile, what
+  is missing, warnings, what was changed to fit Source, materials kept as
+  they are, notes, and how close it is to Source's limits. Open log shows
+  everything studiomdl printed.
+- Cancel stops Blender and studiomdl and skips the files not started yet.
+- A `.blend` needs Blender installed; a `.glb` does not.
 
 ## Textures
 
@@ -136,7 +159,7 @@ preview.
 ## What needs a game install
 
 Nothing to browse: models, packages, decompile, the 3D preview and the
-texture preview work on any files. Textures are found next to the model,
+texture preview work on any files, and so does Import without Compile. Textures are found next to the model,
 in the same package, or in the games set up in Settings, so models from a
 game show their textures once that game is detected. Compile needs a game
 with its studiomdl (and Wine off Windows). Publish needs Steam.
