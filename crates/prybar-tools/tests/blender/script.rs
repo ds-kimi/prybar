@@ -69,7 +69,8 @@ fn python_in_the_file_does_not_run() {
     let Some(file) = blend(dir.path(), &python) else {
         return;
     };
-    export(&file).unwrap();
+    let notes = export(&file).unwrap().notes;
+    assert!(notes.iter().any(|n| n.contains("was not run")), "{notes:?}");
     assert!(!mark.exists(), "the file's script ran");
     // The same file does run it when Blender is told it may.
     let mut cmd = Command::new(find().unwrap());

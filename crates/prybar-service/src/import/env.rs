@@ -5,7 +5,7 @@ use crate::{tools, Result, ServiceError};
 use prybar_import::Qc;
 use prybar_mdl::ModelIr;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 /// What the models of one call share.
 pub struct Env {
@@ -16,8 +16,6 @@ pub struct Env {
     pub qc: Option<PathBuf>,
     /// `$modelname` as it goes into the QC.
     pub name: Option<String>,
-    /// Held while Blender runs: each one takes a lot of memory.
-    pub blender: Mutex<()>,
 }
 
 impl Env {
@@ -43,7 +41,6 @@ impl Env {
             like: model.map(open).transpose()?.map(Arc::new),
             qc,
             name: opts.name.as_deref().map(modelname).transpose()?,
-            blender: Mutex::new(()),
         })
     }
 

@@ -96,9 +96,10 @@ def sampled():
     for obj in bpy.context.scene.objects:
         if obj.type != "ARMATURE":
             continue
-        if obj.animation_data and len(obj.animation_data.drivers):
+        if any(d.animation_data and len(d.animation_data.drivers) for d in (obj, obj.data)):
             return True
-        if any(not c.mute for bone in obj.pose.bones for c in bone.constraints):
+        owners = [obj, *obj.pose.bones]
+        if any(not c.mute for owner in owners for c in owner.constraints):
             return True
         if len(bpy.data.actions) and any(b.rotation_mode != "QUATERNION" for b in obj.pose.bones):
             return True
@@ -119,6 +120,11 @@ def main():
     settings = {k: v for k, v in settings.items() if k in known}
     if "FINISHED" not in bpy.ops.export_scene.gltf(filepath=out, **settings):
         raise RuntimeError("the glTF export was cancelled")
+    if bpy.app.autoexec_fail:
+        notes.append(
+            "Python in the file was not run, so what its drivers or scripts move may be in the wrong place "
+            f"({bpy.app.autoexec_fail_message}). If you trust the file, export a GLB from Blender yourself"
+        )
     render = bpy.context.scene.render
     print("\nPRYBAR_JSON " + json.dumps({"fps": render.fps / render.fps_base, "notes": notes}), flush=True)
 

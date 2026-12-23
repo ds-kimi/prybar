@@ -42,7 +42,9 @@ pub fn expand(arg: &str, recursive: bool) -> Result<Batch> {
 
 fn disk(path: &Path, recursive: bool) -> Result<(Vec<String>, String)> {
     let (found, root) = files(path, recursive, &|n| mdl_stem(n).is_some())?;
-    let stems = found.iter().filter_map(|f| stem(f)).collect();
+    let mut stems: Vec<String> = found.iter().filter_map(|f| stem(f)).collect();
+    // As text, which decides who gets `crate` and who `crate_2`.
+    stems.sort();
     Ok((stems, root.to_str().unwrap_or("").to_owned()))
 }
 

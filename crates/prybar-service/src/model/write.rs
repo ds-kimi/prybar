@@ -32,11 +32,16 @@ pub(crate) fn put(
             notes.push(format!("skipped unsafe file name {name:?}"));
             continue;
         };
+        written += 1;
+        // Often the user's own QC, given to be kept: not worth the risk of
+        // a write that stops half way.
+        if std::fs::read(&path).is_ok_and(|old| old == *bytes) {
+            continue;
+        }
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| ServiceError::io(parent, e))?;
         }
         std::fs::write(&path, bytes).map_err(|e| ServiceError::io(&path, e))?;
-        written += 1;
     }
     Ok(written)
 }

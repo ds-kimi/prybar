@@ -1,7 +1,8 @@
 use super::{Folder, Marks};
-use crate::model::model_files;
+use crate::model::{model_files, put};
 use crate::{Result, ServiceError};
 use prybar_import::{Import, Qc};
+use std::path::Path;
 
 /// The files studiomdl needs, not written yet.
 pub struct Project {
@@ -49,5 +50,21 @@ impl Project {
             "{name} in the output folder was changed by hand, or is not from an import: to keep \
              it, import with like set to that file; to replace it, use overwrite"
         )))
+    }
+
+    /// Writes everything into `dir`; returns the count.
+    pub fn write(
+        &self,
+        marks: &Marks,
+        (dir, overwrite): (&Path, bool),
+        notes: &mut Vec<String>,
+    ) -> Result<usize> {
+        if !overwrite {
+            self.check(marks)?;
+        }
+        for (name, data) in self.scripts() {
+            marks.note(name, data, self.copied)?;
+        }
+        put(&self.files, dir, notes)
     }
 }

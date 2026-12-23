@@ -1,19 +1,26 @@
-use super::Compiled;
-use crate::deps::{deps, DepsOptions};
+use super::{needs, Compiled};
 use crate::import::ImportedModel;
 use crate::model::include_path;
-use crate::texture::file_in;
+use crate::texture::{file_in, normalize};
 use crate::tools::{CompileItem, ItemStatus};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-pub type Found = Option<(PathBuf, Option<SystemTime>)>;
+pub type Found = Vec<(PathBuf, Option<SystemTime>)>;
 
-/// The compiled `model` in the game, and when it was written.
+/// Where the compiled `model` is in the game, and when it was written.
+/// studiomdl puts `models/` before the name, one that has it already
+/// included; the engine's own path is the other place it could be.
 pub fn found(model: &ImportedModel, game_dir: &Path) -> Found {
-    let mdl = file_in(game_dir, &include_path(&model.modelname))?;
-    let time = std::fs::metadata(&mdl).and_then(|m| m.modified()).ok();
-    Some((mdl, time))
+    let engine = include_path(&model.modelname);
+    let name = normalize(&model.modelname);
+    let paths = [
+        format!("models/{}.mdl", name.trim_end_matches(".mdl")),
+        engine,
+    ];
+    let files = paths.iter().filter_map(|p| file_in(game_dir, p));
+    let time = |f: &PathBuf| std::fs::metadata(f).and_then(|m| m.modified()).ok();
+    files.map(|f| (f.clone(), time(&f))).collect()
 }
 
 /// What does not work here is told on the model: it is written, and so
@@ -26,7 +33,7 @@ pub fn one(
 ) -> Compiled {
     let log = log(&item.log, model);
     let ok = item.status == ItemStatus::Ok;
-    let mdl = found(model, game_dir).filter(|now| ok && before.as_ref() != Some(now));
+    let mdl = written(&item, found(model, game_dir), &before).filter(|_| ok);
     if mdl.is_none() && ok {
         // It exits with 0 after some errors it does not name as such.
         (item.status, item.code) = (ItemStatus::Failed, crate::ExitCode::Tool as u8);
@@ -36,7 +43,6 @@ pub fn one(
             game_dir.display()
         ));
     }
-    let mdl = mdl.map(|m| m.0);
     let missing = mdl.as_ref().map(|mdl| needs(mdl, model, game_dir));
     Compiled {
         item,
@@ -44,19 +50,6 @@ pub fn one(
         missing: missing.unwrap_or_default(),
         mdl,
     }
-}
-
-/// The files `mdl` needs and nobody has. The project's materials count as
-/// there: they are not in the game yet.
-fn needs(mdl: &Path, model: &mut ImportedModel, game_dir: &Path) -> Vec<String> {
-    let opts = DepsOptions {
-        recursive: false,
-        game_dirs: Some(vec![game_dir.to_path_buf()]),
-        with: Some(model.out_dir.clone()),
-    };
-    let found = deps(&[mdl.display().to_string()], &opts);
-    let failed = |e| model.warnings.push(format!("{}: {e}", mdl.display()));
-    found.map_err(failed).map(|d| d.missing).unwrap_or_default()
 }
 
 /// Keeps what studiomdl printed next to the QC.
@@ -72,4 +65,14 @@ fn log(text: &str, model: &mut ImportedModel) -> Option<PathBuf> {
             None
         }
     }
+}
+
+/// The one of `now` this compile wrote. Some file systems count time in
+/// seconds, so what studiomdl says counts too.
+fn written(item: &CompileItem, now: Found, before: &Found) -> Option<PathBuf> {
+    let said = item.outputs.iter();
+    let said = said.map(|o| o.to_lowercase()).any(|o| o.ends_with(".mdl"));
+    let new = now.iter().position(|n| !before.contains(n));
+    let at = new.or(said.then_some(0))?;
+    now.into_iter().nth(at).map(|n| n.0)
 }

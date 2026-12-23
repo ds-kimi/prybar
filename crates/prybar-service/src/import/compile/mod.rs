@@ -1,13 +1,14 @@
 mod one;
 
 use super::{ImportOptions, ImportedModel};
+use crate::deps::{deps, DepsOptions};
 use crate::model::include_path;
 use crate::tools::{self, CompileItem, CompileOptions};
 use crate::Result;
 use one::{found, one};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
 /// What studiomdl made of an imported project.
@@ -55,4 +56,17 @@ pub fn all(
         }
     }
     Ok(())
+}
+
+/// The files `mdl` needs and nobody has. The project's materials count as
+/// there: they are not in the game yet.
+fn needs(mdl: &Path, model: &mut ImportedModel, game_dir: &Path) -> Vec<String> {
+    let opts = DepsOptions {
+        recursive: false,
+        game_dirs: Some(vec![game_dir.to_path_buf()]),
+        with: Some(model.out_dir.clone()),
+    };
+    let found = deps(&[mdl.display().to_string()], &opts);
+    let failed = |e| model.warnings.push(format!("{}: {e}", mdl.display()));
+    found.map_err(failed).map(|d| d.missing).unwrap_or_default()
 }

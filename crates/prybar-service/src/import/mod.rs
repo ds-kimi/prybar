@@ -23,8 +23,10 @@ pub use materials::{
 pub use options::{ImportOptions, ImportReport, ImportedModel};
 pub use prybar_import::{Up, Usage};
 
+use crate::model::Failure;
 use crate::Result;
 use env::Env;
+use jobs::Job;
 use rayon::prelude::*;
 
 /// Imports every `.glb`, `.gltf` and `.blend` the arguments name (files,
@@ -41,9 +43,7 @@ pub fn import(
     let mut report = ImportReport::default();
     let jobs = jobs::jobs(args, opts, &mut report)?;
     let env = Env::new(opts, jobs.len())?;
-    let one = |job: &jobs::Job| one::run(job, &env, opts, progress);
-    let results: Vec<_> = jobs.par_iter().map(one).collect();
-    for result in results {
+    for result in run(&jobs, &|job| one::run(job, &env, opts, progress)) {
         match result {
             Ok(model) => report.models.push(model),
             Err(failure) => report.failures.push(failure),
@@ -54,4 +54,20 @@ pub fn import(
         compile::all(game, opts, &mut report.models, progress)?;
     }
     Ok(report)
+}
+
+type Outcome = std::result::Result<ImportedModel, Failure>;
+
+/// Every job, in the order they came. Those that need Blender go one by
+/// one, each takes a lot of memory, and hold up no more than one thread.
+fn run(jobs: &[Job], one: &(dyn Fn(&Job) -> Outcome + Sync)) -> Vec<Outcome> {
+    let all = jobs.iter().enumerate();
+    let (blends, plain): (Vec<_>, Vec<_>) = all.partition(|j| one::is_blend(&j.1.file));
+    let (mut done, blends) = rayon::join(
+        || -> Vec<_> { plain.par_iter().map(|j| (j.0, one(j.1))).collect() },
+        || -> Vec<_> { blends.iter().map(|j| (j.0, one(j.1))).collect() },
+    );
+    done.extend(blends);
+    done.sort_by_key(|d| d.0);
+    done.into_iter().map(|d| d.1).collect()
 }

@@ -1,10 +1,11 @@
+// limits: allow fns -- the steps of one model, in order
 use super::env::Env;
 use super::jobs::Job;
 use super::project::{project, Project};
 use super::told::told;
 use super::{files, write_materials, Folder, ImportOptions, ImportedModel};
 use super::{Marks, MaterialsReport, Target};
-use crate::model::{cancelled, failure, put, Failure};
+use crate::model::{cancelled, failure, Failure};
 use crate::{tools, Result, ServiceError};
 use prybar_import::{Import, Options};
 use prybar_tools::blender;
@@ -27,12 +28,14 @@ pub fn run(
     done.map_err(|e| stopped().unwrap_or_else(|| failure(&input, &e)))
 }
 
+pub fn is_blend(file: &Path) -> bool {
+    let ext = file.extension();
+    ext.is_some_and(|e| e.eq_ignore_ascii_case("blend"))
+}
+
 /// The bytes of `file` as glTF, and what Blender told on the way.
-fn gltf(file: &Path, env: &Env, opts: &ImportOptions) -> Result<blender::Exported> {
-    let blend = file
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("blend"));
-    if !blend {
+fn gltf(file: &Path, opts: &ImportOptions) -> Result<blender::Exported> {
+    if !is_blend(file) {
         let glb = files::read(file).map_err(|e| ServiceError::invalid(file.display(), e))?;
         return Ok(blender::Exported {
             glb,
@@ -42,13 +45,11 @@ fn gltf(file: &Path, env: &Env, opts: &ImportOptions) -> Result<blender::Exporte
     let program = blender::find().map_err(tools::tool_error)?;
     let never = AtomicBool::new(false);
     let cancel = opts.cancel.as_deref().unwrap_or(&never);
-    // Another model's panic says nothing about this one.
-    let _one = env.blender.lock().unwrap_or_else(|e| e.into_inner());
     blender::export_glb(&program, file, cancel).map_err(tools::tool_error)
 }
 
 fn read(job: &Job, env: &Env, opts: &ImportOptions) -> Result<(Import, Project)> {
-    let made = gltf(&job.file, env, opts)?;
+    let made = gltf(&job.file, opts)?;
     let qc = env.read_qc()?;
     let options = Options {
         stem: job.stem.clone(),
@@ -88,10 +89,8 @@ fn write(
         true => MaterialsReport::default(),
         false => write_materials(&import, &target)?,
     };
-    for (name, data) in project.scripts() {
-        marks.note(name, data, project.copied)?;
-    }
-    let files = put(&project.files, &job.dir, &mut import.ir.notes)?;
+    // Checks again: textures take a while, an editor may have saved since.
+    let files = project.write(&marks, (&job.dir, opts.overwrite), &mut import.ir.notes)?;
     let model = told(import, (made, files), job, &project.qc)?;
     marks.save(&model)?;
     Ok(model)

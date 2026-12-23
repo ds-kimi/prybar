@@ -24,19 +24,19 @@ pub fn find() -> Result<PathBuf, ToolError> {
         let gone = || ToolError::NoBlender(format!("{by} is {}, which is no file", path.display()));
         return found.ok_or_else(gone);
     }
-    let name = Path::new(if cfg!(windows) {
-        "blender.exe"
-    } else {
-        "blender"
-    });
-    let found = on_path(name).or_else(|| installed().into_iter().find(|p| p.is_file()));
+    let found =
+        on_path(Path::new("blender")).or_else(|| installed().into_iter().find(|p| p.is_file()));
     found.ok_or_else(|| ToolError::NoBlender("Blender was not found".into()))
 }
 
 fn on_path(name: &Path) -> Option<PathBuf> {
+    let name = match cfg!(windows) && name.extension().is_none() {
+        true => name.with_extension("exe"),
+        false => name.to_path_buf(),
+    };
     let dirs = std::env::var_os("PATH")?;
     // A relative one would run whatever lies in the current folder.
     let dirs = std::env::split_paths(&dirs).filter(|d| d.is_absolute());
-    let mut files = dirs.map(|d| d.join(name));
+    let mut files = dirs.map(|d| d.join(&name));
     files.find(|p| p.is_file())
 }
