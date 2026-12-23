@@ -1,9 +1,11 @@
-use prybar_gltf::convention::Record;
+use std::collections::HashMap;
+
+use prybar_gltf::convention::{choice_name, Record};
 use prybar_gltf::{labels, switches};
-use prybar_mdl::ir::ModelIr;
+use prybar_mdl::ir::{Lod, ModelIr, SubModel};
 
 use super::boxes;
-use crate::report::ImportReport;
+use crate::report::{some, ImportReport};
 
 /// Model-wide settings. `$modelname` stays the file's, and so do the
 /// material folders an export recorded.
@@ -48,11 +50,28 @@ pub fn layout(like: &ModelIr) -> Record {
 /// Tells of LODs that `like` has and the file does not: an export leaves
 /// them out unless asked, and nothing else would say they are gone.
 pub fn lods(ir: &ModelIr, like: &ModelIr, report: &mut ImportReport) {
-    let (now, before) = (switches(ir).len(), switches(like).len());
-    if now < before {
+    let now: HashMap<_, _> = levels(ir).into_iter().collect();
+    let fewer = |(name, n): (String, usize)| now.get(&name).is_some_and(|&m| m < n).then_some(name);
+    let lost: Vec<String> = levels(like).into_iter().filter_map(fewer).collect();
+    // A mesh under a new name has no other to compare with.
+    if !lost.is_empty() || switches(ir).len() < switches(like).len() {
+        let of = if lost.is_empty() { "" } else { " of " };
         report.warn(format!(
-            "The --like model has {before} LODs and the file {now}: the others are gone. Export \
-             the model with its LODs to keep them"
+            "LODs{of}{} are in the --like model and not in the file: they are gone. Export the \
+             model with its LODs to keep them",
+            some(&lost)
         ));
     }
+}
+
+/// Each body group choice, and how many LODs it draws something in.
+fn levels(ir: &ModelIr) -> Vec<(String, usize)> {
+    let drawn = |l: &Lod| l.meshes.iter().any(|m| !m.triangles.is_empty());
+    let count = |m: &SubModel| m.lods.iter().rposition(drawn).map_or(0, |n| n + 1);
+    let named = labels(ir).into_iter().zip(&ir.body_parts);
+    let each = named.flat_map(|(names, part)| {
+        let choices = names.choices.into_iter().zip(&part.models);
+        choices.map(move |(c, m)| (choice_name(&names.name, &c, 0), count(m)))
+    });
+    each.collect()
 }

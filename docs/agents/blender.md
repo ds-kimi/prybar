@@ -18,14 +18,15 @@ Blender must see the same disk as prybar: use absolute paths both can read.
 2. **Export**: `prybar --json export <model> -o <dir> --lods --physics` (MCP `export_model {"inputs": [...], "out": "/abs/dir", "lods": true, "physics": true}`). `models[].file` is the `.glb`.
    - `lods`: without it the rebuilt model has no LODs. With it, a change of shape must be made to each LOD, or delete the `.../lodN` objects and accept that the model has none.
    - `physics`: adds the mesh `collision`. Change it when the outline changes. Leave the option out when the collision stays as it is: `like` brings the original back.
-3. **Open** *(Blender)*. The model needs a Blender file of its own: in one with other work, names, actions and skins would mix, both ways. The code stops when the open file holds anything but Blender's default scene. Then ask the user to save their work and choose File > New > General (and to start their Blender MCP server again if it stopped), and run it again. Do the same before a second model.
+3. **Open** *(Blender)*. The model needs a Blender file of its own: in one with other work, names, actions and skins would mix, both ways. The code stops when the open file is saved, changed, or holds anything but Blender's default scene: never remove that check. Then ask the user to save their work and choose File > New > General (and to start their Blender MCP server again if it stopped), and run it again. Do the same before a second model.
 
    ```python
    import bpy
    stock = {"Cube", "Camera", "Light", "Material", "Dots Stroke", "Render Result", "Viewer Node"}
    kinds = (bpy.data.objects, bpy.data.materials, bpy.data.images, bpy.data.actions, bpy.data.armatures)
    other = [b.name for kind in kinds for b in kind if b.name not in stock]
-   if bpy.data.filepath or other:
+   other += [o.name for o in bpy.data.objects if o.type == "MESH" and (len(o.data.vertices) != 8 or o.modifiers)]
+   if bpy.data.filepath or bpy.data.is_dirty or other:
        raise RuntimeError(f"this Blender file holds other work: {bpy.data.filepath} {other[:10]}")
    bpy.data.batch_remove(list(bpy.data.objects))
    window = bpy.context.window or bpy.context.window_manager.windows[0]
@@ -62,9 +63,14 @@ Blender must see the same disk as prybar: use absolute paths both can read.
        o.data.update()
        if o.data.materials and o.data.materials[0]:
            painted.add(o.data.materials[0])
+   done = set()  # materials can share an image
    for material in painted:
        shader = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
        image = shader.inputs["Base Color"].links[0].from_node.image
+       material.name += "_blue"
+       if image in done:
+           continue
+       done.add(image)
        px = list(image.pixels)
        for i in range(0, len(px), 4):
            grey = (px[i] + px[i + 1] + px[i + 2]) / 3  # keeps the detail
@@ -72,7 +78,6 @@ Blender must see the same disk as prybar: use absolute paths both can read.
        image.pixels = px
        image.update()
        image.pack()
-       material.name += "_blue"
    ```
 
 5. **Export** *(Blender)*. These settings matter; the defaults lose data:

@@ -45,6 +45,13 @@ fn lost_lods_are_told() {
     };
     let plain = export(&like, &Options::default()).into();
     assert_eq!((told(&whole(&like)), told(&plain)), (0, 1));
+    // One choice alone, while others keep theirs.
+    let mut file = whole(&like);
+    let nodes = file.json["nodes"].as_array_mut().unwrap();
+    let lod = |n: &serde_json::Value| n["name"].as_str().is_some_and(|n| n.contains("/lod"));
+    assert!(nodes.iter().filter(|n| lod(n)).count() > 1);
+    nodes.iter_mut().find(|n| lod(n)).unwrap()["name"] = "phys".into();
+    assert_eq!(told(&file), 1);
 }
 
 /// A ragdoll never names a root it has no solid for.
