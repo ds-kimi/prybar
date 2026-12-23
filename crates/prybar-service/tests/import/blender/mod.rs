@@ -1,10 +1,14 @@
+//! What only a real Blender can tell; skipped where there is none.
+
+mod guide;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use prybar_service::import::Status;
 use prybar_tools::blender;
 
-use super::folder::{options, run};
+use crate::folder::{options, run};
 
 /// The rigged model `scripts/verify/make_blend.py` builds, saved in `dir`
 /// as a user would; `None` without Blender.

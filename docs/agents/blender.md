@@ -23,8 +23,23 @@ Blender must see the same disk as prybar: use absolute paths both can read.
    ```python
    import bpy
    window = bpy.context.window or bpy.context.window_manager.windows[0]
+   old = bpy.data.scenes.get("prybar")
    scene = bpy.data.scenes.new("prybar")
    window.scene = scene
+   if old:  # the model opened before: its names and actions would mix with this one's
+       kinds = [getattr(bpy.data, k) for k in ("meshes", "armatures", "materials", "images")]
+       used = [[b for b in kind if b.users] for kind in kinds]
+       objects = list(old.collection.all_objects)
+       moves = [o.animation_data for o in objects if o.animation_data]
+       moves += [o.data.shape_keys.animation_data for o in objects
+                 if o.type == "MESH" and o.data.shape_keys and o.data.shape_keys.animation_data]
+       actions = {m.action for m in moves} | {s.action for m in moves for t in m.nla_tracks for s in t.strips}
+       bpy.data.batch_remove(objects)
+       bpy.data.batch_remove([a for a in actions if a])
+       for blocks in used:
+           bpy.data.batch_remove([b for b in blocks if not b.users])
+       bpy.data.scenes.remove(old)
+       scene.name = "prybar"
    scene.render.fps, scene.render.fps_base = 30, 1.0  # before the import: keys are placed by it
    with bpy.context.temp_override(window=window, scene=scene, view_layer=scene.view_layers[0]):
        bpy.ops.import_scene.gltf(filepath="/abs/dir/crate/crate.glb")
@@ -32,10 +47,10 @@ Blender must see the same disk as prybar: use absolute paths both can read.
        print(o.type, o.name, [m.name for m in o.data.materials] if o.type == "MESH" else "")
    ```
 
-   An `Icosphere` in the collection `glTF_not_exported` only draws the bones: ignore it, it is not exported.
+   It removes the model this code opened before, so export or save that one first. An `Icosphere` in the collection `glTF_not_exported` only draws the bones: ignore it, it is not exported.
 
 4. **Edit** *(Blender)*. Keep the object names, the armature and the bone names. Four things that are easy to get wrong:
-   - **Vertex coordinates** in `mesh.vertices` are inches with Y pointing down, because the object carries the conversion. Work in world space (meters, Z up): `p = o.matrix_world @ v.co`, change `p`, then `v.co = o.matrix_world.inverted() @ p`. Do not apply the object's transform.
+   - **Vertex coordinates** in `mesh.vertices` are inches with Y pointing down, because the object carries the conversion. Work in world space (meters, Z up): `p = o.matrix_world @ v.co`, change `p`, then `v.co = o.matrix_world.inverted() @ p`. Do not apply the object's transform. A mesh with shape keys (flexes) keeps its points in every key as well: change those too, or nothing moves.
    - **Game meshes have few vertices.** A flat side cannot bend: cut rings into it first (`bmesh.ops.bisect_plane`), in every LOD and in `collision`.
    - **A changed texture needs a new material name.** A material the game already has is `kept`: your pixels are not used. Rename it (`material.name = "crate_blue"`) and it becomes a new one that other models do not share. All LODs use the same material, so one rename is enough. (`--overwrite` writes over the original's path instead, which changes every model that uses it: only when the user wants that.)
    - **Pixels**: write `image.pixels`, then call `image.update()` and `image.pack()`, or the export may use the old picture. The color texture is the image linked to Base Color of the Principled BSDF, the other one is the normal map.
@@ -46,12 +61,14 @@ Blender must see the same disk as prybar: use absolute paths both can read.
    import bpy
    scene = bpy.data.scenes["prybar"]
    painted = set()
-   for o in [o for o in scene.objects if o.type == "MESH" and o.name != "Icosphere"]:
+   for o in [o for o in scene.objects if o.type == "MESH" and not o.name.startswith("Icosphere")]:
        world, back = o.matrix_world.copy(), o.matrix_world.inverted()
-       for v in o.data.vertices:
-           p = world @ v.co
-           p.x, p.y = p.x * 1.1, p.y * 1.1
-           v.co = back @ p
+       keys = o.data.shape_keys.key_blocks if o.data.shape_keys else []
+       for points in [o.data.vertices] + [key.data for key in keys]:
+           for v in points:
+               p = world @ v.co
+               p.x, p.y = p.x * 1.1, p.y * 1.1
+               v.co = back @ p
        o.data.update()
        if o.data.materials and o.data.materials[0]:
            painted.add(o.data.materials[0])
@@ -126,7 +143,7 @@ A `.blend` can be given to `import` directly when Blender is installed. Prybar t
 | a shape key | a flex with a controller. Only in a body part with one choice |
 | material variants | skins |
 
-Blender adds `.001` when a name is taken. Prybar undoes that for objects, not for materials: `crate_blue.001` becomes `crate_blue_001`. If names already end in `.001` right after an import, an older copy is still in the file: remove it (`bpy.data.orphans_purge()` after deleting the old scene) and import again.
+Blender adds `.001` when a name is taken. Prybar undoes that for objects, not for materials: `crate_blue.001` becomes `crate_blue_001`. If a material already ends in `.001` right after an import, the user's file has one of that name: rename it back to the original's name before the export, after renaming theirs, or work in a new file.
 
 ## Limits
 
@@ -145,7 +162,7 @@ What to tell a user who works in Blender alone:
 1. New file, and delete the default cube, camera and light. Output Properties > Format > Frame Rate: 30 fps (before importing).
 2. File > Import > glTF 2.0 (.glb/.gltf), pick the exported file.
 3. Edit. Keep the names of objects and bones. Rename a material whose texture you change, and after painting use Image > Pack in the image editor.
-4. File > Export > glTF 2.0 (.glb/.gltf), Format: glTF Binary (.glb). In the export panel tick Include > Custom Properties, and untick Animation > Sampling Animations > Always Sample Animations (leave it on if the rig uses constraints or drivers).
-5. Or save the `.blend` and give prybar that file: it uses the right settings itself.
+4. File > Export > glTF 2.0 (.glb/.gltf), Format: glTF Binary (.glb). In the export panel tick Include > Custom Properties, and untick Animation > Sampling Animations > Always Sample Animations (leave it on if the rig uses constraints or drivers). Modifiers are left out unless you apply them first, or tick Data > Mesh > Apply Modifiers (only when no mesh has shape keys).
+5. Or save the `.blend` and give prybar that file: it uses the right settings and applies modifiers itself.
 
 If something looks wrong after the import, see "Import looks wrong" in `troubleshooting.md` (MCP resource `prybar://guides/troubleshooting`). Do not commit or redistribute game models, edited or not, without the right to.
