@@ -28,7 +28,7 @@ When nothing was decompiled, exported or imported the run exits with the failure
 | `inputs: expected 1 to 64 items` | send at most 64 inputs per `decompile_model`, `export_model` or `import_model` call |
 | `format: `V` is not valid, use glb or gltf` / `units: ... use meters or source` | `export_model` takes only those values |
 | `units: ... use meters or source` / `up: ... use y or z` | `import_model` takes only those values |
-| `compile needs a game: name one of the configured games` | `import --compile` without `-g` (MCP `compile` without `game`) |
+| `compile needs a game: name one of the configured games` | MCP `compile` without `game`; the CLI refuses `import --compile` without `-g` first, exit 2 with `the following required arguments were not provided: --game <GAME>` on stderr |
 | `name is for one model, ...` / `a QC to keep (like) is for one model, ...` | `name` and a `.qc` as `like` take one input: import the files one by one |
 | `the QC to keep (like) has its own $modelname: ...` | leave out `name`, or edit the QC |
 | `fps and scale must be numbers above 0` | fix `--fps` / `--scale` |

@@ -19,6 +19,7 @@ pub struct ImportArgs {
     pub inputs: Vec<String>,
     /// Output folder; each model gets its own project folder at its path
     /// relative to the input: QC, SMD, VTA, `materials/`, `import.json`.
+    /// SMD, VTA and VTF files there are written again each time.
     #[arg(long, short)]
     pub out: PathBuf,
     /// Descend into subfolders of folder and wildcard inputs.

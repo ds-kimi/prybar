@@ -43,10 +43,12 @@ fn compiled(s: &mut String, c: &Compiled) {
             let _ = writeln!(s, "     compiled {}", mdl.display());
         }
         _ => {
-            let why = c.item.error.as_deref();
-            let why = why.or(c.item.errors.first().map(|l| l.text.as_str()));
-            let _ = writeln!(s, "     compile FAILED: {}", why.unwrap_or("see the log"));
+            let why = c.item.error.as_deref().unwrap_or("see below");
+            let _ = writeln!(s, "     compile FAILED: {why}");
         }
+    }
+    for line in c.item.errors.iter().chain(&c.item.warnings) {
+        let _ = writeln!(s, "     studiomdl: {}", line.text);
     }
     if let Some(log) = &c.log {
         let _ = writeln!(s, "     log: {}", log.display());

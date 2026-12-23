@@ -1,6 +1,6 @@
 //! Options of the skin tools from their arguments.
 
-use super::guard::confirmed;
+use crate::guard::confirmed;
 use crate::params::{ApplySkinsArgs, ExtractSkinsArgs};
 use prybar_service::skin::{ApplyMode, ApplyOptions, ExtractOptions, SkinOptions};
 use prybar_service::{Result, ServiceError};

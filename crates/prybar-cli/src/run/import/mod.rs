@@ -8,7 +8,14 @@ use prybar_service::model::{Failure, GltfUnits};
 use prybar_service::Result;
 
 pub fn import(a: &ImportArgs, out: &Output) -> Result<u8> {
-    let progress = |m: &str| out.progress(&format!("importing {m}"));
+    // The same callback hears of each input, then of each QC compiling.
+    let progress = |m: &str| {
+        let verb = match m.ends_with(".qc") {
+            true => "compiling",
+            false => "importing",
+        };
+        out.progress(&format!("{verb} {m}"));
+    };
     let report = import::import(&a.inputs, &options(a), &progress)?;
     out.emit(&report, text::text);
     Ok(code(&report))

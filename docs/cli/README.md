@@ -116,6 +116,8 @@ and VTF, and `import.json`. Inputs are files, folders or wildcards.
   `compile.log` and `missing` files.
 - A material with `status` `kept` is one the game has, or a VMT you
   edited: what the file says about it is not used. `--overwrite` writes it.
+- SMD, VTA and VTF files are written again on every import: edit the
+  source in Blender, not those. Hand edits are kept only in the QC and VMTs.
 - A QC in the output folder changed by hand stops that model (exit 2):
   use `--like <that qc>` to keep it or `--overwrite` to replace it.
 - `--name`, and `--like <qc>`, take one input only.
