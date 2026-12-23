@@ -78,7 +78,9 @@ fn compiled(
 /// must give the project `own`, file by file.
 fn blend(file: &Path, name: &str, own: &ImportedModel) -> Result<Vec<String>, String> {
     let done = run(&file.with_extension("blend"), "project_blend", name)?;
-    let mut out: Vec<String> = done.notes.iter().chain(&done.warnings).cloned().collect();
+    let told = done.notes.iter().chain(&done.warnings);
+    let new = told.filter(|t| !own.notes.contains(t) && !own.warnings.contains(t));
+    let mut out: Vec<String> = new.cloned().collect();
     for entry in std::fs::read_dir(&own.out_dir).map_err(|e| e.to_string())? {
         let file = entry.map_err(|e| e.to_string())?.path();
         let name = file.file_name().unwrap_or_default();
