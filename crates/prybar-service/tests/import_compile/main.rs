@@ -123,6 +123,12 @@ fn new_materials(dir: &Path) {
     let script = format!("{script}cp \"$2/models/test/box.mdl\" \"$2/models/foreign.mdl\"\n");
     let model = all(dir, &script, &["foreign.glb"]).models.remove(0);
     assert!(uncopied(&model), "{model:?}");
+    // Edited by hand they are kept, and still not in the game.
+    for m in &model.materials {
+        std::fs::write(model.out_dir.join(&m.vmt), "VertexLitGeneric {}").unwrap();
+    }
+    let model = all(dir, &script, &["foreign.glb"]).models.remove(0);
+    assert!(uncopied(&model), "{model:?}");
 }
 
 /// The game goes away while the files are read: the projects are written

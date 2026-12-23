@@ -1,6 +1,6 @@
 mod one;
 
-use super::{ImportOptions, ImportedModel, Status};
+use super::{ImportOptions, ImportedModel, Status, WrittenMaterial};
 use crate::deps::{deps, DepsOptions};
 use crate::model::include_path;
 use crate::tools::{self, CompileItem, CompileOptions, ItemStatus};
@@ -97,9 +97,13 @@ fn needs(mdl: &Path, model: &mut ImportedModel, game_dir: &Path) -> Vec<String> 
 /// Nothing is written into the game but by studiomdl, so new materials
 /// wait in the project; without a word the model would be a checker.
 fn uncopied(model: &mut ImportedModel, game_dir: &Path) {
-    if model.materials.iter().any(|m| m.status == Status::Written) {
+    let project = model.out_dir.display().to_string();
+    // One kept in the project is one people edited there.
+    let here =
+        |m: &WrittenMaterial| m.status == Status::Written || m.location.as_ref() == Some(&project);
+    if model.materials.iter().any(here) {
         model.warnings.push(format!(
-            "The new materials are only in the project: copy {} into {} to see them in the game",
+            "Materials written or edited in the project are not in the game yet: copy {} into {}",
             model.out_dir.join("materials").display(),
             game_dir.display()
         ));

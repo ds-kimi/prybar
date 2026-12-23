@@ -7,7 +7,7 @@ use prybar_service::import::ImportedModel;
 
 use super::super::super::super::widgets::{self, Kind, Tipped as _};
 use crate::app::Root;
-use crate::state::import::compiled;
+use crate::state::import::showable;
 use crate::state::AppState;
 use crate::theme::prybar::Tokens;
 
@@ -18,9 +18,13 @@ pub fn view(
     t: Tokens,
     cx: &Context<Root>,
 ) -> impl IntoElement {
-    let other = compiled(m).is_some() && s.import.shown != ix;
+    let report = s.import.report.as_ref();
+    let has_3d = report.is_some_and(|r| showable(r, ix).is_some());
+    let other = has_3d && s.import.shown != ix;
     let log = m.compile.as_ref().and_then(|c| c.log.clone());
-    let folder = format!("Show {} in the file manager", m.out_dir.display());
+    let (dir, id) = (m.out_dir.clone(), ("pb-imp-open", ix));
+    let tip = format!("Show {} in the file manager", dir.display());
+    let folder = open(id, "Open folder", tip, dir, t, cx);
     let name = div().flex_1().min_w_0().truncate();
     div()
         .flex()
@@ -32,14 +36,7 @@ pub fn view(
             let tip = "Everything studiomdl printed".to_owned();
             open(("pb-imp-log", ix), "Open log", tip, l, t, cx)
         }))
-        .child(open(
-            ("pb-imp-open", ix),
-            "Open folder",
-            folder,
-            m.out_dir.clone(),
-            t,
-            cx,
-        ))
+        .child(folder)
 }
 
 fn show(ix: usize, t: Tokens, cx: &Context<Root>) -> AnyElement {

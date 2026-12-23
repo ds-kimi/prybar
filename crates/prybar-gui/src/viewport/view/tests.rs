@@ -27,6 +27,11 @@ async fn sample_model_gets_a_fitted_camera(cx: &mut TestAppContext) {
     cx.run_until_parked();
     let (camera, tris) = v.read_with(cx, |v, _| (v.camera, v.triangles));
     assert!(camera.is_some_and(|c| c.distance.is_finite()));
+    assert!(v.read_with(cx, |v, _| v.path_is(Some(&sample.model))));
+    let mut imported = Subject::from(sample.model.clone());
+    imported.run = 1;
+    v.update(cx, |v, cx| v.show(Some(imported), cx));
+    assert!(!v.read_with(cx, |v, _| v.path_is(Some(&sample.model))));
     assert!(tris > 0);
 }
 

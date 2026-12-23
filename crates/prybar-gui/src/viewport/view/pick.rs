@@ -41,9 +41,10 @@ impl Viewport {
 }
 
 impl Viewport {
-    /// The model shown is `path`; a docked view may still be on another.
+    /// The model shown is `path` as opened; a docked view may still be on
+    /// another, and one just imported to the same path is another too.
     pub fn path_is(&self, path: Option<&std::path::Path>) -> bool {
-        self.subject.as_ref().map(|s| s.path.as_path()) == path
+        self.subject == path.map(|p| p.to_owned().into())
     }
 }
 

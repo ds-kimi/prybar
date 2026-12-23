@@ -27,7 +27,7 @@ fn request(dir: &Path) -> Request {
 fn a_folder_settles_file_by_file(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     let tmp = tempfile::tempdir().expect("tempdir");
-    for name in ["a_error.glb", "b_bad.glb", "c.glb"] {
+    for name in ["a_error.glb", "b_bad.glb", "c.glb", "d.glb"] {
         std::fs::write(tmp.path().join(name), b"").expect("written");
     }
     let state = crate::state::tests::fake_state(cx);
@@ -39,11 +39,12 @@ fn a_folder_settles_file_by_file(cx: &mut TestAppContext) {
     cx.run_until_parked();
     state.read_with(cx, |s, _| {
         let states: Vec<_> = s.batch.import.items.iter().map(|i| &i.state).collect();
-        assert!(matches!(
-            states[..],
-            [ItemState::Failed(_), ItemState::Failed(_), ItemState::Done]
-        ));
+        let failed = |i: &&ItemState| matches!(i, ItemState::Failed(_));
+        assert!(states[..2].iter().all(failed));
+        assert_eq!(states[2..], [&ItemState::Done, &ItemState::Done]);
         assert!(s.recent.is_empty(), "a folder is no recent file");
+        // `c` and `d` made the same .mdl: the game has the one of `d`.
+        assert_eq!(s.import.shown, 2, "models: a_error, c, d");
         let shown = s.imported_shown().expect("a compiled model");
         assert_eq!(shown.path, tmp.path().join("sample.mdl"));
         assert_eq!(shown.with, Some(tmp.path().join("out")));

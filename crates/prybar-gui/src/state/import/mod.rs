@@ -3,15 +3,17 @@
 
 mod done;
 mod run;
+mod shown;
 #[cfg(test)]
 pub(crate) mod tests;
 
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
-use prybar_service::import::{ImportReport, ImportedModel};
+use prybar_service::import::ImportReport;
 
 pub use run::import;
+pub use shown::{compiled, showable};
 
 use super::{AppState, Screen};
 use crate::textures::Subject;
@@ -50,11 +52,6 @@ pub struct Request {
     pub fps: Option<f32>,
 }
 
-/// The compiled model in the game, when there is one.
-pub fn compiled(m: &ImportedModel) -> Option<&PathBuf> {
-    m.compile.as_ref()?.mdl.as_ref()
-}
-
 impl AppState {
     /// The compiled model the Import screen shows in 3D, also at full
     /// size when that was opened from there.
@@ -64,10 +61,11 @@ impl AppState {
         if self.screen != Screen::Import && !from_import {
             return None;
         }
-        let model = self.import.report.as_ref()?.models.get(self.import.shown)?;
+        let report = self.import.report.as_ref()?;
+        let path = showable(report, self.import.shown)?.clone();
         Some(Subject {
-            path: compiled(model)?.clone(),
-            with: Some(model.out_dir.clone()),
+            path,
+            with: Some(report.models[self.import.shown].out_dir.clone()),
             run: self.import.runs,
         })
     }

@@ -4,7 +4,7 @@ use gpui::Context;
 use prybar_service::import::{ImportReport, ImportedModel};
 use prybar_service::model::CANCELLED;
 
-use super::compiled;
+use super::showable;
 use crate::state::batch::{compile_state, BatchRun, ItemState};
 use crate::state::{AppState, ToastKind};
 
@@ -25,7 +25,7 @@ pub fn imported(
     settle(&mut s.batch.import, &report);
     let (kind, text) = said(&s.batch.import, &report);
     s.import.runs += 1;
-    let first = report.models.iter().position(|m| compiled(m).is_some());
+    let first = (0..report.models.len()).find(|&ix| showable(&report, ix).is_some());
     s.import.shown = first.unwrap_or(0);
     s.import.report = Some(report);
     s.toast(kind, text, cx);
