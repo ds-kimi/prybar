@@ -27,6 +27,8 @@ pub struct Panel {
     /// Inches, for people who bring the model back into Source.
     pub source_units: bool,
     pub lods: bool,
+    /// The collision model as a mesh, which hides the model in viewers.
+    pub physics: bool,
     pub no_animations: bool,
     /// Skip `$includemodel` sequences (merged in by default).
     pub no_includes: bool,

@@ -28,6 +28,12 @@ fn export_writes_a_glb_and_a_gltf_pair() {
         "--lods",
     ]);
     json(cmd, 0);
+    // The fixture has no .phy, which only matters when asked for.
+    assert!(!r["models"][0]["notes"].to_string().contains("collision"));
+    let mut cmd = prybar(tmp.path());
+    cmd.args(["export", s(&mdl), "-o", s(&out), "--physics"]);
+    let notes = json(cmd, 0)["models"][0]["notes"].to_string();
+    assert!(notes.contains("No collision model"), "{notes}");
     assert!(out.join("a/a.gltf").is_file() && out.join("a/a.bin").is_file());
 }
 

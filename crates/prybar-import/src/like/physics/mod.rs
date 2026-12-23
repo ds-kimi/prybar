@@ -1,3 +1,5 @@
+mod shape;
+
 use prybar_mdl::ir::{KvBlock, ModelIr, Physics};
 
 use super::Bones;
@@ -14,6 +16,9 @@ pub fn merge(ir: &mut ModelIr, like: &ModelIr, bones: &Bones, report: &mut Impor
         return;
     };
     let ragdoll = theirs.solids.len() > 1;
+    if shape::same(ir, like) {
+        ir.physics = None;
+    }
     match &mut ir.physics {
         Some(own) if !ragdoll => own.blocks = blocks(theirs, own),
         own => {

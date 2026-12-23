@@ -17,6 +17,10 @@ async fn export_model_writes_glb_and_validates_arguments() {
     );
     let glb = std::fs::read(out.join("a/a.glb")).unwrap();
     assert_eq!(&glb[..4], b"glTF");
+    let args = json!({ "inputs": [mdl], "out": out, "physics": true });
+    let (_, v) = call(&c, "export_model", args).await;
+    let notes = v["models"][0]["notes"].to_string();
+    assert!(notes.contains("No collision model"), "{notes}");
     let bad = json!({ "inputs": [mdl], "out": out, "format": "obj" });
     let (err, v) = call(&c, "export_model", bad).await;
     assert!(err && v["error"].as_str().unwrap().contains("format"));

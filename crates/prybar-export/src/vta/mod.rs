@@ -2,10 +2,14 @@
 //! absolute vertex positions per frame, frame 0 being the base mesh.
 
 pub(crate) mod frames;
+mod shape;
+
+pub use frames::Frame;
 
 use crate::smd::{mesh_entries, skeleton::nodes, SmdFile};
-use prybar_mdl::ir::{SubModel, Vec3};
+use prybar_mdl::ir::SubModel;
 use prybar_mdl::ModelIr;
+use shape::{frame, line};
 use std::collections::HashSet;
 use std::fmt::Write;
 
@@ -23,7 +27,12 @@ pub fn vta_files(ir: &ModelIr) -> Vec<SmdFile> {
 }
 
 pub fn vta(ir: &ModelIr, model: &SubModel) -> String {
-    let frames = frames::frames(ir, model);
+    vta_of(ir, model, &frames::frames(ir, model))
+}
+
+/// A VTA whose frames past 0 are `frames`, for a QC that numbers them
+/// already.
+pub fn vta_of(ir: &ModelIr, model: &SubModel, frames: &[Frame<'_>]) -> String {
     let mut s = String::from("version 1\n");
     nodes(&mut s, &ir.bones);
     s.push_str("skeleton\ntime 0 # basis shape key\n");
@@ -40,21 +49,4 @@ pub fn vta(ir: &ModelIr, model: &SubModel) -> String {
     }
     s.push_str("end\n");
     s
-}
-
-/// Only moved vertices are listed, as absolute positions.
-fn frame(s: &mut String, model: &SubModel, f: &frames::Frame) {
-    let add = |a: Vec3, b: Vec3| [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-    for &(base, flex) in &f.parts {
-        for d in &flex.deltas {
-            let at = base + usize::from(d.index);
-            if let Some(v) = model.vertices.get(at) {
-                line(s, at, add(v.position, d.position), add(v.normal, d.normal));
-            }
-        }
-    }
-}
-
-fn line(s: &mut String, i: usize, [px, py, pz]: Vec3, [nx, ny, nz]: Vec3) {
-    let _ = writeln!(s, "  {i} {px:.6} {py:.6} {pz:.6} {nx:.6} {ny:.6} {nz:.6}");
 }

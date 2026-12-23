@@ -12,7 +12,7 @@ type Flip = fn(&mut AppState);
 type Get = fn(&AppState) -> bool;
 
 /// Id, label, tooltip, whether it is on, and what a click changes.
-const ROWS: [(&str, &str, &str, Get, Flip); 5] = [
+const ROWS: [(&str, &str, &str, Get, Flip); 6] = [
     (
         "pb-exp-text",
         "Text glTF (.gltf + .bin)",
@@ -33,6 +33,13 @@ const ROWS: [(&str, &str, &str, Get, Flip); 5] = [
         "Write all levels of detail as sibling nodes, not only the full-detail one",
         |s| s.export.lods,
         |s| s.export.lods = !s.export.lods,
+    ),
+    (
+        "pb-exp-physics",
+        "Include the collision model",
+        "Write it as a mesh named collision, to edit it in Blender; it covers the model in viewers",
+        |s| s.export.physics,
+        |s| s.export.physics = !s.export.physics,
     ),
     (
         "pb-exp-noanim",

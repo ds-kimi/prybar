@@ -4,6 +4,6 @@ mod pieces;
 mod read;
 mod solid;
 
-pub use pieces::Triangle;
+pub use pieces::{flat, Triangle};
 pub use read::{all, is_name};
 pub use solid::{model, DEFAULT_MASS};

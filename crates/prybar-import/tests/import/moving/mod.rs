@@ -2,10 +2,13 @@
 //! attachments, collision, and what `like` brings back.
 
 mod anims;
+mod folder;
 mod hung;
 mod keys;
 mod like;
 mod like_edits;
+mod qc;
+mod qc_odd;
 mod shapes;
 
 use std::sync::Arc;

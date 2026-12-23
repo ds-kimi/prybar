@@ -31,6 +31,7 @@ pub(super) fn options(x: &Panel, b: &Batches, out: PathBuf) -> ExportOptions {
         gltf: GltfOptions {
             units,
             lods: x.lods,
+            physics: x.physics,
             no_animations: x.no_animations,
             ..Default::default()
         },

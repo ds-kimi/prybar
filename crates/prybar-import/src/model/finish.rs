@@ -8,9 +8,11 @@ const LOST: &str =
     "has several choices, and Source gives shape keys only to a body part with one: \
      they are lost";
 
-/// A slider from 0 to 1 for every flex that nothing drives yet.
-pub fn finish(ir: &mut ModelIr, report: &mut ImportReport) {
-    let mut idle = undriven(ir);
+/// A slider from 0 to 1 for every flex past the first `known` that
+/// nothing drives yet. Those of an existing model are as it wants them:
+/// the engine moves eyelids without a rule.
+pub fn finish(ir: &mut ModelIr, known: usize, report: &mut ImportReport) {
+    let mut idle = undriven(ir, known);
     let room = MAX_CONTROLLERS.saturating_sub(ir.flex_controllers.len());
     if idle.len() > room {
         let left = idle.len() - room;
@@ -40,8 +42,8 @@ pub fn finish(ir: &mut ModelIr, report: &mut ImportReport) {
     }
 }
 
-/// The flexes that move something and have no rule.
-fn undriven(ir: &ModelIr) -> Vec<i32> {
+/// The flexes past the first `known` that move something and have no rule.
+fn undriven(ir: &ModelIr, known: usize) -> Vec<i32> {
     let models = ir.body_parts.iter().flat_map(|p| &p.models);
     let flexes = models.flat_map(|m| &m.meshes).flat_map(|m| &m.flexes);
     let stereo = |f: &prybar_mdl::ir::Flex| Some(f.partner).filter(|p| *p > 0);
@@ -51,6 +53,7 @@ fn undriven(ir: &ModelIr) -> Vec<i32> {
         .collect();
     out.sort_unstable();
     out.dedup();
+    out.retain(|d| usize::try_from(*d).is_ok_and(|d| d >= known));
     out.retain(|d| ir.flex_rules.iter().all(|r| r.flex != *d));
     out
 }

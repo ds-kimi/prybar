@@ -34,3 +34,10 @@ impl ImportReport {
         }
     }
 }
+
+/// The first few of `names`, for one line of a report.
+pub(crate) fn some<S: AsRef<str>>(names: &[S]) -> String {
+    let shown: Vec<&str> = names.iter().take(5).map(AsRef::as_ref).collect();
+    let more = if names.len() > 5 { ", ..." } else { "" };
+    format!("{}{more}", shown.join(", "))
+}

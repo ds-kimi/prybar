@@ -4830,6 +4830,7 @@ version = "0.5.0"
 dependencies = [
  "glam",
  "png 0.18.1",
+ "prybar-export",
  "prybar-gltf",
  "prybar-import",
  "prybar-mdl",

@@ -9,7 +9,7 @@ use super::bone::named;
 use crate::body::Plain;
 use crate::mesh::Context;
 use crate::read::Node;
-use crate::report::ImportReport;
+use crate::report::{some, ImportReport};
 use crate::space::rigid;
 
 const LOST: &str = "do not say which bone they follow; the first one is used. Give the empty a \
@@ -57,7 +57,7 @@ pub fn settle(found: Vec<Found>, report: &mut ImportReport) -> Vec<Attachment> {
         .map(|f| f.item.name.as_str())
         .collect();
     if !lost.is_empty() {
-        let (count, shown) = (lost.len(), lost[..lost.len().min(5)].join(", "));
+        let (count, shown) = (lost.len(), some(&lost));
         report.warn(format!("{count} attachments ({shown}) {LOST}"));
     }
     found.into_iter().map(|f| f.item).collect()

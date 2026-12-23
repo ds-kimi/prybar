@@ -53,6 +53,10 @@ pub struct ExportArgs {
     /// Keep delta (additive) sequences, which are skipped by default.
     #[arg(long)]
     pub all_sequences: bool,
+    /// Also write the collision model, as a mesh named `collision`. It
+    /// covers the model in most viewers, so it is left out by default.
+    #[arg(long)]
+    pub physics: bool,
     /// Skip the sequences of `$includemodel` files (a player model's
     /// shared `m_anm`/`f_anm`/`z_anm` animations), merged in by default.
     #[arg(long)]

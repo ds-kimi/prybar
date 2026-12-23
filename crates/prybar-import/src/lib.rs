@@ -23,6 +23,7 @@ mod model;
 mod origin;
 mod parts;
 mod physics;
+mod qc;
 mod read;
 mod report;
 mod skeleton;
@@ -39,10 +40,12 @@ pub use material::{clean as clean_name, Look, Map, Picture};
 pub use model::import;
 pub use origin::Origin;
 pub use physics::DEFAULT_MASS;
+pub use qc::{Output, Qc};
 pub use read::{Files, NoFiles};
 pub use report::{ImportReport, Usage};
 pub use space::Up;
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use prybar_gltf::convention::Record;
@@ -64,6 +67,9 @@ pub struct Options {
     /// Frames per second of the animations, when neither the export nor
     /// `like` says.
     pub fps: Option<f32>,
+    /// The same by sequence name in lower case, over `fps`: see
+    /// [`Qc::rates`].
+    pub rates: HashMap<String, f32>,
     /// A model to take what glTF cannot hold from.
     pub like: Option<Arc<ModelIr>>,
 }

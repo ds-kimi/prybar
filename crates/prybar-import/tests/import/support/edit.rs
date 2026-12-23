@@ -36,13 +36,18 @@ pub fn under_armature(file: &mut File) {
     file.json["scenes"][0]["nodes"] = json!([armature]);
 }
 
-/// The exporter's default: no custom properties at all.
+/// The exporter's default: no custom properties at all. It always keeps
+/// the names of shape keys.
 pub fn strip_extras(file: &mut File) {
     let lists = ["nodes", "meshes", "materials", "animations"];
     for list in lists {
         let list = file.json.get_mut(list).and_then(|l| l.as_array_mut());
         for item in list.into_iter().flatten() {
-            item.as_object_mut().unwrap().remove("extras");
+            let extras = item.as_object_mut().unwrap().remove("extras");
+            if let Some(names) = extras.and_then(|mut e| e.get_mut("targetNames").map(Value::take))
+            {
+                item["extras"] = json!({ "targetNames": names });
+            }
         }
     }
 }

@@ -20,7 +20,8 @@ pub struct Moving {
 pub fn rates(opts: &Options) -> impl Fn(&str) -> Option<f32> + '_ {
     |name| {
         let like = opts.like.as_ref().and_then(|l| like::rate(l, name));
-        like.or(opts.fps)
+        let named = || opts.rates.get(&name.to_lowercase()).copied();
+        like.or_else(named).or(opts.fps)
     }
 }
 
@@ -47,6 +48,7 @@ pub fn merge(
         defaults::sequences(ir, &moving.clips, report)?;
         defaults::center(ir, record);
     }
-    finish::finish(ir, report);
+    let known = opts.like.as_ref().map_or(0, |l| l.flex_descs.len());
+    finish::finish(ir, known, report);
     Ok(defaults::idle(ir))
 }

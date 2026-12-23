@@ -1,4 +1,4 @@
-use crate::report::ImportReport;
+use crate::report::{some, ImportReport};
 
 /// The names behind each line of the report.
 #[derive(Default)]
@@ -11,9 +11,7 @@ pub struct Told {
 
 pub fn tell(told: &Told, report: &mut ImportReport) {
     let line = |names: &[String], what: &str| {
-        let shown = names[..names.len().min(5)].join(", ");
-        let more = if names.len() > 5 { ", ..." } else { "" };
-        (!names.is_empty()).then(|| format!("{} sequences {what} ({shown}{more})", names.len()))
+        (!names.is_empty()).then(|| format!("{} sequences {what} ({})", names.len(), some(names)))
     };
     let kept = "are not in the file and stay as the --like model has them";
     let changed = "changed in the file and use its frames";
