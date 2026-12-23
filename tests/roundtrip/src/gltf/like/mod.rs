@@ -1,5 +1,6 @@
 mod over;
 
+use crate::qc;
 use glam::Quat;
 use over::over;
 pub use over::EXPECTED;
@@ -26,6 +27,7 @@ pub fn check(name: &str, file: &Path) -> Result<Vec<String>, String> {
         ..Options::default()
     })?;
     let mut out = same(&ir, &back);
+    out.extend(qc::looks(&qc::draw(&ir), &qc::draw(&back.ir)).err());
     out.extend(over(&ir, read(&Options::default())?)?);
     Ok(out)
 }
