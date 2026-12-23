@@ -37,3 +37,22 @@ fn options_that_cannot_work_write_nothing() {
     }
     assert!(!dir.path().join("out").exists());
 }
+
+/// A QC kept outside the output folder may change and be copied again.
+#[test]
+fn a_qc_kept_elsewhere_is_copied_each_time() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = glb(dir.path(), "crate");
+    let mut opts = options(dir.path());
+    let made = run(&[&file], &opts).models.remove(0);
+    let text = std::fs::read_to_string(&made.qc).unwrap();
+    let other = dir.path().join("work.qc");
+    opts.like = Some(other.display().to_string());
+    opts.out = dir.path().join("other");
+    for line in ["// one", "// two"] {
+        std::fs::write(&other, format!("{line}\n{text}")).unwrap();
+        let report = run(&[&file], &opts);
+        let done = std::fs::read_to_string(&report.models[0].qc).unwrap();
+        assert!(done.starts_with(line));
+    }
+}

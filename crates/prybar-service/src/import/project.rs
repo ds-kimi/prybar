@@ -8,10 +8,13 @@ pub struct Project {
     /// Name of the QC in `files`.
     pub qc: String,
     pub files: Vec<(String, Vec<u8>)>,
+    /// Whether the QC is someone's, copied as it was.
+    pub copied: bool,
 }
 
 /// `import` as a project of its own, or as the files `qc` names.
 pub fn project(import: &mut Import, qc: Option<(Qc, Folder)>) -> Result<Project> {
+    let copied = qc.is_some();
     let files = match qc {
         Some((qc, mut folder)) => qc.write(import, &mut folder),
         None => model_files(&import.ir, false),
@@ -20,7 +23,7 @@ pub fn project(import: &mut Import, qc: Option<(Qc, Folder)>) -> Result<Project>
     let is_qc = |f: &&(String, Vec<u8>)| f.0.to_lowercase().ends_with(".qc");
     let qc = files.iter().find(is_qc).map(|f| f.0.clone());
     let qc = qc.ok_or_else(|| ServiceError::invalid(&import.ir.name, "no QC was made"))?;
-    Ok(Project { qc, files })
+    Ok(Project { qc, files, copied })
 }
 
 impl Project {
@@ -34,7 +37,11 @@ impl Project {
 
     /// An error when writing would lose a QC someone worked on.
     pub fn check(&self, marks: &Marks) -> Result<()> {
-        let lost = |f: &&(String, Vec<u8>)| marks.edited(&f.0).is_some_and(|old| old != f.1);
+        let lost = |f: &&(String, Vec<u8>)| {
+            marks
+                .edited(&f.0, self.copied)
+                .is_some_and(|old| old != f.1)
+        };
         let Some((name, _)) = self.scripts().find(lost) else {
             return Ok(());
         };

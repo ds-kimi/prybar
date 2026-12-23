@@ -2,8 +2,8 @@ use super::env::Env;
 use super::jobs::Job;
 use super::project::{project, Project};
 use super::told::told;
-use super::{files, marks, write_materials, Folder, ImportOptions, ImportedModel};
-use super::{Marks, MaterialsReport, Status, Target};
+use super::{files, write_materials, Folder, ImportOptions, ImportedModel};
+use super::{Marks, MaterialsReport, Target};
 use crate::model::{cancelled, failure, put, Failure};
 use crate::{tools, Result, ServiceError};
 use prybar_import::{Import, Options};
@@ -88,12 +88,11 @@ fn write(
         true => MaterialsReport::default(),
         false => write_materials(&import, &target)?,
     };
+    for (name, data) in project.scripts() {
+        marks.note(name, data, project.copied)?;
+    }
     let files = put(&project.files, &job.dir, &mut import.ir.notes)?;
-    let vmts = made.materials.iter();
-    let vmts = vmts.filter(|m| m.status == Status::Written);
-    let scripts = project.scripts().map(|f| f.0.clone());
-    let written: Vec<_> = vmts.map(|m| m.vmt.clone()).chain(scripts).collect();
     let model = told(import, (made, files), job, &project.qc)?;
-    marks::save(&model, &written)?;
+    marks.save(&model)?;
     Ok(model)
 }

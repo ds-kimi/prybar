@@ -9,10 +9,11 @@ mod vmt;
 use std::path::{Path, PathBuf};
 
 use prybar_import::Import;
+use prybar_io::safe_join;
 use serde::Serialize;
 
 use super::Marks;
-use crate::texture::Sources;
+use crate::texture::{write_file, Sources};
 use crate::Result;
 use textures::Textures;
 
@@ -26,6 +27,18 @@ pub struct Target<'a> {
     pub overwrite: bool,
     /// What the last import into `out` wrote there.
     pub marks: &'a Marks,
+}
+
+impl Target<'_> {
+    /// Writes a VMT to `path`; `false` when no file can have that name.
+    fn write_vmt(&self, path: &str, data: &[u8]) -> Result<bool> {
+        let Some(file) = safe_join(self.out, path) else {
+            return Ok(false);
+        };
+        self.marks.note(path, data, false)?;
+        write_file(&file, data)?;
+        Ok(true)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

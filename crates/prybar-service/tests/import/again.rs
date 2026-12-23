@@ -56,3 +56,27 @@ fn hand_made_changes_survive_the_next_import() {
     assert!(run(&[&file], &opts).failures.is_empty());
     assert!(!mine(&qc) && !mine(&vmt));
 }
+
+/// Keeping a QC does not make it prybar's, and what an import leaves out
+/// stays known.
+#[test]
+fn later_imports_still_know_whose_files_are_whose() {
+    let dir = tempfile::tempdir().unwrap();
+    let (file, _, [qc, vmt]) = worked_on(dir.path());
+    let mut opts = options(dir.path());
+    opts.like = Some(qc.display().to_string());
+    opts.no_materials = true;
+    assert!(run(&[&file], &opts).failures.is_empty());
+    (opts.like, opts.no_materials) = (None, false);
+    assert_eq!(run(&[&file], &opts).failures.len(), 1);
+    assert!(mine(&qc));
+    std::fs::remove_file(&qc).unwrap();
+    let report = run(&[&file], &opts);
+    let status: Vec<_> = report.models[0]
+        .materials
+        .iter()
+        .map(|m| m.status)
+        .collect();
+    assert_eq!(status, [Status::Kept, Status::Written]);
+    assert!(mine(&vmt));
+}

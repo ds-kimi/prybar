@@ -1,64 +1,88 @@
-use super::ImportedModel;
+// limits: allow fns -- one type; its fields are private to these steps
 use crate::{Result, ServiceError};
 use prybar_io::safe_join;
 use serde::{Deserialize, Serialize};
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// The report of an import, kept in its folder.
 const FILE: &str = "import.json";
+/// Goes before the hash of a QC the import only copied.
+const COPY: &str = "copy:";
+/// Versions remembered per file.
+const VERSIONS: usize = 8;
 
-/// What an import wrote that people edit by hand (QC, VMT), so the next
-/// one into the same folder can tell their work from its own.
+type Hashes = BTreeMap<String, Vec<String>>;
+
+/// What imports wrote into a folder that people edit by hand (QC, VMT),
+/// so the next one can tell their work from its own. The default knows
+/// no folder and keeps nothing.
 #[derive(Debug, Clone, Default)]
 pub struct Marks {
-    dir: PathBuf,
-    known: BTreeMap<String, String>,
+    dir: Option<PathBuf>,
+    known: RefCell<Hashes>,
 }
 
-#[derive(Serialize)]
-struct Saved<'a> {
+#[derive(Default, Serialize, Deserialize)]
+struct Saved<T> {
     #[serde(flatten)]
-    model: &'a ImportedModel,
-    hashes: BTreeMap<String, String>,
-}
-
-#[derive(Default, Deserialize)]
-struct Hashes {
+    model: T,
     #[serde(default)]
-    hashes: BTreeMap<String, String>,
+    hashes: Hashes,
 }
 
 impl Marks {
-    /// The marks of the last import into `dir`, if there was one.
+    /// The marks earlier imports left in `dir`.
     pub fn read(dir: &Path) -> Self {
         let text = super::files::read(&dir.join(FILE)).unwrap_or_default();
-        let saved: Hashes = serde_json::from_slice(&text).unwrap_or_default();
+        let saved = serde_json::from_slice::<Saved<serde::de::IgnoredAny>>(&text);
         Marks {
-            dir: dir.to_path_buf(),
-            known: saved.hashes,
+            dir: Some(dir.to_path_buf()),
+            known: saved.map(|s| s.hashes).unwrap_or_default().into(),
         }
     }
 
-    /// The file at `path` below the folder, when it is there and not as
-    /// an import left it.
-    pub fn edited(&self, path: &str) -> Option<Vec<u8>> {
-        let data = std::fs::read(safe_join(&self.dir, path)?).ok()?;
-        (self.known.get(path) != Some(&hash(&data))).then_some(data)
+    /// The file at `path` below the folder, when it is there and no
+    /// import wrote it that way. One that an import only copied counts,
+    /// unless `copies` are to be replaced as well.
+    pub fn edited(&self, path: &str, copies: bool) -> Option<Vec<u8>> {
+        let data = std::fs::read(safe_join(self.dir.as_ref()?, path)?).ok()?;
+        let (hash, known) = (hash(&data), self.known.borrow());
+        let ours = |k: &String| *k == hash || (copies && k.strip_prefix(COPY) == Some(&hash));
+        let ours = known.get(path).is_some_and(|k| k.iter().any(ours));
+        (!ours).then_some(data)
     }
-}
 
-/// Writes `import.json` for `model`; `written` are the files to mark.
-pub fn save(model: &ImportedModel, written: &[String]) -> Result<()> {
-    let mark = |path: &String| {
-        let data = std::fs::read(safe_join(&model.out_dir, path)?).ok()?;
-        Some((path.clone(), hash(&data)))
-    };
-    let hashes = written.iter().filter_map(mark).collect();
-    let file = model.out_dir.join(FILE);
-    let text = serde_json::to_vec_pretty(&Saved { model, hashes });
-    let text = text.map_err(|e| ServiceError::invalid(file.display(), e))?;
-    std::fs::write(&file, text).map_err(|e| ServiceError::io(&file, e))
+    /// Remembers that `data` is about to be written to `path`. Before, as
+    /// an import that stops half way must not make its own files look
+    /// like someone's work.
+    pub fn note(&self, path: &str, data: &[u8], copy: bool) -> Result<()> {
+        let mark = format!("{}{}", if copy { COPY } else { "" }, hash(data));
+        let mut known = self.known.borrow_mut();
+        let all = known.entry(path.to_owned()).or_default();
+        all.retain(|k| *k != mark);
+        all.push(mark);
+        let old = all.len().saturating_sub(VERSIONS);
+        all.drain(..old);
+        drop(known);
+        self.save(())
+    }
+
+    /// Writes `import.json`, with the report of a finished `model`.
+    pub fn save(&self, model: impl Serialize) -> Result<()> {
+        let Some(dir) = &self.dir else {
+            return Ok(());
+        };
+        let (file, new) = (dir.join(FILE), dir.join("import.json.new"));
+        let hashes = self.known.borrow().clone();
+        let text = serde_json::to_vec_pretty(&Saved { model, hashes });
+        let text = text.map_err(|e| ServiceError::invalid(file.display(), e))?;
+        std::fs::create_dir_all(dir).map_err(|e| ServiceError::io(dir, e))?;
+        std::fs::write(&new, text).map_err(|e| ServiceError::io(&new, e))?;
+        // In one step: a full disk must not cost the marks.
+        std::fs::rename(&new, &file).map_err(|e| ServiceError::io(&file, e))
+    }
 }
 
 /// FNV-1a: nobody gains from forging it, and it never changes with the

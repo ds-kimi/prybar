@@ -1,6 +1,6 @@
 //! A tool run to its end, a deadline or a cancel.
 
-use std::io::Read;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -32,7 +32,11 @@ pub fn run(
         .map_err(|source| ToolError::Spawn { exe, source })?;
     let status = wait(&mut child, limit, cancel).map_err(io)??;
     let mut said = Vec::new();
-    let file = std::fs::File::open(log).map_err(io)?;
+    let mut file = std::fs::File::open(log).map_err(io)?;
+    // The end: that is where a tool says how it went.
+    let size = file.metadata().map_err(io)?.len();
+    let from = SeekFrom::Start(size.saturating_sub(MAX_LOG));
+    file.seek(from).map_err(io)?;
     file.take(MAX_LOG).read_to_end(&mut said).map_err(io)?;
     Ok((status.success(), said))
 }

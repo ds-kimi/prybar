@@ -93,3 +93,30 @@ fn failures_say_why() {
     let stop = export_glb(&blender, &file, &AtomicBool::new(true));
     assert!(matches!(stop, Err(ToolError::Cancelled)));
 }
+
+/// A full turn between two keys is nothing at all as quaternions.
+const TURNING: &str = r#"
+bpy.ops.object.armature_add()
+bone = bpy.context.object.pose.bones[0]
+bone.rotation_mode = "XYZ"
+for frame, angle in ((0, 0.0), (24, 6.2831853)):
+    bone.rotation_euler = (0, angle, 0)
+    bone.keyframe_insert("rotation_euler", frame=frame)
+"#;
+
+#[test]
+fn a_full_turn_survives() {
+    let dir = tempfile::tempdir().unwrap();
+    let Some(file) = blend(dir.path(), TURNING) else {
+        return;
+    };
+    let gltf = json(&export(&file).unwrap().glb);
+    let samplers = gltf["animations"][0]["samplers"].as_array().unwrap();
+    let keys = |s: &serde_json::Value| {
+        let times = s["input"].as_u64().unwrap() as usize;
+        gltf["accessors"][times]["count"].as_u64().unwrap()
+    };
+    // What does not move is written as two.
+    let most = samplers.iter().map(keys).max().unwrap();
+    assert!(most > 20, "{most} keys");
+}

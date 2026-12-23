@@ -1,3 +1,4 @@
+// limits: allow fns -- one test, which has the environment to itself
 //! `compile` of an import, with a shell script in the place of studiomdl:
 //! what prybar passes on and reports. Real compiles are the round-trip
 //! harness's job. Alone in its binary, as it sets the environment.
@@ -8,7 +9,7 @@ mod mdl;
 
 use std::path::Path;
 
-use prybar_service::import::{import, ImportOptions, ImportedModel};
+use prybar_service::import::{import, ImportOptions, ImportReport, ImportedModel};
 use prybar_service::tools::ItemStatus;
 
 /// Prints what studiomdl does and copies a ready model into the game.
@@ -32,23 +33,30 @@ fn setup(dir: &Path) {
     std::fs::write(dir.join("config.toml"), config).unwrap();
     std::env::set_var("PRYBAR_CONFIG", dir.join("config.toml"));
     std::env::set_var("PRYBAR_WINE", "/bin/sh");
-    let glb = prybar_gltf::export(&prybar_testkit::models::rig(), &Default::default());
-    std::fs::write(dir.join("box.glb"), glb.glb().unwrap()).unwrap();
+    let mut ir = prybar_testkit::models::rig();
+    ir.name = "test/box.mdl".into();
+    let glb = prybar_gltf::export(&ir, &Default::default()).glb().unwrap();
+    std::fs::write(dir.join("box.glb"), &glb).unwrap();
+    std::fs::write(dir.join("again.glb"), &glb).unwrap();
 }
 
 fn compiled(dir: &Path, script: &str) -> ImportedModel {
+    let mut report = all(dir, script, &["box.glb"]);
+    report.models.remove(0)
+}
+
+fn all(dir: &Path, script: &str, files: &[&str]) -> ImportReport {
     std::fs::write(dir.join("studiomdl.sh"), script).unwrap();
     let opts = ImportOptions {
         out: dir.join("out"),
         game: Some("test".into()),
         compile: true,
-        name: Some("test/box".into()),
         ..ImportOptions::default()
     };
-    let input = dir.join("box.glb").display().to_string();
-    let mut report = import(&[input], &opts, &|_| ()).unwrap();
+    let inputs = files.iter().map(|f| dir.join(f).display().to_string());
+    let report = import(&inputs.collect::<Vec<_>>(), &opts, &|_| ()).unwrap();
     assert!(report.failures.is_empty(), "{:?}", report.failures);
-    report.models.remove(0)
+    report
 }
 
 #[test]
@@ -80,4 +88,18 @@ fn a_compile_is_reported_with_what_is_missing() {
     assert!(!missing("models/test/box.vvd"));
     let json = serde_json::to_value(&model).unwrap();
     assert_eq!(json["compile"]["status"], "ok");
+    again(dir);
+}
+
+/// Called with the game compiled once.
+fn again(dir: &Path) {
+    // The model of the last compile is still there, and is not this one's.
+    let stale = compiled(dir, IDLE).compile.unwrap();
+    assert_eq!((stale.item.status, stale.mdl), (ItemStatus::Failed, None));
+    // Two of one name take turns: the script fails when they overlap.
+    let turns = format!("mkdir \"$2/busy\" || exit 1\nsleep 0.2\n{GOOD}rmdir \"$2/busy\"\n");
+    let both = all(dir, &turns, &["box.glb", "again.glb"]);
+    assert_eq!(both.warnings.len(), 1, "{:?}", both.warnings);
+    let ok = |m: &ImportedModel| m.compile.as_ref().unwrap().item.status == ItemStatus::Ok;
+    assert!(both.models.iter().all(ok), "{:?}", both.models);
 }

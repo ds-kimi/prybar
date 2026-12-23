@@ -1,6 +1,7 @@
 use super::{Compiled, Up, Usage, WrittenMaterial, WrittenTexture};
-use crate::model::{Failure, GltfUnits};
+use crate::model::{include_path, Failure, GltfUnits};
 use serde::Serialize;
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -75,4 +76,19 @@ pub struct ImportReport {
     /// Renamed output folders, files named twice, models of one name.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
+}
+
+/// Warns of models that would compile over each other.
+pub fn same_name(report: &mut ImportReport) {
+    let mut first: HashMap<String, &str> = HashMap::new();
+    for model in &report.models {
+        let path = include_path(&model.modelname);
+        if let Some(other) = first.get(&path) {
+            let who = format!("{other} and {}", model.input);
+            let w = format!("{who} are both {path}: in the game the last one compiled wins");
+            report.warnings.push(w);
+            continue;
+        }
+        first.insert(path, &model.input);
+    }
 }

@@ -89,15 +89,18 @@ def replace(obj, mesh):
     return True
 
 
-def constrained():
-    """Whether something else than its keys moves a bone: only sampling
-    every frame catches that."""
+def sampled():
+    """Whether the keys alone do not say how a bone moves: something else
+    moves it too, or its angles are not quaternions, which hold no turn of
+    half a circle or more between two keys."""
     for obj in bpy.context.scene.objects:
         if obj.type != "ARMATURE":
             continue
         if obj.animation_data and len(obj.animation_data.drivers):
             return True
         if any(not c.mute for bone in obj.pose.bones for c in bone.constraints):
+            return True
+        if len(bpy.data.actions) and any(b.rotation_mode != "QUATERNION" for b in obj.pose.bones):
             return True
     return False
 
@@ -110,7 +113,7 @@ def main():
         bpy.ops.object.mode_set(mode="OBJECT")
     notes = []
     bake(notes)
-    settings = dict(SETTINGS, export_force_sampling=constrained())
+    settings = dict(SETTINGS, export_force_sampling=sampled())
     # Older versions lack some; their exporters do the same without.
     known = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
     settings = {k: v for k, v in settings.items() if k in known}

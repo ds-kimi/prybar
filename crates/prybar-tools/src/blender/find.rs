@@ -6,6 +6,7 @@ use crate::ToolError;
 /// The Blender to run: `PRYBAR_BLENDER`, `blender` in the config, `PATH`,
 /// then where its installers put it. One that is set and not there is an
 /// error, so a typo never runs another version.
+/// Always absolute, as Blender runs in a folder of its own.
 pub fn find() -> Result<PathBuf, ToolError> {
     let env = std::env::var_os("PRYBAR_BLENDER").filter(|v| !v.is_empty());
     let set = match env {
@@ -16,8 +17,10 @@ pub fn find() -> Result<PathBuf, ToolError> {
     };
     if let Some((by, path)) = set {
         let bare = path.components().count() == 1;
-        let found = Some(path.clone()).filter(|p| p.is_file());
-        let found = found.or_else(|| on_path(&path).filter(|_| bare));
+        let found = match bare {
+            true => on_path(&path),
+            false => std::path::absolute(&path).ok().filter(|p| p.is_file()),
+        };
         let gone = || ToolError::NoBlender(format!("{by} is {}, which is no file", path.display()));
         return found.ok_or_else(gone);
     }
@@ -32,6 +35,8 @@ pub fn find() -> Result<PathBuf, ToolError> {
 
 fn on_path(name: &Path) -> Option<PathBuf> {
     let dirs = std::env::var_os("PATH")?;
-    let mut files = std::env::split_paths(&dirs).map(|d| d.join(name));
+    // A relative one would run whatever lies in the current folder.
+    let dirs = std::env::split_paths(&dirs).filter(|d| d.is_absolute());
+    let mut files = dirs.map(|d| d.join(name));
     files.find(|p| p.is_file())
 }

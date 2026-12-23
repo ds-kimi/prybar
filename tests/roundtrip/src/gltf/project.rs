@@ -60,12 +60,15 @@ fn compiled(
         gameinfo: &root.join("garrysmod").join("gameinfo.txt"),
     };
     let before = model::open(name).map_err(|e| e.to_string())?;
-    let game = own.out_dir.with_file_name("game");
-    Ok(match qc::compile(&own.qc, &own.modelname, &game, &tools) {
-        Ok(after) => {
-            *told = Some("import compiled and compared with the original".into());
-            diff(&Metrics::of(&before), &Metrics::of(&after))
-        }
-        Err((stage, why)) => vec![format!("project {stage}: {why}")],
-    })
+    // Of its own each time: an older model must not pass for this one.
+    let game = tempfile::tempdir().map_err(|e| e.to_string())?;
+    Ok(
+        match qc::compile(&own.qc, &own.modelname, game.path(), &tools) {
+            Ok(after) => {
+                *told = Some("import compiled and compared with the original".into());
+                diff(&Metrics::of(&before), &Metrics::of(&after))
+            }
+            Err((stage, why)) => vec![format!("project {stage}: {why}")],
+        },
+    )
 }

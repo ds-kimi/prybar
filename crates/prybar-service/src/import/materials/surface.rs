@@ -1,9 +1,8 @@
 use prybar_import::{Look, Origin};
-use prybar_io::safe_join;
 
 use super::textures::{Paint, Textures};
 use super::{picture, vmt, Status, WrittenMaterial};
-use crate::texture::{find_vmt, normalize, write_file};
+use crate::texture::{find_vmt, normalize};
 use crate::Result;
 
 /// Written, the checker would hide the real one in the game.
@@ -16,7 +15,7 @@ pub fn write(name: &str, look: &Look, textures: &mut Textures<'_>) -> Result<Wri
     let path = normalize(&format!("{folder}/{name}"));
     let mut out = WrittenMaterial::missing(name, &path);
     let lost = picture::lost(&textures.import.images, look);
-    if !to.overwrite && to.marks.edited(&out.vmt).is_some() {
+    if !to.overwrite && to.marks.edited(&out.vmt, false).is_some() {
         // Its textures still follow the file: only the VMT is theirs.
         if !lost {
             paint(look, &path, textures)?;
@@ -31,13 +30,11 @@ pub fn write(name: &str, look: &Look, textures: &mut Textures<'_>) -> Result<Wri
         textures.warn(format!("Material {name} {LOST}"));
         return Ok(out);
     }
-    let Some(file) = safe_join(to.out, &out.vmt) else {
-        textures.warn(format!("Material {name:?} has a name no file can have"));
-        return Ok(out);
-    };
-    let paint = paint(look, &path, textures)?;
-    write_file(&file, vmt::text(look, paint)?.as_bytes())?;
-    out.status = Status::Written;
+    let text = vmt::text(look, paint(look, &path, textures)?)?;
+    match to.write_vmt(&out.vmt, text.as_bytes())? {
+        true => out.status = Status::Written,
+        false => textures.warn(format!("Material {name:?} has a name no file can have")),
+    }
     Ok(out)
 }
 
@@ -60,11 +57,12 @@ fn kept(out: &mut WrittenMaterial, look: &Look, textures: &mut Textures<'_>) -> 
     }
     let original = look.copy_of.as_deref();
     let found = original.and_then(|name| find_vmt(ir, name, to.sources).1);
-    let file = safe_join(to.out, &out.vmt);
-    let (Some((_, found)), Some(file)) = (found, file) else {
+    let Some((_, found)) = found else {
         return Ok(false);
     };
-    write_file(&file, &found.bytes)?;
+    if !to.write_vmt(&out.vmt, &found.bytes)? {
+        return Ok(false);
+    }
     out.status = Status::Written;
     out.location = Some(found.location);
     Ok(true)
