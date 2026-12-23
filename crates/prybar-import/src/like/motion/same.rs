@@ -11,8 +11,13 @@ const MOVE: f32 = 0.03;
 const TURN: f32 = 8e-3;
 
 /// Whether `clip` is what an export of sequence `seq` of `like` shows.
-/// `bones` gives the bone of `like` for each of the file's.
-pub fn same(clip: &Clip, like: &ModelIr, seq: usize, bones: &[Option<usize>]) -> bool {
+/// `bones` gives the bone of `like` for each of the file's; those `like`
+/// lacks must stay as `rest` has them.
+pub fn same(
+    clip: &Clip,
+    (like, seq): (&ModelIr, usize),
+    (bones, rest): (&[Option<usize>], &[Pose]),
+) -> bool {
     let Some(anim) = pose::animation(like, seq) else {
         return false;
     };
@@ -23,8 +28,11 @@ pub fn same(clip: &Clip, like: &ModelIr, seq: usize, bones: &[Option<usize>]) ->
     let post = pose::layer(like, seq) == Some(true);
     clip.frames.iter().enumerate().all(|(f, own)| {
         let theirs = pose::frame(&like.bones, anim, f, post).unwrap_or_default();
-        let mut pairs = own.iter().zip(bones);
-        pairs.all(|(p, j)| j.and_then(|j| theirs.get(j)).is_none_or(|q| near(p, q)))
+        let mut pairs = own.iter().zip(bones.iter().zip(rest));
+        pairs.all(|(p, (j, rest))| {
+            let q = j.map_or(Some(rest), |j| theirs.get(j));
+            q.is_none_or(|q| near(p, q))
+        })
     })
 }
 

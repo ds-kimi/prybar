@@ -3,16 +3,19 @@
 mod body;
 mod header;
 mod motion;
+mod plays;
 mod rates;
 mod shapes;
+mod turned;
 
 pub use header::header;
 pub use rates::rates;
+pub use turned::{scale, turned};
 
 use std::collections::BTreeMap;
 
-use super::load::Statement;
 use super::path::{inside, with_ending};
+use super::statement::Statement;
 use super::token::Token;
 
 /// Flex names by frame of a VTA.
@@ -40,10 +43,12 @@ pub enum What {
         lids: bool,
     },
     /// An animation, by the sequences that play it, best first. `layer`
-    /// when the QC makes it a delta one.
+    /// when the QC makes it a delta one, `made` when it changes the file
+    /// in another way.
     Motion {
         of: Vec<String>,
         layer: bool,
+        made: bool,
     },
     Collision,
     /// A ragdoll's collision.
@@ -60,7 +65,7 @@ pub struct Ref {
     pub said: String,
     /// From the folder of the QC; `None` when it lies outside.
     pub path: Option<String>,
-    /// `file line n`.
+    /// [`Token::at`].
     pub at: String,
 }
 
@@ -72,8 +77,12 @@ impl Ref {
             what,
             said: word.text.clone(),
             path: path.map(|p| with_ending(p, ending)),
-            at: format!("{} line {}", from.file, word.line),
+            at: word.at(),
         }
+    }
+
+    pub fn is_body(&self) -> bool {
+        matches!(self.what, What::Body { .. })
     }
 }
 

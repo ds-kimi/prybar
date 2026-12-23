@@ -3,9 +3,9 @@ use std::collections::HashMap;
 use prybar_import::Qc;
 use prybar_testkit::models::living;
 
-use super::folder::{over, Folder};
+use crate::moving::folder::{over, Folder};
 
-fn folder(files: &[(&str, &str)]) -> Folder {
+pub fn folder(files: &[(&str, &str)]) -> Folder {
     let each = files
         .iter()
         .map(|(n, t)| ((*n).to_owned(), (*t).to_owned()));

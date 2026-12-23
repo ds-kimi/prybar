@@ -18,7 +18,7 @@ pub fn triangle(
     let mut out = [0; 3];
     let mut flat = None;
     for (slot, i) in out.iter_mut().zip(at) {
-        let known = seen.get(&i).filter(|_| source.normal.is_some());
+        let known = seen.get(&i).filter(|_| source.normal.is_some() || to.apart);
         *slot = match known {
             Some(&v) => v,
             None => {

@@ -13,7 +13,8 @@ use crate::{Error, Options};
 pub struct Moving {
     pub clips: Vec<Clip>,
     pub attachments: Vec<Found>,
-    pub pieces: Vec<Vec<Triangle>>,
+    /// Of the collision, and whether they follow several bones.
+    pub pieces: (Vec<Vec<Triangle>>, bool),
 }
 
 /// The rate of an animation the export did not record.

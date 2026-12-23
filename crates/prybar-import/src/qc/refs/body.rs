@@ -1,7 +1,7 @@
 use super::shapes::shapes;
 use super::{Ref, What};
-use crate::qc::load::Statement;
 use crate::qc::path::stem;
+use crate::qc::statement::Statement;
 use crate::qc::token::Token;
 
 /// The files of `$body`, `$model`, `$bodygroup` and `$lod`.

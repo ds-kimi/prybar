@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use super::motion::plays;
-use crate::qc::load::Statement;
+use super::plays::plays;
+use crate::qc::statement::Statement;
 
 /// What studiomdl plays an animation at when the QC does not say.
 const RATE: f32 = 30.0;

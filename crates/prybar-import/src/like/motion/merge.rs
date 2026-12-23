@@ -59,12 +59,13 @@ fn theirs(
     ir.animations = all
         .map(|i| remap::animation(like, i, &ir.bones, bones))
         .collect();
+    let rest = anim::bind(&ir.bones);
     let mut told = Told::default();
     for (i, theirs) in like.sequences.iter().enumerate() {
         let mut seq = remap::sequence(theirs, &ir.bones, bones, chains);
         match file.remove(&lower(&theirs.name)) {
             None => told.kept.push(theirs.name.clone()),
-            Some(clip) if same(clip, like, i, &bones.like) => {}
+            Some(clip) if same(clip, (like, i), (&bones.like, &rest)) => {}
             Some(clip) => replace(ir, &mut seq, clip, (like, i), &mut told),
         }
         let still = pose::animation(like, i).is_none_or(|a| a.frames.is_empty());

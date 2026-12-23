@@ -3,11 +3,11 @@
 
 mod anims;
 mod folder;
+mod foreign;
 mod hung;
 mod keys;
 mod like;
 mod qc;
-mod qc_odd;
 mod shapes;
 
 use std::sync::Arc;

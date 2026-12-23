@@ -3,7 +3,9 @@
 mod descs;
 mod eyes;
 mod keep;
+mod only;
 mod pairs;
+mod put;
 mod shapes;
 mod twins;
 
@@ -21,7 +23,9 @@ pub fn merge(ir: &mut ModelIr, like: &ModelIr, bones: &Bones, report: &mut Impor
     let parts = labels(like);
     for (theirs, part) in parts.iter().zip(&like.body_parts) {
         for (choice, from) in theirs.choices.iter().zip(&part.models) {
-            let Some(at) = find(ir, &theirs.name, choice) else {
+            let at = find(ir, &theirs.name, choice).or_else(|| only::only(ir, like, from));
+            let Some(at) = at else {
+                only::lost((&theirs.name, choice), from, report);
                 continue;
             };
             let eyes = eyes::moved(from, (ir, like), bones, report);

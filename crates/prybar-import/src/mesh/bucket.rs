@@ -13,11 +13,15 @@ pub struct Bucket {
 }
 
 impl Bucket {
-    /// For a mesh that is not drawn: no slot, no LOD.
+    /// For a mesh that is not drawn: no slot, no LOD, and vertices as the
+    /// file joins them, which tells hulls apart where they touch.
     pub fn plain() -> Self {
         Bucket {
             slot: usize::MAX,
-            vertices: Welder::default(),
+            vertices: Welder {
+                apart: true,
+                ..Welder::default()
+            },
             lods: Vec::new(),
         }
     }

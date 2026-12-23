@@ -8,6 +8,9 @@ use crate::physics::{self, DEFAULT_MASS};
 use crate::report::ImportReport;
 use crate::Error;
 
+const RAGDOLL: &str = "The collision mesh follows several bones, as a ragdoll's does, and became \
+     one solid that does not bend: give the original model to --like to keep its ragdoll";
+
 /// The animations and sequences of `clips`.
 pub fn sequences(ir: &mut ModelIr, clips: &[Clip], report: &mut ImportReport) -> Result<(), Error> {
     let count = ("sequences", clips.len(), MAX_SEQUENCES);
@@ -41,7 +44,7 @@ pub fn idle(ir: &mut ModelIr) -> bool {
 /// The collision model of the file's own `pieces`.
 pub fn collision(
     ir: &mut ModelIr,
-    pieces: Vec<Vec<physics::Triangle>>,
+    (pieces, ragdoll): (Vec<Vec<physics::Triangle>>, bool),
     (record, like): (Option<&Record>, bool),
     report: &mut ImportReport,
 ) {
@@ -52,6 +55,9 @@ pub fn collision(
     if known.is_none() && !like {
         let what = format!("The collision model weighs {DEFAULT_MASS} kg; set $mass in the QC");
         report.notes.push(what);
+    }
+    if ragdoll && !like {
+        report.warn(RAGDOLL);
     }
     let mass = known.unwrap_or(DEFAULT_MASS);
     ir.physics = Some(physics::model(pieces, &ir.bones, mass));

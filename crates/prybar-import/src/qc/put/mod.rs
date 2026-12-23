@@ -3,12 +3,15 @@
 mod body;
 mod folder;
 mod left;
+mod made;
 mod motion;
-mod same;
+mod only;
+mod scaled;
 mod shapes;
 mod summed;
 
 pub use folder::Folder;
+pub use scaled::scale;
 
 use prybar_export::smd::physics_smd;
 
@@ -25,6 +28,8 @@ const JOINTS: &str = "a ragdoll's collision stays as it is, one collision mesh c
 pub enum Put {
     /// Written from the import.
     Text(String),
+    /// The import has this, but the file next to the QC is better.
+    Spare(String),
     /// The import has nothing for it: the file next to the QC is kept.
     Keep,
 }
@@ -37,13 +42,15 @@ pub fn all(
     warnings: &mut Vec<String>,
 ) {
     let mut used = left::Used::default();
-    let mut kept = Vec::new();
+    let (mut kept, mut made) = (Vec::new(), Vec::new());
     for one in refs {
         match put(import, (one, refs), &mut used, warnings) {
             Put::Text(text) => out.write(one, text, warnings),
+            Put::Spare(text) => made::keep((one, text), (out, files), &mut made, warnings),
             Put::Keep => kept.extend(out.keep(one, files, warnings)),
         }
     }
+    made::tell(&made, warnings);
     if !kept.is_empty() {
         let note = format!("{} {KEPT} ({})", kept.len(), some(&kept));
         import.report.notes.push(note);

@@ -14,7 +14,7 @@ use crate::read::{self, Files};
 use crate::report::ImportReport;
 use crate::skeleton;
 use crate::tree::Tree;
-use crate::{attach, origin, parts, physics, space, Error, Import, Options};
+use crate::{attach, flex, origin, parts, physics, space, Error, Import, Options};
 use merge::Moving;
 
 /// Reads a `.glb` or `.gltf` (`data`), asking `files` for the buffers it
@@ -32,7 +32,7 @@ pub fn import(data: &[u8], files: &mut dyn Files, opts: &Options) -> Result<Impo
     let clips = anim::all((&doc, known), rig, &merge::rates(opts), &mut report)?;
     let mut cx = Context::new((&doc, &tree), to, &skeleton, &mut report, known);
     let (body_parts, moving) = shapes(&mut cx, known, clips)?;
-    let flex_descs = std::mem::take(&mut cx.flexes.names);
+    let flex_descs = flex::names(&mut cx.flexes, cx.report);
     let (made, skins) = cx.slots.finish();
     let mut ir = header::header(&doc, skeleton, known, opts);
     (ir.body_parts, ir.skins, ir.flex_descs) = (body_parts, skins, flex_descs);

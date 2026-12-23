@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use prybar_export::qc::ident;
-use prybar_gltf::convention::MAX_NAME;
+use prybar_gltf::convention::{Names, MAX_NAME};
 
 use crate::limits::{MAX_FLEXES, MAX_MOVES};
 use crate::read::Mesh;
@@ -11,6 +11,10 @@ use crate::Error;
 /// one flex, as in Source.
 pub struct Flexes {
     pub names: Vec<String>,
+    /// Those that got a number, as the file and as the QC spell them.
+    pub renamed: Vec<String>,
+    taken: Names,
+    /// By the file's own spelling, in lower case.
     index: HashMap<String, u16>,
     /// Shape key values that may still be read.
     room: usize,
@@ -20,6 +24,8 @@ impl Flexes {
     pub fn new() -> Self {
         Flexes {
             names: Vec::new(),
+            renamed: Vec::new(),
+            taken: Names::default(),
             index: HashMap::new(),
             room: MAX_MOVES,
         }
@@ -31,18 +37,10 @@ impl Flexes {
         let mut out = Vec::new();
         for i in 0..count {
             let name = named[i].as_str().filter(|n| n.len() <= MAX_NAME);
-            // The QC writer cleans names the same way, so two that would
-            // meet there meet here.
-            let name = match name.filter(|n| !n.is_empty()) {
-                Some(name) => ident(name),
-                None => format!("shape_{i}"),
-            };
-            let next = self.names.len();
-            let known = self.index.entry(name.to_lowercase());
-            let at = *known.or_insert_with(|| {
-                self.names.push(name);
-                next as u16
-            });
+            let name = name.filter(|n| !n.is_empty()).map(str::to_owned);
+            let name = name.unwrap_or_else(|| format!("shape_{i}"));
+            let known = self.index.get(&name.to_lowercase()).copied();
+            let at = known.unwrap_or_else(|| self.add(&name));
             if self.names.len() > MAX_FLEXES {
                 return Err(Error::Limit(format!(
                     "The model has over {MAX_FLEXES} shape keys, the most Source allows"
@@ -51,6 +49,20 @@ impl Flexes {
             out.push(at);
         }
         Ok(out)
+    }
+
+    /// A new flex. The QC writer cleans names the same way, so two that
+    /// would meet there (all of Japanese is `_`) get a number here.
+    fn add(&mut self, name: &str) -> u16 {
+        let clean = ident(name);
+        let own = self.taken.unique(&clean, "shape");
+        if own != clean {
+            self.renamed.push(format!("{name} -> {own}"));
+        }
+        let at = self.names.len() as u16;
+        self.index.insert(name.to_lowercase(), at);
+        self.names.push(own);
+        at
     }
 
     /// Counts `more` values against the cap.

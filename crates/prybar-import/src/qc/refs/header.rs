@@ -1,6 +1,6 @@
 use prybar_mdl::ir::ModelIr;
 
-use crate::qc::load::Statement;
+use crate::qc::statement::Statement;
 
 /// The model's name and material folders are the QC's: the materials
 /// written with it must land where it looks for them.

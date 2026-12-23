@@ -1,7 +1,8 @@
 use prybar_export::smd::mesh_smd;
-use prybar_mdl::ir::ModelIr;
+use prybar_mdl::ir::{BodyPart, ModelIr};
 
 use super::left::Used;
+use super::only::only;
 use super::Put;
 use crate::qc::path::stem;
 use crate::qc::refs::{Ref, What};
@@ -26,7 +27,7 @@ pub fn put(ir: &ModelIr, (one, refs): (&Ref, &[Ref]), used: &mut Used) -> Put {
 /// The choice the QC calls `of` where it replaces it by a LOD, or gives
 /// it shapes.
 pub fn reference(ir: &ModelIr, of: &str, refs: &[Ref]) -> Option<(usize, usize)> {
-    let is = |r: &&Ref| matches!(r.what, What::Body { .. }) && stem(&r.said) == of;
+    let is = |r: &&Ref| r.is_body() && stem(&r.said) == of;
     choice(ir, refs.iter().find(is)?, refs)
 }
 
@@ -43,16 +44,18 @@ fn choice(ir: &ModelIr, one: &Ref, refs: &[Ref]) -> Option<(usize, usize)> {
         return None;
     };
     let file = stem(&one.said);
-    let named = |p: usize| {
-        let mut models = ir.body_parts[p].models.iter();
-        models.position(|m| !m.lods.is_empty() && stem(&m.name) == file)
-    };
+    let named = |p: usize| called(&ir.body_parts[p], &file);
     let mut parts = ir.body_parts.iter();
     let own = parts.position(|p| p.name.eq_ignore_ascii_case(part));
     if let Some(p) = own {
         let models = &ir.body_parts[p].models;
-        let place =
-            Some(*choice).filter(|&c| models.len() == *choices && !models[c].lods.is_empty());
+        // Not one that the QC has another file for.
+        let taken = |name: &str| {
+            refs.iter()
+                .any(|r| r.is_body() && stem(&r.said) == stem(name))
+        };
+        let free = |c: usize| !models[c].lods.is_empty() && !taken(&models[c].name);
+        let place = Some(*choice).filter(|&c| models.len() == *choices && free(c));
         if let Some(m) = named(p).or(place) {
             return Some((p, m));
         }
@@ -62,16 +65,7 @@ fn choice(ir: &ModelIr, one: &Ref, refs: &[Ref]) -> Option<(usize, usize)> {
     any.or_else(|| only(ir, refs))
 }
 
-/// The one mesh of a file, for a QC that has one too.
-fn only(ir: &ModelIr, refs: &[Ref]) -> Option<(usize, usize)> {
-    let bodies = refs.iter().filter(|r| matches!(r.what, What::Body { .. }));
-    let mut real = Vec::new();
-    for (p, part) in ir.body_parts.iter().enumerate() {
-        let each = part.models.iter().enumerate();
-        real.extend(
-            each.filter(|(_, m)| !m.lods.is_empty())
-                .map(|(m, _)| (p, m)),
-        );
-    }
-    (bodies.count() == 1 && real.len() == 1).then(|| real[0])
+fn called(part: &BodyPart, file: &str) -> Option<usize> {
+    let mut models = part.models.iter();
+    models.position(|m| !m.lods.is_empty() && stem(&m.name) == file)
 }

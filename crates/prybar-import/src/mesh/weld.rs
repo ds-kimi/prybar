@@ -22,13 +22,18 @@ pub struct Welder {
     pub vertices: Vec<Vertex>,
     /// What the flexes add to each.
     pub moves: Vec<Vec<Move>>,
-    cells: HashMap<[i64; 3], Vec<u32>>,
+    /// Keeps the vertices apart as the file has them.
+    pub apart: bool,
+    pub cells: HashMap<[i64; 3], Vec<u32>>,
 }
 
 impl Welder {
     /// The index of `v` or of a vertex like it. The first copy is kept
     /// as it is, so nothing drifts.
     pub fn add(&mut self, v: Vertex, moves: Vec<Move>) -> u32 {
+        if self.apart {
+            return self.push(v, moves);
+        }
         let (low, high) = (cell(&v, -NEAR), cell(&v, NEAR));
         for corner in 0..8 {
             let pick = |c: usize| {
@@ -50,6 +55,10 @@ impl Welder {
                 return i;
             }
         }
+        self.push(v, moves)
+    }
+
+    fn push(&mut self, v: Vertex, moves: Vec<Move>) -> u32 {
         let index = self.vertices.len() as u32;
         self.cells.entry(cell(&v, 0.0)).or_default().push(index);
         self.vertices.push(v);

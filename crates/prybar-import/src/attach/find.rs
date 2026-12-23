@@ -67,8 +67,10 @@ pub fn settle(found: Vec<Found>, report: &mut ImportReport) -> Vec<Attachment> {
 fn one(cx: &Context<'_>, i: usize, known: Option<&RecordedAttachment>) -> Found {
     let bones = &cx.skeleton.bones;
     let above = cx.joint[i].and_then(|j| cx.skeleton.of_node.get(&j));
-    let bone = named(&cx.doc.gltf.nodes[i], known, bones);
-    let bone = bone.or(above.map(|&b| usize::from(b)));
+    // Our export hangs them all from the armature: under a bone, someone
+    // put it there.
+    let bone = above.map(|&b| usize::from(b));
+    let bone = bone.or_else(|| named(&cx.doc.gltf.nodes[i], known, bones));
     let world = cx.skeleton.unpose(cx.joint[i]) * cx.space * cx.tree.world[i];
     let world = rigid(&world).map(|(turn, at)| DMat4::from_rotation_translation(turn, at));
     let bind = bones.get(bone.unwrap_or(0));

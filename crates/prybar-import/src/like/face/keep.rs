@@ -1,8 +1,9 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
-use prybar_mdl::ir::{Flex, SubModel, VertexDelta};
+use prybar_mdl::ir::{Flex, SubModel};
 
 use super::pairs::{near, pairs, NEAR};
+use super::put::{drawn, put};
 use super::shapes::{self, Shapes};
 use crate::union::Union;
 
@@ -13,7 +14,9 @@ pub fn unchanged(own: &mut SubModel, from: &SubModel) -> HashSet<i32> {
     if flexes().next().is_none() {
         return HashSet::new();
     }
-    let (mine, theirs) = (shapes::of(own), shapes::of(from));
+    let (mine, mut theirs) = (shapes::of(own), shapes::of(from));
+    let drawn = drawn(from, own.lods.len());
+    theirs.retain(|(_, vertex), _| drawn.contains(vertex));
     let twins = pairs((own, &mine), (from, &theirs));
     let edited = edited(&mine, &theirs, &twins);
     let kept = apart(flexes(), &edited);
@@ -68,34 +71,4 @@ fn edited(own: &Shapes, from: &Shapes, twins: &[Vec<u32>]) -> HashSet<i32> {
     let new = own.iter().filter(|(at, m)| big(m) && !seen.contains(*at));
     out.extend(new.map(|((desc, _), _)| *desc));
     out
-}
-
-/// Adds `flex`, of a mesh that starts at vertex `offset`, to the meshes
-/// of `own` that hold the same vertices.
-fn put(own: &mut SubModel, (flex, offset): (&Flex, i32), twins: &[Vec<u32>]) {
-    let base = usize::try_from(offset).unwrap_or(0);
-    let mut moved: HashMap<u32, &VertexDelta> = HashMap::new();
-    for d in &flex.deltas {
-        let same = twins.get(base.saturating_add(d.index.into()));
-        moved.extend(same.into_iter().flatten().map(|&t| (t, d)));
-    }
-    for mesh in &mut own.meshes {
-        let first = mesh.vertex_offset as u32;
-        let mine = moved.iter().filter_map(|(&t, &d)| {
-            let index = t
-                .checked_sub(first)
-                .filter(|&i| i < mesh.vertex_count as u32)?;
-            let index = u16::try_from(index).ok()?;
-            Some(VertexDelta { index, ..d.clone() })
-        });
-        let mut deltas: Vec<VertexDelta> = mine.collect();
-        if !deltas.is_empty() {
-            deltas.sort_by_key(|d| d.index);
-            mesh.flexes.push(Flex {
-                deltas,
-                ..flex.clone()
-            });
-            mesh.flex_count = mesh.flexes.len() as i32;
-        }
-    }
 }

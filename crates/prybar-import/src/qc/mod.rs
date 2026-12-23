@@ -8,7 +8,9 @@ mod load;
 mod path;
 mod put;
 mod refs;
+mod statement;
 mod token;
+mod words;
 
 use std::collections::HashMap;
 
@@ -29,10 +31,16 @@ impl Qc {
 
     /// Everything the QC needs: itself and its includes byte for byte,
     /// `import` under the names they use, and from `files` what the
-    /// import does not have. What does not fit goes into the report.
+    /// import does not have. What does not fit goes into the report. The
+    /// model is left at the size of those files, before any `$scale`.
     pub fn write(self, import: &mut Import, files: &mut dyn Files) -> Vec<Output> {
         let mut warnings = self.warnings;
         refs::header(&self.statements, &mut import.ir);
+        warnings.extend(refs::turned(&self.statements));
+        match refs::scale(&self.statements) {
+            1.0 => {}
+            by => put::scale(&mut import.ir, 1.0 / by),
+        }
         let refs: Vec<Ref> = refs::all(&self.statements);
         let mut out = put::Folder::new(self.files);
         put::all(import, &refs, (&mut out, files), &mut warnings);

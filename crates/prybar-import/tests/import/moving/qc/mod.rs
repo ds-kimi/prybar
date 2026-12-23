@@ -1,6 +1,10 @@
+mod changes;
+mod groups;
+mod odd;
+
 use prybar_testkit::models::living;
 
-use super::folder::{decompiled, over, Folder};
+use crate::moving::folder::{decompiled, over, Folder};
 
 /// The same words, and numbers a hair apart.
 fn alike(a: &str, b: &str) -> bool {

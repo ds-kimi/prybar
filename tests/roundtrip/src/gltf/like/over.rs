@@ -35,8 +35,13 @@ pub fn over(ir: &ModelIr, mut back: Import) -> Result<Vec<String>, String> {
         diffs.push(format!("--like {qc}: the QC changed"));
     }
     let warned = back.report.warnings[before..].iter();
-    // Expected: glTF has no eyelids and no ragdolls.
-    let known = |w: &&String| w.contains("also holds eyelids") || w.contains("ragdoll's collision");
+    // Expected: glTF has no eyelids, no ragdolls and no root motion.
+    let expected = [
+        "also holds eyelids",
+        "ragdoll's collision",
+        "stay as the files next to the QC",
+    ];
+    let known = |w: &&String| expected.iter().any(|e| w.contains(e));
     let warned = warned.filter(|w| !known(w));
     diffs.extend(warned.map(|w| format!("--like {qc}: {w}")));
     Ok(diffs)
