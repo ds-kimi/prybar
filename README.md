@@ -24,7 +24,7 @@ Prybar is a from-scratch Rust toolkit for Source engine modding. It is a desktop
 
 **What it does**
 
-- **Models:** inspect, decompile (MDL 04 to 53 to QC, SMD, VTA, VRD), compile with `studiomdl`, view in `hlmv`, export to glTF (.glb) with skeleton, skins, animations and flexes, render to PNG without a GPU, import a model edited in Blender (glTF or .blend) back to QC/SMD/VMT and compile it.
+- **Models:** inspect, decompile (MDL 04 to 53 to QC, SMD, VTA, VRD), compile with `studiomdl`, view in `hlmv`, export to glTF (.glb) with skeleton, skins, animations and flexes, render to PNG without a GPU, import a model edited in Blender (glTF or .blend) back to QC/SMD/VMT and compile it. Agents can drive Blender through a Blender MCP server and prybar for the rest.
 - **Textures and skins:** VTF to PNG and image to VTF, a skin work folder you edit in any image app, build the result into VTF and VMT files, live 3D preview in the app.
 - **Packages:** list, unpack and pack VPK and GMA (APK and HFS read), `deps` lists every file a model needs, `bundle` copies or packs them.
 - **Workshop:** publish and update Steam Workshop items, your items and stats, BBCode and preview checks, download items and whole collections into a folder.
@@ -139,6 +139,7 @@ Only the desktop app sends anonymous analytics (launch and crash events, no IDs,
 | [docs/roundtrip-report.md](docs/roundtrip-report.md) | decompile, recompile and compare results on real models |
 | [PRIVACY.md](PRIVACY.md) | what the app sends, what it never collects, how to turn it off |
 | [docs/gui/README.md](docs/gui/README.md) | desktop app: run, keys, 3D preview, Textures screen and skins |
+| [docs/agents/blender.md](docs/agents/blender.md) | edit or make a model in Blender, for agents (works with a Blender MCP server) |
 | [docs/agents/skins.md](docs/agents/skins.md) | reskin a model step by step, for agents |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | build, test, fuzz, bench |
 

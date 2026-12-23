@@ -2,7 +2,7 @@
 //! VTF files the engine can use.
 
 mod again;
-mod blend;
+mod blender;
 mod folder;
 mod foreign;
 mod kept;

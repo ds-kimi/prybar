@@ -12,7 +12,7 @@ mod rig;
 
 pub use bones::Bones;
 pub use face::merge as face;
-pub use header::{layout, merge as header};
+pub use header::{layout, lods, merge as header};
 pub use motion::{merge as motion, rate};
 pub use physics::merge as physics;
 pub use rig::{attachments, merge as rig};
