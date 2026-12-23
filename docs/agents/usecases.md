@@ -97,6 +97,16 @@ prybar --json export "garrysmod_dir.vpk:models/player/kleiner.mdl" -o out
 
 MCP: `export_model {"inputs": ["/abs/pak01_dir.vpk:models/props/crate.mdl"], "out": "/abs/out"}`. Attachments are empties named `attachment:<name>`; add `--physics` (MCP `physics: true`) to get the collision model as a mesh named `collision`, for editing it in Blender. Read `models[].notes` for anything drawn as a stand-in (pink/black checker) or left out. Do not commit or redistribute the exported files of game models.
 
+## Edit a model in Blender and put it back in the game
+
+```sh
+prybar --json export "pak01_dir.vpk:models/props/crate.mdl" -o out --physics
+# edit out/.../crate.glb in Blender, export it again as glTF
+prybar --json import edited/crate.glb -o work --like "pak01_dir.vpk:models/props/crate.mdl" -g garrysmod --compile
+```
+
+`like` keeps what glTF cannot hold (hitboxes, IK, ragdoll, includes). Read `models[].warnings` and `fixes`, then `materials[].status`: `kept` means the game already has that material, so your texture edit is not used until `--overwrite`. After `--compile`, check `compile.status` and `compile.missing`. To change the QC by hand, edit it, then import with `--like work/crate/crate.qc` so it is kept. A `.blend` can be imported directly when Blender is installed. MCP: `import_model {"inputs": ["/abs/edited/crate.glb"], "out": "/abs/work", "like": "/abs/pak01_dir.vpk:models/props/crate.mdl", "game": "garrysmod", "compile": true}`.
+
 ## Recompile a whole decompiled folder
 
 ```sh

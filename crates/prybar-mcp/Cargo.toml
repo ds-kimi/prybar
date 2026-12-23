@@ -27,6 +27,8 @@ tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "io-std"]
 workshop = ["prybar-service/workshop"]
 
 [dev-dependencies]
+prybar-gltf = { path = "../prybar-gltf" }
+prybar-testkit = { path = "../prybar-testkit" }
 rmcp = { version = "3.11.0", features = ["client"] }
 tempfile.workspace = true
 prybar-gma = { path = "../prybar-gma" }

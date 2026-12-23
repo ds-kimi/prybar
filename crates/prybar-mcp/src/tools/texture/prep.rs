@@ -4,16 +4,6 @@ use crate::params::EncodeTextureArgs;
 use prybar_service::texture::{EncodeSettings, FlagEdit, FormatChoice};
 use prybar_service::{Result, ServiceError};
 
-/// Overwriting something an agent did not make is the user's call.
-pub(super) fn confirmed(what: &str, wanted: bool, confirm: bool) -> Result<()> {
-    match wanted && !confirm {
-        true => Err(ServiceError::Usage(format!(
-            "{what} needs `confirm: true`; ask the user first"
-        ))),
-        false => Ok(()),
-    }
-}
-
 fn format(name: &str) -> Result<FormatChoice> {
     Ok(match name {
         "auto" => FormatChoice::Auto,

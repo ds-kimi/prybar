@@ -9,6 +9,7 @@ prybar [--json] [--quiet] <command> [args]
 | `inspect <model>` | Version, bones, meshes, materials, sequences of one model |
 | `decompile <inputs>... -o <dir> [-r] [--split-qc] [--flat] [--no-includes]` | QC + SMD + VTA + VRD (+ GoldSrc BMP textures), one subfolder per model mirroring the source tree, `$includemodel` models too, models in parallel |
 | `export <inputs>... -o <dir> [-r] [--flat] [--format glb\|gltf] [--units meters\|source] [--lods] [--no-animations] [--all-sequences] [--physics] [--no-includes] [--with <folder>]` | glTF 2.0: meshes, skeleton and weights, body groups, embedded textures, skins as `KHR_materials_variants`, sequences as animations (with those of `$includemodel` files), flexes as morph targets, attachments as empties; same inputs and output tree as `decompile` |
+| `import <inputs>... -o <dir> [-r] [--flat] [-g game] [--compile] [--like <mdl\|qc>] [--name <modelname>] [--units meters\|source] [--up y\|z] [--scale F] [--fps F] [--overwrite] [--no-materials]` | glTF (`.glb`, `.gltf`) or `.blend` to a studiomdl project: QC, SMD, VTA, `materials/`; `--compile` builds the MDL ([Import](#import)) |
 | `render <model> -o <png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice]... [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background transparent\|#rrggbb[aa]] [--no-includes] [--with <folder>]` | One model to a PNG with the CPU renderer (no GPU, no window); same materials as `export`; a `--sequence` the model lacks is looked for in its `$includemodel` files |
 | `deps <inputs...> [-r] [-g game] [--with <folder>]` | Every file a model needs (companions, materials, textures, `$includemodel`s, animation-event sounds) with where each was found (`loose`, `package`, `game_folder`, `game_vpk`) or `missing`; `-g` searches one configured game instead of all |
 | `bundle <inputs...> -o <dir\|out.gma\|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]` | Copies exactly those files into a game-layout folder or packs them (`--with`: a folder searched first, e.g. `skin apply` output, whose files replace the originals); exit 7 when files are missing unless `--allow-missing`; refuses a non-empty `-o` without `--overwrite`; `--skip-game` leaves out stock game content |
@@ -98,6 +99,36 @@ piece: it covers the model in viewers, so it is off by default. The
 report has `models` (`input`, `file`, `bytes`, `included`, `notes`),
 `failures` and
 `warnings`; exit codes follow `decompile` (7 when some models failed).
+
+## Import
+
+`import` reads a model made or edited in Blender (glTF 2.0 from the stock
+exporter, or a `.blend` when Blender is installed) and writes an editable
+studiomdl project per file into `<out>/<name>/`: `<name>.qc`, reference,
+LOD, physics and sequence SMDs, VTA for shape keys, `materials/` with VMT
+and VTF, and `import.json`. Inputs are files, folders or wildcards.
+
+- `--like <mdl>` takes what glTF cannot hold (hitboxes, IK, pose
+  parameters, ragdoll, includes, flex rules) from the model you exported;
+  `--like <file.qc>` keeps your QC and writes the files it names.
+- `-g <game>` keeps the materials that game already has. `--compile`
+  (needs `-g`) runs its studiomdl and reports the MDL, errors, warnings,
+  `compile.log` and `missing` files.
+- A material with `status` `kept` is one the game has, or a VMT you
+  edited: what the file says about it is not used. `--overwrite` writes it.
+- SMD, VTA and VTF files are written again on every import: edit the
+  source in Blender, not those. Hand edits are kept only in the QC and VMTs.
+- A QC in the output folder changed by hand stops that model (exit 2):
+  use `--like <that qc>` to keep it or `--overwrite` to replace it.
+- `--name`, and `--like <qc>`, take one input only.
+- `.blend` needs Blender: set `PRYBAR_BLENDER` or `blender = "<path>"` at
+  the top of the config file if it is not found. Scripts in the file never
+  run.
+
+The report has `models` (`qc`, `modelname`, `warnings`, `fixes` made to
+fit Source, `notes`, `limits`, `materials`, `textures`, `compile`),
+`failures` and `warnings`. A project that failed to compile counts as a
+failed model: exit 6 when none compiled, 7 when some did.
 
 ## Output
 

@@ -3,6 +3,7 @@
 
 mod deps;
 mod export;
+mod import;
 mod model;
 mod package;
 mod render;
@@ -13,6 +14,7 @@ mod workshop;
 
 pub use deps::{BundleArgs, DepsArgs};
 pub use export::{ExportArgs, FormatArg, UnitsArg};
+pub use import::{ImportArgs, UpArg};
 pub use model::{DecompileArgs, InspectArgs};
 pub use package::{ListArgs, PackArgs, UnpackArgs};
 pub use render::RenderArgs;
@@ -57,6 +59,9 @@ pub enum Command {
     Decompile(DecompileArgs),
     /// Export models to glTF (.glb) with skeleton, textures, skins, animations and flexes.
     Export(ExportArgs),
+    /// Turn a glTF or .blend made or edited in Blender into a studiomdl
+    /// project (QC, SMD, VTA, VMT, VTF), and compile it with `--compile`.
+    Import(ImportArgs),
     /// Render one model to a PNG without a GPU or window; missing materials show as a pink/black checker and are listed.
     Render(RenderArgs),
     /// List every file a model needs (materials, textures, included models, companions, sounds) and where each was found or that it is missing.

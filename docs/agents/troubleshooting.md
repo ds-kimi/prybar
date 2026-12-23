@@ -39,9 +39,13 @@ Read `searched`: those folders and packages were tried, in order. Missing materi
 
 Read each model's `notes`. A pink/black checker in a viewer means a material or texture was not found: export with the game configured (`games --detect --save`) or from a folder that holds `materials/`. A static model with no animations had no `.ani`/sequence data or was exported with `--no-animations`; a huge file can be shrunk with that flag. A player model with only a `ragdoll` animation: its shared `$includemodel` (`models/m_anm.mdl`...) was not found, see the `$includemodel ... not found` note; export it from the game package or configure the game. A player model's export is large (about 20 MB) because of those animations; `--no-includes` leaves them out. glTF has no visibility flag, so every body group choice is present: hide the ones whose node lacks `extras.visible`. Check a file with the Khronos validator or Blender before blaming the model.
 
+## Import looks wrong
+
+Read each model's `warnings`, `fixes` and `notes` first. A texture edit that does not show: the material's `status` is `kept` (the game or your edited VMT has it), use `--overwrite`. A model turned on its side or 40 times too small or large: a file from another tool, try `--up z`, `--units source` or `--scale`. Hitboxes, IK or a ragdoll gone: pass `--like` with the original model. A mesh that lands offset after being exported mid-pose: export from Blender in the rest position. Looking at the result: `prybar render` on the compiled MDL, with `--with <project folder>` so its materials are found.
+
 ## Limits
 
-- 64 inputs per `decompile_model` or `export_model`; the reply shows the first 50 results, failures and warnings, the rest is on disk.
+- 64 inputs per `decompile_model`, `export_model` or `import_model`; the reply shows the first 50 results, failures and warnings, the rest is on disk.
 - 64 inputs per batch `compile_model`; the reply lists failures first and at most 200 items, the counts stay exact.
 - `list_package` returns 200 entries by default and at most 5000; `total` counts every match.
 - Spec and config files over 1 MiB are refused.

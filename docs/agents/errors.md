@@ -13,7 +13,7 @@ Every failure carries a `code`, the same number as the CLI exit code. In the CLI
 | 6 | `tool` | studiomdl, hlmv or Steam failed or did not start | see `troubleshooting.md` |
 | 7 | `partial` | batch where some models were written and some failed | read `failures`; fix or skip them |
 
-When nothing was decompiled or exported the run exits with the failures' shared code (4 if they differ). Code 7 means at least one model was written.
+When nothing was decompiled, exported or imported the run exits with the failures' shared code (4 if they differ). Code 7 means at least one model was written.
 
 ## Messages by kind
 
@@ -25,8 +25,17 @@ When nothing was decompiled or exported the run exits with the failures' shared 
 | ``game `X` has no studiomdl path configured`` (or `hlmv`) | edit the config file by hand or run `games --detect --save`; MCP `config_set` cannot set tool paths |
 | `<field>: `V` is not an absolute local path` | MCP paths must be absolute; UNC and device paths are refused |
 | `<field>: expected a path of 1 to N bytes` | empty or oversized path |
-| `inputs: expected 1 to 64 items` | send at most 64 inputs per `decompile_model` or `export_model` call |
+| `inputs: expected 1 to 64 items` | send at most 64 inputs per `decompile_model`, `export_model` or `import_model` call |
 | `format: `V` is not valid, use glb or gltf` / `units: ... use meters or source` | `export_model` takes only those values |
+| `units: ... use meters or source` / `up: ... use y or z` | `import_model` takes only those values |
+| `compile needs a game: name one of the configured games` | MCP `compile` without `game`; the CLI refuses `import --compile` without `-g` first, exit 2 with `the following required arguments were not provided: --game <GAME>` on stderr |
+| `name is for one model, ...` / `a QC to keep (like) is for one model, ...` | `name` and a `.qc` as `like` take one input: import the files one by one |
+| `the QC to keep (like) has its own $modelname: ...` | leave out `name`, or edit the QC |
+| `fps and scale must be numbers above 0` | fix `--fps` / `--scale` |
+| `"X" is no model name: use a path like props/crate.mdl` | `name` is a path below `models/` |
+| `<name>.qc in the output folder was changed by hand, or is not from an import: ...` | keep it with `like` set to that QC, or replace it with `overwrite` (MCP also `confirm: true`, ask the user) |
+| `overwrite needs `confirm: true`; ask the user first` (`import_model`) | `overwrite` loses hand edits to the QC and VMTs |
+| `...: a .blend needs Blender. ...` / `PRYBAR_BLENDER is <path>, which is no file` | install Blender, set `PRYBAR_BLENDER` or the `blender` config key, or export a `.glb` from Blender and import that |
 | warning `<model>.mdl: already exported in this run, skipped` | the model was named twice; its first file stands |
 | `out: give a path, or set inline to true` | `render_model` needs `out` or `inline: true` |
 | `unknown VTF flag "X"; known: ...` | `texture --flag`, `encode_texture` `flags_set`/`flags_clear`: use a listed name or a number such as `0x200` |
@@ -95,7 +104,7 @@ Entries in `case_collisions` differ only in letter case: on Windows the last one
 
 ### not_found (3)
 
-`not found: <path>`: the model, package, QC, spec or the inner entry of `pkg:inner` does not exist. Use `list --filter` to see the real entry names. Also `not found: materials/<name>.vtf` (`texture --material`: no search root holds it; configure the game with `games --detect --save`) and `not found: Workshop item N among your items` (`workshop item`: wrong id or game, or not your item).
+`not found: no .glb, .gltf or .blend matches <arg>` (`import`): the folder or wildcard holds none (`-r` for subfolders). `not found: <path>`: the model, package, QC, spec or the inner entry of `pkg:inner` does not exist. Use `list --filter` to see the real entry names. Also `not found: materials/<name>.vtf` (`texture --material`: no search root holds it; configure the game with `games --detect --save`) and `not found: Workshop item N among your items` (`workshop item`: wrong id or game, or not your item).
 
 ### invalid_input (4)
 
@@ -104,6 +113,9 @@ Format of the message: `<input>: <detail>`.
 | Detail | Cause and fix |
 |---|---|
 | `not an MDL file (magic ...)` | wrong file; check with `inspect` on another one |
+| `only .glb, .gltf and .blend files can be imported` | `import` was given another file type |
+| `Not a valid glTF: ...`, `Accessor N ...`, `Buffer N has no data`, `Cannot read <file>, which the file needs: ...` | damaged or incomplete glTF; export it again, keep the `.bin` and images next to a `.gltf` |
+| `The model has N <what>, Source allows M. ...` / `The skeleton has N bones, Source allows 128. ...` / `... more than 65535 vertices ...` | a studiomdl limit: follow the advice in the message in Blender (fewer bones or materials, split the object) |
 | `skin.json: <file>: path leaves the work folder` | a hand-edited `skin.json` names a file outside the work folder; `skin status`/`apply` refuse it. Extract again |
 | `MDL version N is not supported yet` | version outside 04-53 or a variant not implemented |
 | `<what> has invalid value N` | corrupt or modified model; check the `.vvd`/`.vtx` match the `.mdl` |
@@ -146,12 +158,13 @@ Format of the message: `<input>: <detail>`.
 | Message | Cause and fix |
 |---|---|
 | `cannot start <exe>: <os error>` | the configured studiomdl or hlmv path does not exist or is not executable (on Linux and macOS it is a Windows exe: use Wine) |
+| `Blender could not export the file: ...` | the `.blend` is damaged or from a newer Blender; open it in Blender and export a `.glb` yourself |
 | `steam: <detail>` | Steam is not running, not signed in, or the app is not owned; start Steam and retry |
 | `tool task failed: ...` | the task crashed; retry |
 | `update check: <detail>` | `self-update` could not reach GitHub; check the network and retry |
 | `network: ...`, `no release asset for ...`, `cannot install here: ...` | `self-update` download or install failed; use the release page |
 
-A compile that ran but failed is not an MCP error: `compile_model` returns `success: false` with the studiomdl log. The CLI exits 6 for it. In a batch, a failed QC, a missing input (`no .qc matches <arg>`) or a studiomdl that will not start is an item with `status: failed` and its `code`; the call still succeeds. `qc or inputs: expected 1 to 64 paths`: send `qc` or 1-64 `inputs`.
+A failed `import` compile is in `models[].compile` (`status`, `code`, `errors`, `log`), not in `failures`; the CLI exits 6, or 7 when other models compiled; `import_model` counts them in `compile_failed`. A compile that ran but failed is not an MCP error: `compile_model` returns `success: false` with the studiomdl log. The CLI exits 6 for it. In a batch, a failed QC, a missing input (`no .qc matches <arg>`) or a studiomdl that will not start is an item with `status: failed` and its `code`; the call still succeeds. `qc or inputs: expected 1 to 64 paths`: send `qc` or 1-64 `inputs`.
 
 ### partial (7) and internal (1)
 

@@ -63,7 +63,7 @@ impl Env {
 }
 
 fn check(opts: &ImportOptions, count: usize, qc: bool) -> Result<()> {
-    let bad_rate = |fps: f32| !(fps.is_finite() && fps > 0.0);
+    let bad = |n: f64| !(n.is_finite() && n > 0.0);
     let wrong = [
         (
             opts.compile && opts.game.is_none(),
@@ -82,8 +82,8 @@ fn check(opts: &ImportOptions, count: usize, qc: bool) -> Result<()> {
             "the QC to keep (like) has its own $modelname: leave out name, or edit the QC",
         ),
         (
-            opts.fps.is_some_and(bad_rate),
-            "fps must be a number above 0",
+            opts.fps.is_some_and(|f| bad(f.into())) || opts.scale.is_some_and(bad),
+            "fps and scale must be numbers above 0",
         ),
     ];
     match wrong.iter().find(|w| w.0) {

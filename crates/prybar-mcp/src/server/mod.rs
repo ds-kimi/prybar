@@ -15,6 +15,7 @@ impl Prybar {
         Self {
             tool_router: Self::model_router()
                 + Self::export_router()
+                + Self::import_router()
                 + Self::render_router()
                 + Self::deps_router()
                 + Self::texture_router()
