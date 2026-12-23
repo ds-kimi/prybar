@@ -3,6 +3,7 @@ use prybar_gltf::{labels, switches};
 use prybar_mdl::ir::ModelIr;
 
 use super::boxes;
+use crate::report::ImportReport;
 
 /// Model-wide settings. `$modelname` stays the file's, and so do the
 /// material folders an export recorded.
@@ -41,5 +42,17 @@ pub fn layout(like: &ModelIr) -> Record {
         body_parts: labels(like),
         lods: switches(like),
         ..Record::default()
+    }
+}
+
+/// Tells of LODs that `like` has and the file does not: an export leaves
+/// them out unless asked, and nothing else would say they are gone.
+pub fn lods(ir: &ModelIr, like: &ModelIr, report: &mut ImportReport) {
+    let (now, before) = (switches(ir).len(), switches(like).len());
+    if now < before {
+        report.warn(format!(
+            "The --like model has {before} LODs and the file {now}: the others are gone. Export \
+             the model with its LODs to keep them"
+        ));
     }
 }

@@ -1,9 +1,10 @@
 //! What an export records and Blender drops by default.
 
+use prybar_gltf::{export, Options};
 use prybar_testkit::models::living;
 
 use crate::moving::{merged, whole};
-use crate::support::{rig, strip_extras};
+use crate::support::{rig, strip_extras, File};
 
 /// Body groups, choices and LOD distances come from the other model when
 /// the file lost its record.
@@ -32,6 +33,18 @@ fn groups_and_distances_without_a_record() {
     };
     assert_eq!(groups(&back), groups(&like));
     assert_eq!(prybar_gltf::switches(&back), prybar_gltf::switches(&like));
+}
+
+/// LODs an export left out do not vanish in silence.
+#[test]
+fn lost_lods_are_told() {
+    let like = rig();
+    let told = |file: &File| {
+        let warnings = merged(file, &like).report.warnings;
+        warnings.iter().filter(|w| w.contains("LODs")).count()
+    };
+    let plain = export(&like, &Options::default()).into();
+    assert_eq!((told(&whole(&like)), told(&plain)), (0, 1));
 }
 
 /// A ragdoll never names a root it has no solid for.
