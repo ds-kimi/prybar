@@ -71,6 +71,14 @@ fn a_bind_pose_is_made_up() {
     let back = read(&whole(&ir)).unwrap();
     assert!(back.made_idle);
     assert_eq!(back.ir.sequences[0].name, "idle");
+    // It would hide the `idle` of an included model.
+    let shared = prybar_mdl::ir::IncludeModel {
+        path: "models/shared.mdl".into(),
+        ..Default::default()
+    };
+    ir.include_models = vec![shared];
+    let names = read(&whole(&ir)).unwrap().ir.sequences;
+    assert_eq!(names[0].name, "prybar_bind_pose");
     let shown = pose::frame(&back.ir.bones, &back.ir.animations[0], 0, false).unwrap();
     for (bone, pose) in ir.bones.iter().zip(&shown) {
         let moved = Vec3::from_array(bone.position).distance(Vec3::from_array(pose.position));

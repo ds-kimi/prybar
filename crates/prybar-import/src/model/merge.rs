@@ -37,6 +37,7 @@ pub fn merge(
     defaults::collision(ir, moving.pieces, (record, opts.like.is_some()), report);
     if let Some(like) = &opts.like {
         let bones = Bones::new(&ir.bones, &like.bones, report);
+        like::size(&ir.bones, &like.bones, &bones, report);
         like::header(ir, like, record);
         like::lods(ir, like, report);
         let hung = like::attachments(&mut moving.attachments, &ir.bones, like, &bones);
