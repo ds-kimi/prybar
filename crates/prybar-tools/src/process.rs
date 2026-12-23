@@ -2,7 +2,7 @@
 
 use std::io::Read;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -30,24 +30,32 @@ pub fn run(
     let mut child = cmd
         .spawn()
         .map_err(|source| ToolError::Spawn { exe, source })?;
+    let status = wait(&mut child, limit, cancel).map_err(io)??;
+    let mut said = Vec::new();
+    let file = std::fs::File::open(log).map_err(io)?;
+    file.take(MAX_LOG).read_to_end(&mut said).map_err(io)?;
+    Ok((status.success(), said))
+}
+
+fn wait(
+    child: &mut Child,
+    limit: Duration,
+    cancel: &AtomicBool,
+) -> std::io::Result<Result<ExitStatus, ToolError>> {
     let start = Instant::now();
-    let status = loop {
-        if let Some(status) = child.try_wait().map_err(io)? {
-            break status;
+    loop {
+        if let Some(status) = child.try_wait()? {
+            return Ok(Ok(status));
         }
         let cancelled = cancel.load(Ordering::Relaxed);
         if cancelled || start.elapsed() > limit {
             let _ = child.kill();
             let _ = child.wait();
-            return Err(match cancelled {
+            return Ok(Err(match cancelled {
                 true => ToolError::Cancelled,
                 false => ToolError::Timeout(limit.as_secs()),
-            });
+            }));
         }
         std::thread::sleep(POLL);
-    };
-    let mut said = Vec::new();
-    let file = std::fs::File::open(log).map_err(io)?;
-    file.take(MAX_LOG).read_to_end(&mut said).map_err(io)?;
-    Ok((status.success(), said))
+    }
 }

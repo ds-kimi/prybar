@@ -1,0 +1,54 @@
+---
+source: crates/prybar-service/tests/import/project.rs
+expression: "std::fs::read_to_string(&model.qc).unwrap()"
+---
+$modelname "test/living.mdl"
+$surfaceprop "flesh"
+$illumposition 0 0 0
+$eyeposition 0 0 0
+$model "body" "a.smd" {
+  flexfile "a.vta" {
+    defaultflex frame 0
+    flex "smileL" frame 1
+    flex "smileR" frame 2
+    flex "frown" frame 3
+  }
+  flexcontroller default range 0 1 smileL
+  flexcontroller default range 0 1 smileR
+  flexcontroller default range 0 1 frown
+  %smileL = smileL
+  %smileR = smileR
+  %frown = frown
+}
+$lod 0 {
+  replacemodel "a.smd" "a_lod1.smd"
+}
+
+$definebone "root" "" 0 0 0 0 0 0 0 0 0 0 0 0
+$definebone "arm" "root" 0 0 10 0 90 0 0 0 0 0 0 0
+$attachment "muzzle" "arm" 1 2 3 rotate 0 90 0
+$attachment "eyes" "root" 0 -4 5 rotate 0 0 0
+
+$animation "a_swing" "swing.smd" {
+  fps 15
+}
+$animation "a_look" "look.smd" {
+  fps 15
+}
+$sequence "swing" {
+  "a_swing"
+  loop
+  activity "ACT_WALK" 3
+  fadein 0.2
+  fadeout 0.2
+}
+$sequence "look" {
+  "a_look"
+  fadein 0.2
+  fadeout 0.2
+}
+
+$collisionmodel "living_physics.smd" {
+  $mass 42
+  $concave
+}

@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 pub struct Placed {
     pub taken: HashSet<String>,
     pub warnings: Vec<String>,
+    /// What a warning puts after a stem; `None` is `.mdl`.
+    pub ending: Option<&'static str>,
 }
 
 /// Output folder of one model. The default mirrors the input tree
@@ -31,9 +33,9 @@ pub fn place(
     let dir = unique(&mut placed.taken, base.clone());
     if dir != base {
         let (b, d) = (base.display(), dir.display());
-        placed
-            .warnings
-            .push(format!("{stem}.mdl: {b} is already used, wrote to {d}"));
+        let ending = placed.ending.unwrap_or(".mdl");
+        let w = format!("{stem}{ending}: {b} is already used, wrote to {d}");
+        placed.warnings.push(w);
     }
     dir
 }

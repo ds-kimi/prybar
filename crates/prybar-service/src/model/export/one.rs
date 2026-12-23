@@ -1,12 +1,11 @@
 use super::jobs::Job;
 use super::{save, ExportOptions, ExportedModel};
-use crate::model::batch::{failure, CANCELLED};
+use crate::model::batch::{cancelled, failure};
 use crate::model::include::{merge, Included};
 use crate::model::{load, Failure, IncludedFile};
 use crate::source::{Batch, Origin};
 use crate::texture::{GltfTextures, Sources};
 use std::path::PathBuf;
-use std::sync::atomic::Ordering;
 
 /// Where textures are searched for `stem`: the model's own tree or
 /// package first, then the configured games.
@@ -33,7 +32,7 @@ pub fn run(
     progress: &(dyn Fn(&str) + Sync),
 ) -> Result<ExportedModel, Failure> {
     let input = format!("{}.mdl", job.stem);
-    if let Some(f) = cancel_failure(opts, &input) {
+    if let Some(f) = cancelled(opts.cancel.as_ref(), &input) {
         return Err(f);
     }
     progress(&input);
@@ -46,16 +45,6 @@ pub fn run(
             notes,
         })
         .map_err(|e| failure(&input, &e))
-}
-
-/// The failure of a model skipped by a cancel, if one was asked for.
-fn cancel_failure(opts: &ExportOptions, input: &str) -> Option<Failure> {
-    let asked = opts.cancel.as_ref()?.load(Ordering::Relaxed);
-    asked.then(|| Failure {
-        input: input.to_owned(),
-        error: CANCELLED.to_owned(),
-        code: crate::ExitCode::Partial as u8,
-    })
 }
 
 type Converted = (PathBuf, u64, Vec<IncludedFile>, Vec<String>);

@@ -1,6 +1,8 @@
 mod batch;
+mod compile;
 
-pub use batch::run_all;
+pub use batch::{run_all, studiomdl};
+pub use compile::compile;
 
 use crate::compare::diff;
 use crate::metrics::Metrics;
@@ -77,17 +79,11 @@ fn looks(shipped: &Drawn, rebuilt: &Drawn) -> Result<(), String> {
     Err(format!("render: {:.1}% of pixels changed", changed * 100.0))
 }
 
-type StageErr = (&'static str, String);
+pub type StageErr = (&'static str, String);
 
 fn rebuild(ir: &mut ModelIr, tmp: &Path, tools: &Tools) -> Result<ModelIr, StageErr> {
-    let (dec, game) = (tmp.join("dec"), tmp.join("game"));
+    let dec = tmp.join("dec");
     write_model(ir, &dec, false).map_err(|e| ("decompile", e.to_string()))?;
-    std::fs::create_dir_all(&game).map_err(|e| ("io", e.to_string()))?;
-    std::fs::copy(tools.gameinfo, game.join("gameinfo.txt")).map_err(|e| ("io", e.to_string()))?;
     let qc = batch::qc_in(&dec).ok_or(("decompile", "no .qc written".to_owned()))?;
-    crate::process::compile(tools.studiomdl, &game, &qc).map_err(|e| ("compile", e))?;
-    let name = ir.name.replace('\\', "/");
-    let stem = game.join("models").join(name.trim_end_matches(".mdl"));
-    let stem = stem.to_string_lossy().into_owned();
-    load(Origin::Disk, &stem).map_err(|e| ("reparse", e.to_string()))
+    compile(&qc, &ir.name, &tmp.join("game"), tools)
 }

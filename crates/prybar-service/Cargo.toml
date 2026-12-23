@@ -35,6 +35,7 @@ workshop = ["prybar-workshop/workshop"]
 [dev-dependencies]
 prybar-testkit = { path = "../prybar-testkit" }
 tempfile.workspace = true
+insta = "1"
 
 [lints]
 workspace = true
@@ -42,6 +43,10 @@ workspace = true
 [[test]]
 name = "import"
 path = "tests/import/main.rs"
+
+[[test]]
+name = "import_compile"
+path = "tests/import_compile/main.rs"
 
 [[test]]
 name = "source"

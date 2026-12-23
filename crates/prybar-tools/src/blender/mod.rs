@@ -2,6 +2,7 @@
 
 mod export;
 mod find;
+mod installed;
 
 pub use export::{export_glb, Exported};
 pub use find::find;

@@ -26,7 +26,7 @@ pub use info::{texture_info, TextureInfo};
 pub(crate) use lookup::find_vmt;
 pub use lookup::{materials, MaterialReport};
 pub(crate) use patch::{chain_with_paths, get as patch_get, Broken};
-pub(crate) use roots::tree_root;
+pub(crate) use roots::{file as file_in, tree_root};
 pub use sources::{Found, Located, Place, Sources};
 pub(crate) use vmt::truthy;
 pub use vmt::{base_texture, set as vmt_set};

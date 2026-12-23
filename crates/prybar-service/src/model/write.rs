@@ -7,16 +7,29 @@ use std::path::Path;
 /// Names come from the model, so each goes through `safe_join` and a
 /// name that would escape `dir` is skipped with a note.
 pub fn write_model(ir: &mut ModelIr, dir: &Path, split_qc: bool) -> Result<usize> {
-    let mut files: Vec<(String, Vec<u8>)> = decompile_files(ir, QcOptions { split: split_qc })
-        .into_iter()
-        .map(|f| (f.name, f.text.into_bytes()))
-        .collect();
+    let files = model_files(ir, split_qc);
+    put(&files, dir, &mut ir.notes)
+}
+
+/// Name and bytes of every decompiled file of `ir`.
+pub(crate) fn model_files(ir: &ModelIr, split_qc: bool) -> Vec<(String, Vec<u8>)> {
+    let text = decompile_files(ir, QcOptions { split: split_qc }).into_iter();
+    let mut files: Vec<_> = text.map(|f| (f.name, f.text.into_bytes())).collect();
     files.extend(prybar_export::goldsrc::texture_files(ir));
+    files
+}
+
+/// Writes `files` under `dir`, except those with a name that leaves it.
+pub(crate) fn put(
+    files: &[(String, Vec<u8>)],
+    dir: &Path,
+    notes: &mut Vec<String>,
+) -> Result<usize> {
     std::fs::create_dir_all(dir).map_err(|e| ServiceError::io(dir, e))?;
     let mut written = 0;
     for (name, bytes) in files {
-        let Some(path) = prybar_io::safe_join(dir, &name) else {
-            ir.notes.push(format!("skipped unsafe file name {name:?}"));
+        let Some(path) = prybar_io::safe_join(dir, name) else {
+            notes.push(format!("skipped unsafe file name {name:?}"));
             continue;
         };
         if let Some(parent) = path.parent() {

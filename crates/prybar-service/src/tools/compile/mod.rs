@@ -44,7 +44,8 @@ fn studiomdl_for(game_name: &str, qc: &Path) -> Result<(Game, PathBuf)> {
     studiomdl(game_name)
 }
 
-fn studiomdl(game_name: &str) -> Result<(Game, PathBuf)> {
+/// The game called `game_name` and its studiomdl, or why there is none.
+pub(crate) fn studiomdl(game_name: &str) -> Result<(Game, PathBuf)> {
     let g = game(game_name)?;
     let studiomdl = g.studiomdl.clone().ok_or_else(|| {
         tool_error(ToolError::MissingTool {

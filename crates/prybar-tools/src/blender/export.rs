@@ -46,8 +46,13 @@ pub fn export_glb(
         .current_dir(dir.path());
     let (ok, log) = process::run(&mut cmd, &dir.path().join("log"), LIMIT, cancel)?;
     let log = String::from_utf8_lossy(&log);
-    let said = log.lines().rev().find_map(|l| l.strip_prefix("PRYBAR_JSON "));
-    let done = said.filter(|_| ok).and_then(|s| serde_json::from_str(s).ok());
+    let said = log
+        .lines()
+        .rev()
+        .find_map(|l| l.strip_prefix("PRYBAR_JSON "));
+    let done = said
+        .filter(|_| ok)
+        .and_then(|s| serde_json::from_str(s).ok());
     let mut done: Exported = done.ok_or_else(|| ToolError::Blender(why(&log)))?;
     done.glb = std::fs::read(&glb).map_err(|e| ToolError::io(&glb, e))?;
     Ok(done)

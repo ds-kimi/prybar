@@ -1,5 +1,5 @@
 use super::read::{Glb, Scene};
-use super::{blender, compare, facts, import, like};
+use super::{blender, compare, facts, import, like, project};
 use prybar_import::Origin;
 use prybar_service::model::{export, ExportOptions, GltfOptions};
 use rayon::prelude::*;
@@ -22,13 +22,16 @@ pub fn run(model: &str, out: &Path, includes: bool) -> Outcome {
     facts.push(facts::picture(&pictures.0, &pictures.1)?);
     let mut diffs = compare::diff(&a, &b);
     diffs.extend(imported((&a, &glb), &sent)?);
+    let mut compiled = None;
     // Included sequences are another model's: `--like` has its own only.
     if !includes {
-        diffs.extend(like::check(model, &sent.with_extension("back.glb"))?);
+        let back = sent.with_extension("back.glb");
+        diffs.extend(like::check(model, &back)?);
+        diffs.extend(project::check(model, &back, &mut compiled)?);
     }
     let broken = facts.iter().filter(|f| !f.1);
     diffs.extend(broken.map(|f| format!("not true: {} ({})", f.0, f.2)));
-    let lines = facts.iter().map(facts::line).collect();
+    let lines = facts.iter().map(facts::line).chain(compiled).collect();
     Ok((diffs, lines))
 }
 

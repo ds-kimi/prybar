@@ -4858,6 +4858,7 @@ name = "prybar-service"
 version = "0.5.0"
 dependencies = [
  "image",
+ "insta",
  "prybar-apk",
  "prybar-export",
  "prybar-gltf",

@@ -6,6 +6,9 @@ use super::{picture, vmt, Status, WrittenMaterial};
 use crate::texture::{find_vmt, normalize, write_file};
 use crate::Result;
 
+/// Written, the checker would hide the real one in the game.
+const LOST: &str = "was missing when the model was exported and still is: not written";
+
 /// Writes material `name`, or tells why there is no need to.
 pub fn write(name: &str, look: &Look, textures: &mut Textures<'_>) -> Result<WrittenMaterial> {
     let (ir, to) = (&textures.import.ir, textures.to);
@@ -13,24 +16,28 @@ pub fn write(name: &str, look: &Look, textures: &mut Textures<'_>) -> Result<Wri
     let path = normalize(&format!("{folder}/{name}"));
     let mut out = WrittenMaterial::missing(name, &path);
     let lost = picture::lost(&textures.import.images, look);
+    if !to.overwrite && to.marks.edited(&out.vmt).is_some() {
+        // Its textures still follow the file: only the VMT is theirs.
+        if !lost {
+            paint(look, &path, textures)?;
+        }
+        (out.status, out.location) = (Status::Kept, Some(to.out.display().to_string()));
+        return Ok(out);
+    }
     if (!to.overwrite || lost) && kept(&mut out, look, textures)? {
         return Ok(out);
     }
     if lost {
-        // Written, the checker would hide the real one in the game.
-        textures.warn(format!(
-            "Material {name} was missing when the model was exported and still is: not written"
-        ));
+        textures.warn(format!("Material {name} {LOST}"));
         return Ok(out);
     }
-    match safe_join(to.out, &out.vmt) {
-        Some(file) => {
-            let text = vmt::text(look, paint(look, &path, textures)?)?;
-            write_file(&file, text.as_bytes())?;
-            out.status = Status::Written;
-        }
-        None => textures.warn(format!("Material {name:?} has a name no file can have")),
-    }
+    let Some(file) = safe_join(to.out, &out.vmt) else {
+        textures.warn(format!("Material {name:?} has a name no file can have"));
+        return Ok(out);
+    };
+    let paint = paint(look, &path, textures)?;
+    write_file(&file, vmt::text(look, paint)?.as_bytes())?;
+    out.status = Status::Written;
     Ok(out)
 }
 

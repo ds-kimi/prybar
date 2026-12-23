@@ -129,6 +129,10 @@ every exemption. Keep the overrun as small as you can.
   `~/Library/Application Support`, `$XDG_CONFIG_HOME` or `~/.config`);
   `PRYBAR_CONFIG` points it at another file. On Linux/macOS studiomdl and
   hlmv run through `PRYBAR_WINE` (default `wine` on PATH).
+- `.blend` files are read by Blender: `PRYBAR_BLENDER`, else `blender = "<path>"`
+  at the top of that config, else `PATH`, else where its installers put it.
+  The tests that need it (`prybar-tools` `tests/blender/`, `prybar-service`
+  `tests/import/blend.rs`) print `skip:` without one.
 - `prybar-mdl` `tests/gmod_anim/` decodes every animation of the GMod VPK
   (with the model's `.ani` when present); run it with `--release`, it is
   slow in debug builds.
@@ -144,6 +148,9 @@ every exemption. Keep the overrun as small as you can.
   `tests/render/snapshots/` (a few pixels of tolerance). After an intended
   change, regenerate them with `PRYBAR_BLESS=1 cargo test -p prybar-render`
   and look at every image before committing.
+- `prybar-service` `tests/import/` imports synthetic models and compares the
+  project with `insta` snapshots; `tests/import_compile/` runs a shell script in
+  place of studiomdl, so it checks what is passed on and reported, not a compile.
 - QC golden tests (`prybar-export` `tests/qc/`) use `insta` snapshots in
   `tests/qc/snapshots/`. After an intended QC change, regenerate them with
   `INSTA_UPDATE=always cargo test -p prybar-export --test qc` and review
@@ -239,7 +246,9 @@ bones and bind pose, vertices (position, normal, UV, weights, shape key moves), 
 animation key, attachments, the collision mesh, and a Blender render of both. Each copy is also imported and its
 materials written as VMT and VTF: skins, alpha and every texture pixel must match what was exported. Imported over the
 original MDL it must give that model back, and over its decompiled QC the files that QC names. A copy saved in a pose
-must import as the same model. It also measures what Blender changes (dropped extras, renamed images, 24 fps
+must import as the same model. The import a user runs then writes two projects, one with the MDL as `like` and one over
+the QC of the first, which must agree; with a `studiomdl` configured the first is compiled and compared with the
+original, else the report says it was not. It also measures what Blender changes (dropped extras, renamed images, 24 fps
 resampling...) and fails when a Blender update changes one of those. `--includes` adds `$includemodel` sequences:
 minutes instead of seconds for an NPC. `PRYBAR_BLENDER` picks another Blender than the one on `PATH`. The report
 goes to `target/roundtrip/`, the files and renders to `target/roundtrip/gltf/`.
