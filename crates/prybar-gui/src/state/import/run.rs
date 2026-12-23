@@ -29,12 +29,12 @@ pub fn import(
 impl AppState {
     /// Brings `path` to the Import screen's input field.
     pub fn give_import(&mut self, path: PathBuf, cx: &mut Context<Self>) {
-        if path.is_file() {
-            self.remember(path.clone());
-        }
         if self.import.given.is_some() {
             // Several at once: the field holds one, so the first stays.
             return self.toast(ToastKind::Error, ONE_INPUT.into(), cx);
+        }
+        if path.is_file() {
+            self.remember(path.clone());
         }
         self.import.given = Some(path);
         self.navigate(Screen::Import, cx);

@@ -34,3 +34,12 @@ impl Buffer {
         self.select_to(text.len(), false);
     }
 }
+
+impl super::TextInput {
+    /// The user choosing the text in a dialog: an edit, so what is wrong
+    /// with it shows.
+    pub fn choose_text(&mut self, text: &str, cx: &mut gpui::Context<Self>) {
+        self.set_text(text, cx);
+        self.touched = true;
+    }
+}

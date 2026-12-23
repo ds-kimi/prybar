@@ -13,6 +13,7 @@ use std::sync::atomic::Ordering;
 use prybar_service::import::ImportReport;
 
 pub use run::import;
+use shown::project;
 pub use shown::{compiled, showable};
 
 use super::{AppState, Screen};
@@ -36,6 +37,8 @@ pub struct Panel {
     pub report: Option<ImportReport>,
     /// Why the last import could not run at all.
     pub error: Option<String>,
+    /// The full size view was opened from this screen.
+    pub full: bool,
     /// Index into the report of the model in the 3D view.
     pub shown: usize,
     /// Counts imports, so the 3D view loads a model compiled again.
@@ -56,16 +59,15 @@ impl AppState {
     /// The compiled model the Import screen shows in 3D, also at full
     /// size when that was opened from there.
     pub fn imported_shown(&self) -> Option<Subject> {
-        let full = self.screen == Screen::ModelPreview;
-        let from_import = full && self.history.last() == Some(&Screen::Import);
-        if self.screen != Screen::Import && !from_import {
+        let full = self.screen == Screen::ModelPreview && self.import.full;
+        if self.screen != Screen::Import && !full {
             return None;
         }
         let report = self.import.report.as_ref()?;
         let path = showable(report, self.import.shown)?.clone();
         Some(Subject {
             path,
-            with: Some(report.models[self.import.shown].out_dir.clone()),
+            with: project(&report.models[self.import.shown]),
             run: self.import.runs,
         })
     }

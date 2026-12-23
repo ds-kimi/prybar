@@ -9,6 +9,7 @@ use gpui::TestAppContext;
 
 use super::Request;
 use crate::state::batch::ItemState;
+use crate::state::Screen;
 
 fn request(dir: &Path) -> Request {
     Request {
@@ -48,6 +49,35 @@ fn a_folder_settles_file_by_file(cx: &mut TestAppContext) {
         let shown = s.imported_shown().expect("a compiled model");
         assert_eq!(shown.path, tmp.path().join("sample.mdl"));
         assert_eq!(shown.with, Some(tmp.path().join("out")));
+    });
+}
+
+/// Full size shows the import only when opened from its 3D view; the
+/// palette's 3D preview is the open document's. A refused file is no
+/// recent one.
+#[gpui::test]
+fn full_size_is_the_imports_only_from_its_view(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let file = |n: &str| tmp.path().join(n);
+    for name in ["c.glb", "d.glb"] {
+        std::fs::write(file(name), b"").expect("written");
+    }
+    let state = crate::state::tests::fake_state(cx);
+    state.update(cx, |s, cx| {
+        s.give_import(file("c.glb"), cx);
+        s.give_import(file("d.glb"), cx);
+        assert_eq!(s.recent, [file("c.glb")]);
+        s.import.compile = true;
+        s.run_import(request(tmp.path()), cx);
+    });
+    cx.run_until_parked();
+    state.update(cx, |s, cx| {
+        assert!(s.imported_shown().is_some());
+        s.navigate(Screen::ModelPreview, cx);
+        assert_eq!(s.imported_shown(), None);
+        s.import.full = true;
+        assert!(s.imported_shown().is_some());
     });
 }
 

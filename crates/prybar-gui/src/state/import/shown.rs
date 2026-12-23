@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use prybar_service::import::{ImportReport, ImportedModel};
+use prybar_service::import::{ImportReport, ImportedModel, Status, WrittenMaterial};
 
 /// The compiled model in the game, when there is one.
 pub fn compiled(m: &ImportedModel) -> Option<&PathBuf> {
@@ -16,4 +16,14 @@ pub fn showable(report: &ImportReport, ix: usize) -> Option<&PathBuf> {
     let later = &report.models[ix + 1..];
     let lost = later.iter().any(|m| compiled(m) == Some(mdl));
     (!lost).then_some(mdl)
+}
+
+/// The project folder, when materials are there that the game lacks. If
+/// it has them all, copies of an older import must not hide them.
+pub fn project(m: &ImportedModel) -> Option<PathBuf> {
+    let dir = m.out_dir.display().to_string();
+    let mut all = m.materials.iter();
+    let here =
+        |k: &WrittenMaterial| k.status == Status::Written || k.location.as_ref() == Some(&dir);
+    all.any(here).then(|| m.out_dir.clone())
 }

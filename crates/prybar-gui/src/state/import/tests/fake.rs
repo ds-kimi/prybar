@@ -2,7 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use prybar_service::import::{inputs, Compiled, ImportOptions, ImportReport, ImportedModel};
+use prybar_service::import::{
+    inputs, Compiled, ImportOptions, ImportReport, ImportedModel, Status, WrittenMaterial,
+};
 use prybar_service::model::Failure;
 use prybar_service::tools::{CompileItem, Game};
 use prybar_tools::compile::CompileReport;
@@ -47,7 +49,12 @@ fn model(file: &Path, opts: &ImportOptions) -> ImportedModel {
         notes: text("idle made from the bind pose"),
         skins: Vec::new(),
         limits: Vec::new(),
-        materials: Vec::new(),
+        materials: vec![WrittenMaterial {
+            name: "a".into(),
+            status: Status::Written,
+            vmt: "materials/a.vmt".into(),
+            location: None,
+        }],
         textures: Vec::new(),
         compile: opts.compile.then(|| compiled(file)),
     }

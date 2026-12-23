@@ -73,6 +73,7 @@ impl AppState {
         if matches!(screen, Screen::Publish | Screen::Download) && !self.tools.steam_started {
             self.refresh_steam(cx);
         }
+        self.import.full = false;
         if screen != self.screen {
             self.history.push(self.screen);
             self.screen = screen;
