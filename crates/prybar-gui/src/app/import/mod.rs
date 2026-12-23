@@ -46,6 +46,12 @@ impl ImportInputs {
         named && all.iter().all(|i| i.read(cx).error().is_none())
     }
 
+    /// One of the fields under More options has an error.
+    pub fn folded_error(&self, cx: &App) -> bool {
+        let folded = [&self.like, &self.name, &self.scale, &self.fps];
+        folded.iter().any(|i| i.read(cx).error().is_some())
+    }
+
     pub fn request(&self, cx: &App) -> Request {
         let text = |i: &Entity<TextInput>| i.read(cx).text().trim().to_owned();
         let given = |i| Some(text(i)).filter(|t| !t.is_empty());

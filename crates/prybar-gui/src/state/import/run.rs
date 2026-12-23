@@ -7,7 +7,10 @@ use prybar_service::tools::Game;
 
 use super::{done, Request};
 use crate::state::batch::{precheck, BatchRun, Msg};
-use crate::state::{AppState, Screen};
+use crate::state::{AppState, Screen, ToastKind};
+
+const ONE_INPUT: &str =
+    "Import takes one file or a folder, so only the first was taken. Put the files in one folder to import them all.";
 
 /// The real import behind the backend pointer. What studiomdl lacks is
 /// said before anything is written.
@@ -28,6 +31,10 @@ impl AppState {
     pub fn give_import(&mut self, path: PathBuf, cx: &mut Context<Self>) {
         if path.is_file() {
             self.remember(path.clone());
+        }
+        if self.import.given.is_some() {
+            // Several at once: the field holds one, so the first stays.
+            return self.toast(ToastKind::Error, ONE_INPUT.into(), cx);
         }
         self.import.given = Some(path);
         self.navigate(Screen::Import, cx);

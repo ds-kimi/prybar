@@ -111,6 +111,8 @@ fn options_reach_the_import(cx: &mut TestAppContext) {
     type_in(&mut cx, &f.fps, "0");
     click(&mut cx, "pb-imp-run");
     assert_eq!(runs(&cx), 0, "0 frames per second");
+    click(&mut cx, "pb-imp-more");
+    assert!(cx.debug_bounds("pb-imp-fps").is_some(), "the error stays");
     type_in(&mut cx, &f.fps, "24");
     type_in(&mut cx, &f.name, "props/b.mdl");
     click(&mut cx, "pb-imp-run");

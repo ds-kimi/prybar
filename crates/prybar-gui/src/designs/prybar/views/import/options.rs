@@ -59,10 +59,12 @@ const ROWS: [(&str, &str, &str, Get, Flip); 6] = [
 ];
 
 pub fn view(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElement {
+    // A bad field keeps Import off, so it must not be folded away.
+    let open = s.import.more || f.import.folded_error(cx);
     let more = toggle(
         "pb-imp-more",
         "More options",
-        s.import.more,
+        open,
         "Original model, model name, scale, frame rate, overwrite, materials, units and folders",
         |s| s.import.more = !s.import.more,
         t,
@@ -76,7 +78,7 @@ pub fn view(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElemen
         .flex_col()
         .gap_3()
         .child(more)
-        .when(s.import.more, |el| {
+        .when(open, |el| {
             el.child(fields(f, t, cx))
                 .child(div().flex().flex_col().children(switches))
         })

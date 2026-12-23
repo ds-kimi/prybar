@@ -1,9 +1,9 @@
 mod one;
 
-use super::{ImportOptions, ImportedModel};
+use super::{ImportOptions, ImportedModel, Status};
 use crate::deps::{deps, DepsOptions};
 use crate::model::include_path;
-use crate::tools::{self, CompileItem, CompileOptions};
+use crate::tools::{self, CompileItem, CompileOptions, ItemStatus};
 use crate::Result;
 use one::{found, one};
 use serde::Serialize;
@@ -27,9 +27,32 @@ pub struct Compiled {
     pub missing: Vec<String>,
 }
 
-/// Compiles the QC of every model into `game`. Models of one name take
-/// turns: at once, their files would mix.
+/// Compiles the QC of every model into `game`. The projects are written
+/// by now, so what stops the compiles as a whole is told on each model
+/// that had none, never in place of the report.
 pub fn all(
+    game: &str,
+    opts: &ImportOptions,
+    models: &mut [ImportedModel],
+    progress: &(dyn Fn(&str) + Sync),
+) {
+    let Err(e) = turns(game, opts, models, progress) else {
+        return;
+    };
+    for model in models.iter_mut().filter(|m| m.compile.is_none()) {
+        let qc = model.qc.display().to_string();
+        let (code, why) = (e.exit_code() as u8, e.to_string());
+        model.compile = Some(Compiled {
+            item: CompileItem::without_run(qc, ItemStatus::Failed, code, why),
+            mdl: None,
+            log: None,
+            missing: Vec::new(),
+        });
+    }
+}
+
+/// Models of one name take turns: at once, their files would mix.
+fn turns(
     game: &str,
     opts: &ImportOptions,
     models: &mut [ImportedModel],
@@ -69,4 +92,16 @@ fn needs(mdl: &Path, model: &mut ImportedModel, game_dir: &Path) -> Vec<String> 
     let found = deps(&[mdl.display().to_string()], &opts);
     let failed = |e| model.warnings.push(format!("{}: {e}", mdl.display()));
     found.map_err(failed).map(|d| d.missing).unwrap_or_default()
+}
+
+/// Nothing is written into the game but by studiomdl, so new materials
+/// wait in the project; without a word the model would be a checker.
+fn uncopied(model: &mut ImportedModel, game_dir: &Path) {
+    if model.materials.iter().any(|m| m.status == Status::Written) {
+        model.warnings.push(format!(
+            "The new materials are only in the project: copy {} into {} to see them in the game",
+            model.out_dir.join("materials").display(),
+            game_dir.display()
+        ));
+    }
 }

@@ -7,6 +7,7 @@ mod run;
 pub(crate) mod tests;
 
 use std::path::PathBuf;
+use std::sync::atomic::Ordering;
 
 use prybar_service::import::{ImportReport, ImportedModel};
 
@@ -69,6 +70,11 @@ impl AppState {
             with: Some(model.out_dir.clone()),
             run: self.import.runs,
         })
+    }
+
+    /// Stops this import only: other screens may be running too.
+    pub fn cancel_import(&self) {
+        self.batch.import.cancel.store(true, Ordering::Relaxed);
     }
 
     pub fn imported_name(&self) -> Option<&str> {

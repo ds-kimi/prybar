@@ -67,7 +67,7 @@ fn action(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElement 
         return widgets::button("pb-imp-cancel", "Cancel", Kind::Secondary, true, t)
             .debug_selector(|| "pb-imp-cancel".into())
             .tip(tip, t)
-            .on_click(cx.listener(|this, _, _, cx| this.state.update(cx, |s, _| s.cancel_batch())))
+            .on_click(cx.listener(|this, _, _, cx| this.state.update(cx, |s, _| s.cancel_import())))
             .into_any_element();
     }
     let game = !s.import.compile || !s.tools.games.is_empty();

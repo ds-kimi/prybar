@@ -1,4 +1,4 @@
-use super::{needs, Compiled};
+use super::{needs, uncopied, Compiled};
 use crate::import::ImportedModel;
 use crate::model::include_path;
 use crate::texture::{file_in, normalize};
@@ -42,6 +42,9 @@ pub fn one(
             "studiomdl wrote no {path} in {}",
             game_dir.display()
         ));
+    }
+    if mdl.is_some() {
+        uncopied(model, game_dir);
     }
     let missing = mdl.as_ref().map(|mdl| needs(mdl, model, game_dir));
     Compiled {

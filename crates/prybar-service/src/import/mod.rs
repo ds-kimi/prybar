@@ -52,7 +52,7 @@ pub fn import(
     }
     options::same_name(&mut report);
     if let Some(game) = opts.game.as_deref().filter(|_| opts.compile) {
-        compile::all(game, opts, &mut report.models, progress)?;
+        compile::all(game, opts, &mut report.models, progress);
     }
     Ok(report)
 }

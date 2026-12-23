@@ -39,7 +39,6 @@ impl AppState {
             &self.batch.decompile,
             &self.batch.compile,
             &self.batch.export,
-            &self.batch.import,
         ] {
             run.cancel.store(true, Ordering::Relaxed);
         }

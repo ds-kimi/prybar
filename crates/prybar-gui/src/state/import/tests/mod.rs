@@ -3,6 +3,7 @@ mod fake;
 pub(crate) use fake::import;
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui::TestAppContext;
 
@@ -46,5 +47,24 @@ fn a_folder_settles_file_by_file(cx: &mut TestAppContext) {
         let shown = s.imported_shown().expect("a compiled model");
         assert_eq!(shown.path, tmp.path().join("sample.mdl"));
         assert_eq!(shown.with, Some(tmp.path().join("out")));
+    });
+}
+
+/// Files given at once: the first is taken and the user is told. Cancel
+/// on Import leaves the other screens' runs alone, and theirs leaves it.
+#[gpui::test]
+fn one_input_and_a_cancel_of_its_own(cx: &mut TestAppContext) {
+    let state = crate::state::tests::fake_state(cx);
+    state.update(cx, |s, cx| {
+        s.give_import("/m/a.glb".into(), cx);
+        s.give_import("/m/b.glb".into(), cx);
+        assert_eq!(s.import.given.as_deref(), Some(Path::new("/m/a.glb")));
+        assert_eq!(s.toasts.len(), 1);
+        let set = |c: &std::sync::Arc<AtomicBool>| c.load(Ordering::Relaxed);
+        s.cancel_batch();
+        assert!(!set(&s.batch.import.cancel));
+        s.batch.decompile = Default::default();
+        s.cancel_import();
+        assert!(set(&s.batch.import.cancel) && !set(&s.batch.decompile.cancel));
     });
 }

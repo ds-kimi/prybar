@@ -75,7 +75,7 @@ Turns a glTF or Blender file, or a folder of them, into a QC project, like
   game set up the project is still written.
 - Compile into the game also runs studiomdl. The compiled model then shows
   in the docked 3D view, with the project's materials, which are not in
-  the game yet. With a folder, Show in 3D on a model's card switches to it.
+  the game yet: copy the project's `materials/` there to see them in game. With a folder, Show in 3D on a model's card switches to it.
 - More options: the original model or QC to keep what glTF cannot hold
   (`--like`), model name, scale, frame rate, overwrite, materials, units,
   up axis, subfolders and folder tree. Overwrite replaces QC and VMT files

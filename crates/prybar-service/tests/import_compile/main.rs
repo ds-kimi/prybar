@@ -66,11 +66,8 @@ fn a_compile_is_reported_with_what_is_missing() {
     setup(dir);
     let idle = compiled(dir, IDLE).compile.unwrap();
     assert_eq!(idle.item.status, ItemStatus::Failed);
-    assert!(idle
-        .item
-        .error
-        .unwrap()
-        .contains("wrote no models/test/box.mdl"));
+    let why = idle.item.error.unwrap();
+    assert!(why.contains("wrote no models/test/box.mdl"));
     let bad = compiled(dir, BAD).compile.unwrap();
     assert_eq!((bad.item.status, bad.item.code), (ItemStatus::Failed, 6));
     assert_eq!(bad.item.errors[0].text, "ERROR: too bad");
@@ -80,15 +77,18 @@ fn a_compile_is_reported_with_what_is_missing() {
     assert_eq!(good.item.status, ItemStatus::Ok, "{good:?}");
     assert_eq!(good.item.warnings.len(), 1);
     assert_eq!(good.mdl, Some(dir.join("game/models/test/box.mdl")));
-    let log = std::fs::read_to_string(good.log.as_ref().unwrap()).unwrap();
-    assert!(log.contains("a warning"));
+    let log = std::fs::read_to_string(good.log.as_ref().unwrap());
+    assert!(log.unwrap().contains("a warning"));
     // The model the script copies has these missing on purpose.
     let missing = |path: &str| good.missing.iter().any(|m| m == path);
     assert!(missing("models/test/box.dx90.vtx"), "{:?}", good.missing);
     assert!(!missing("models/test/box.vvd"));
     let json = serde_json::to_value(&model).unwrap();
     assert_eq!(json["compile"]["status"], "ok");
+    assert!(!uncopied(&model), "none written: {:?}", model.warnings);
     again(dir);
+    new_materials(dir);
+    no_game_left(dir);
 }
 
 /// Called with the game compiled once.
@@ -102,4 +102,43 @@ fn again(dir: &Path) {
     assert_eq!(both.warnings.len(), 1, "{:?}", both.warnings);
     let ok = |m: &ImportedModel| m.compile.as_ref().unwrap().item.status == ItemStatus::Ok;
     assert!(both.models.iter().all(ok), "{:?}", both.models);
+}
+
+fn uncopied(model: &ImportedModel) -> bool {
+    model.warnings.iter().any(|w| w.contains("copy "))
+}
+
+/// A file prybar did not export brings materials of its own, which
+/// studiomdl does not put in the game.
+fn new_materials(dir: &Path) {
+    let mut glb = std::fs::read(dir.join("box.glb")).unwrap();
+    // Hides our record, and the checker that stands for "had no texture".
+    for key in [&b"\"prybar\""[..], b"\"baseColorTexture\""] {
+        let ends = glb.len() - key.len();
+        let at: Vec<_> = (0..ends).filter(|&i| glb[i..].starts_with(key)).collect();
+        at.iter().for_each(|&i| glb[i + 1] = b'x');
+    }
+    std::fs::write(dir.join("foreign.glb"), glb).unwrap();
+    let script = GOOD.replace("models/test/box.mdl:", "models/foreign.mdl:");
+    let script = format!("{script}cp \"$2/models/test/box.mdl\" \"$2/models/foreign.mdl\"\n");
+    let model = all(dir, &script, &["foreign.glb"]).models.remove(0);
+    assert!(uncopied(&model), "{model:?}");
+}
+
+/// The game goes away while the files are read: the projects are written
+/// by then, so they are still reported, each with why it did not compile.
+fn no_game_left(dir: &Path) {
+    let opts = ImportOptions {
+        out: dir.join("late"),
+        game: Some("test".into()),
+        compile: true,
+        ..ImportOptions::default()
+    };
+    let gone = |_: &str| std::fs::write(dir.join("config.toml"), "").unwrap();
+    let report = import(&[dir.join("box.glb").display().to_string()], &opts, &gone).unwrap();
+    let model = &report.models[0];
+    assert!(model.qc.is_file());
+    let item = &model.compile.as_ref().unwrap().item;
+    assert_eq!(item.status, ItemStatus::Failed);
+    assert!(item.code != 0 && item.error.is_some(), "{item:?}");
 }
