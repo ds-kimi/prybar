@@ -67,6 +67,11 @@ fn later_imports_still_know_whose_files_are_whose() {
     opts.like = Some(qc.display().to_string());
     opts.no_materials = true;
     assert!(run(&[&file], &opts).failures.is_empty());
+    // Another QC of that name is no reason to lose this one either.
+    let other = dir.path().join(qc.file_name().unwrap());
+    std::fs::write(&other, "$modelname x.mdl").unwrap();
+    opts.like = Some(other.display().to_string());
+    assert_eq!(run(&[&file], &opts).failures.len(), 1);
     (opts.like, opts.no_materials) = (None, false);
     assert_eq!(run(&[&file], &opts).failures.len(), 1);
     assert!(mine(&qc));

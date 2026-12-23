@@ -95,10 +95,15 @@ fn failures_say_why() {
     assert!(matches!(stop, Err(ToolError::Cancelled)));
 }
 
-/// A full turn between two keys is nothing at all as quaternions.
+/// A full turn between two keys is nothing at all as quaternions. The
+/// bone is drawn with a cube.
 const TURNING: &str = r#"
+bpy.ops.mesh.primitive_cube_add()
+widget = bpy.context.object
+widget.name = "WGT-cube"
 bpy.ops.object.armature_add()
 bone = bpy.context.object.pose.bones[0]
+bone.custom_shape = widget
 bone.rotation_mode = "XYZ"
 for frame, angle in ((0, 0.0), (24, 6.2831853)):
     bone.rotation_euler = (0, angle, 0)
@@ -111,7 +116,10 @@ fn a_full_turn_survives() {
     let Some(file) = blend(dir.path(), TURNING) else {
         return;
     };
-    let gltf = json(&export(&file).unwrap().glb);
+    let done = export(&file).unwrap();
+    assert!(done.notes[0].contains("WGT-cube"), "{:?}", done.notes);
+    let gltf = json(&done.glb);
+    assert!(gltf["meshes"].is_null(), "the bone's shape was exported");
     let samplers = gltf["animations"][0]["samplers"].as_array().unwrap();
     let keys = |s: &serde_json::Value| {
         let times = s["input"].as_u64().unwrap() as usize;

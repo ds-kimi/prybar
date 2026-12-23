@@ -29,6 +29,11 @@ impl Qc {
         refs::rates(&self.statements)
     }
 
+    /// The QC and every file it includes, as paths from its folder.
+    pub fn scripts(&self) -> Vec<String> {
+        self.files.iter().map(|f| f.0.clone()).collect()
+    }
+
     /// Everything the QC needs: itself and its includes byte for byte,
     /// `import` under the names they use, and from `files` what the
     /// import does not have. What does not fit goes into the report.

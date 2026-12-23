@@ -51,6 +51,10 @@ def bake(notes):
     armatures = [(a, a.pose_position) for a in bpy.data.armatures if a.library is None]
     for armature, _ in armatures:
         armature.pose_position = "REST"
+    # A rig from another file keeps its pose, so its modifiers go off too.
+    bending = [m for o in objects for m in o.modifiers if m.type == "ARMATURE" and m.show_viewport]
+    for modifier in bending:
+        modifier.show_viewport = False
     for obj in objects:
         if obj.library is None:
             shown(obj)
@@ -63,6 +67,8 @@ def bake(notes):
         notes.append("Modifiers could not be applied to: " + ", ".join(left))
     for armature, position in armatures:
         armature.pose_position = position
+    for modifier in bending:
+        modifier.show_viewport = True
 
 
 def computed(obj, graph):
@@ -89,21 +95,48 @@ def replace(obj, mesh):
     return True
 
 
+def turned(action):
+    """Whether `action` turns something by angles that are no quaternions."""
+    if hasattr(action, "layers"):
+        strips = [s for layer in action.layers for s in layer.strips]
+        curves = [c for s in strips for bag in s.channelbags for c in bag.fcurves]
+    else:
+        curves = action.fcurves  # before Blender 4.4
+    return any(c.data_path.endswith(("rotation_euler", "rotation_axis_angle")) for c in curves)
+
+
 def sampled():
     """Whether the keys alone do not say how a bone moves: something else
     moves it too, or its angles are not quaternions, which hold no turn of
     half a circle or more between two keys."""
+    if any(turned(a) for a in bpy.data.actions):
+        return True
     for obj in bpy.context.scene.objects:
         if obj.type != "ARMATURE":
             continue
-        if any(d.animation_data and len(d.animation_data.drivers) for d in (obj, obj.data)):
-            return True
-        owners = [obj, *obj.pose.bones]
-        if any(not c.mute for owner in owners for c in owner.constraints):
-            return True
-        if len(bpy.data.actions) and any(b.rotation_mode != "QUATERNION" for b in obj.pose.bones):
-            return True
+        moved = [obj.data, *obj.pose.bones]
+        while obj:
+            moved.append(obj)
+            obj = obj.parent
+        for thing in moved:
+            data = getattr(thing, "animation_data", None)
+            if data and len(data.drivers):
+                return True
+            if any(not c.mute for c in getattr(thing, "constraints", ())):
+                return True
     return False
+
+
+def drop_widgets(notes):
+    """Shapes a control rig draws its bones with are no part of the model,
+    but the exporter writes them, hidden or not."""
+    rigs = [o for o in bpy.data.objects if o.type == "ARMATURE" and o.pose]
+    shapes = {b.custom_shape for rig in rigs for b in rig.pose.bones if b.custom_shape}
+    if shapes:
+        some = ", ".join(sorted(s.name for s in shapes)[:5])
+        notes.append(f"{len(shapes)} objects that only draw the rig's bones were left out ({some})")
+    for shape in shapes:
+        bpy.data.objects.remove(shape)
 
 
 def main():
@@ -113,6 +146,7 @@ def main():
     if bpy.context.object and bpy.context.object.mode != "OBJECT":
         bpy.ops.object.mode_set(mode="OBJECT")
     notes = []
+    drop_widgets(notes)
     bake(notes)
     settings = dict(SETTINGS, export_force_sampling=sampled())
     # Older versions lack some; their exporters do the same without.

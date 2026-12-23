@@ -13,8 +13,9 @@ use prybar_io::safe_join;
 use serde::Serialize;
 
 use super::Marks;
-use crate::texture::{write_file, Sources};
-use crate::Result;
+use crate::model::replace;
+use crate::texture::Sources;
+use crate::{Result, ServiceError};
 use textures::Textures;
 
 /// Where the files go, and what is already there for the game.
@@ -36,7 +37,9 @@ impl Target<'_> {
             return Ok(false);
         };
         self.marks.note(path, data, false)?;
-        write_file(&file, data)?;
+        let folder = file.parent().unwrap_or(self.out);
+        std::fs::create_dir_all(folder).map_err(|e| ServiceError::io(folder, e))?;
+        replace(&file, data)?;
         Ok(true)
     }
 }

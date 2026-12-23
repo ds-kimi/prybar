@@ -41,7 +41,20 @@ pub(crate) fn put(
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| ServiceError::io(parent, e))?;
         }
-        std::fs::write(&path, bytes).map_err(|e| ServiceError::io(&path, e))?;
+        replace(&path, bytes)?;
     }
     Ok(written)
+}
+
+/// Writes `path` in one step: a full disk or a crash leaves the old file,
+/// not half of the new one.
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<()> {
+    let mut new = path.as_os_str().to_owned();
+    new.push(".new");
+    let new = Path::new(&new);
+    let done = std::fs::write(new, bytes).and_then(|()| std::fs::rename(new, path));
+    done.map_err(|e| {
+        let _ = std::fs::remove_file(new);
+        ServiceError::io(path, e)
+    })
 }

@@ -9,6 +9,8 @@ pub struct Project {
     /// Name of the QC in `files`.
     pub qc: String,
     pub files: Vec<(String, Vec<u8>)>,
+    /// The QC and what it includes, whatever their endings.
+    scripts: Vec<String>,
     /// Whether the QC is someone's, copied as it was.
     pub copied: bool,
 }
@@ -16,6 +18,7 @@ pub struct Project {
 /// `import` as a project of its own, or as the files `qc` names.
 pub fn project(import: &mut Import, qc: Option<(Qc, Folder)>) -> Result<Project> {
     let copied = qc.is_some();
+    let named = qc.as_ref().map(|q| q.0.scripts());
     let files = match qc {
         Some((qc, mut folder)) => qc.write(import, &mut folder),
         None => model_files(&import.ir, false),
@@ -24,16 +27,18 @@ pub fn project(import: &mut Import, qc: Option<(Qc, Folder)>) -> Result<Project>
     let is_qc = |f: &&(String, Vec<u8>)| f.0.to_lowercase().ends_with(".qc");
     let qc = files.iter().find(is_qc).map(|f| f.0.clone());
     let qc = qc.ok_or_else(|| ServiceError::invalid(&import.ir.name, "no QC was made"))?;
-    Ok(Project { qc, files, copied })
+    Ok(Project {
+        scripts: named.unwrap_or_else(|| vec![qc.clone()]),
+        qc,
+        files,
+        copied,
+    })
 }
 
 impl Project {
-    /// QC files, which people edit.
-    pub fn scripts(&self) -> impl Iterator<Item = &(String, Vec<u8>)> {
-        let script = |name: &str| name.ends_with(".qc") || name.ends_with(".qci");
-        self.files
-            .iter()
-            .filter(move |f| script(&f.0.to_lowercase()))
+    /// The files people edit.
+    fn edited(&self) -> impl Iterator<Item = &(String, Vec<u8>)> {
+        self.files.iter().filter(|f| self.scripts.contains(&f.0))
     }
 
     /// An error when writing would lose a QC someone worked on.
@@ -43,7 +48,7 @@ impl Project {
                 .edited(&f.0, self.copied)
                 .is_some_and(|old| old != f.1)
         };
-        let Some((name, _)) = self.scripts().find(lost) else {
+        let Some((name, _)) = self.edited().find(lost) else {
             return Ok(());
         };
         Err(ServiceError::Usage(format!(
@@ -62,7 +67,7 @@ impl Project {
         if !overwrite {
             self.check(marks)?;
         }
-        for (name, data) in self.scripts() {
+        for (name, data) in self.edited() {
             marks.note(name, data, self.copied)?;
         }
         put(&self.files, dir, notes)

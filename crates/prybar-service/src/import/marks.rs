@@ -1,4 +1,5 @@
 // limits: allow fns -- one type; its fields are private to these steps
+use crate::model::replace;
 use crate::{Result, ServiceError};
 use prybar_io::safe_join;
 use serde::{Deserialize, Serialize};
@@ -57,7 +58,13 @@ impl Marks {
     /// Remembers that `data` is about to be written to `path`. Before, as
     /// an import that stops half way must not make its own files look
     /// like someone's work.
+    ///
+    /// A `copy` that is there already may be the original itself.
     pub fn note(&self, path: &str, data: &[u8], copy: bool) -> Result<()> {
+        let there = || Some(std::fs::read(safe_join(self.dir.as_ref()?, path)?).ok()? == data);
+        if copy && there() == Some(true) {
+            return Ok(());
+        }
         let mark = format!("{}{}", if copy { COPY } else { "" }, hash(data));
         let mut known = self.known.borrow_mut();
         let all = known.entry(path.to_owned()).or_default();
@@ -74,14 +81,12 @@ impl Marks {
         let Some(dir) = &self.dir else {
             return Ok(());
         };
-        let (file, new) = (dir.join(FILE), dir.join("import.json.new"));
+        let file = dir.join(FILE);
         let hashes = self.known.borrow().clone();
         let text = serde_json::to_vec_pretty(&Saved { model, hashes });
         let text = text.map_err(|e| ServiceError::invalid(file.display(), e))?;
         std::fs::create_dir_all(dir).map_err(|e| ServiceError::io(dir, e))?;
-        std::fs::write(&new, text).map_err(|e| ServiceError::io(&new, e))?;
-        // In one step: a full disk must not cost the marks.
-        std::fs::rename(&new, &file).map_err(|e| ServiceError::io(&file, e))
+        replace(&file, &text)
     }
 }
 

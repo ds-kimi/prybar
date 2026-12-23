@@ -7,6 +7,7 @@ use super::{files, write_materials, Folder, ImportOptions, ImportedModel};
 use super::{Marks, MaterialsReport, Target};
 use crate::model::{cancelled, failure, Failure};
 use crate::{tools, Result, ServiceError};
+use prybar_export::qc::model_name;
 use prybar_import::{Import, Options};
 use prybar_tools::blender;
 use std::path::Path;
@@ -65,6 +66,15 @@ fn read(job: &Job, env: &Env, opts: &ImportOptions) -> Result<(Import, Project)>
     let import = prybar_import::import(&made.glb, &mut folder, &options);
     let mut import = import.map_err(|e| ServiceError::invalid(job.file.display(), e))?;
     import.report.notes.extend(made.notes);
+    let name = model_name(&import.ir.name);
+    if name != import.ir.name.replace('\\', "/") {
+        let w = format!(
+            "The file wants to be {:?}, outside models/: it is {name}",
+            import.ir.name
+        );
+        import.report.warnings.push(w);
+        import.ir.name = name;
+    }
     let project = project(&mut import, qc)?;
     Ok((import, project))
 }

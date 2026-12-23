@@ -55,4 +55,12 @@ fn a_qc_kept_elsewhere_is_copied_each_time() {
         let done = std::fs::read_to_string(&report.models[0].qc).unwrap();
         assert!(done.starts_with(line));
     }
+    // An include counts as much as the QC, whatever it is called.
+    std::fs::write(&other, format!("$include common.inc\n{text}")).unwrap();
+    std::fs::write(dir.path().join("common.inc"), "// shared").unwrap();
+    let report = run(&[&file], &opts);
+    let copy = report.models[0].out_dir.join("common.inc");
+    std::fs::write(&copy, "// mine").unwrap();
+    assert_eq!(run(&[&file], &opts).failures.len(), 1);
+    assert_eq!(std::fs::read(&copy).unwrap(), b"// mine");
 }

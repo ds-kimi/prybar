@@ -47,3 +47,20 @@ fn a_folder_keeps_its_tree_and_bad_files_do_not_stop_it() {
     let report = run(&[&input], &opts);
     assert_eq!(report.models[1].out_dir, opts.out.join("crate_2"));
 }
+
+/// The name in the file is anybody's, and studiomdl writes there.
+#[test]
+fn a_file_cannot_name_a_model_outside_the_game() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut ir = prybar_testkit::models::rig();
+    ir.name = "..\\../../evil/x.mdl".into();
+    let glb = prybar_gltf::export(&ir, &Default::default()).glb().unwrap();
+    let file = dir.path().join("x.glb");
+    std::fs::write(&file, glb).unwrap();
+    let report = run(&[file.to_str().unwrap()], &options(dir.path()));
+    let model = &report.models[0];
+    assert_eq!(model.modelname, "evil/x.mdl");
+    assert!(model.warnings.iter().any(|w| w.contains("outside models/")));
+    let qc = std::fs::read_to_string(&model.qc).unwrap();
+    assert!(qc.starts_with("$modelname \"evil/x.mdl\""), "{qc}");
+}
