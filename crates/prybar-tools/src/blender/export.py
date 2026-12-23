@@ -87,12 +87,40 @@ def replace(obj, mesh):
     for key in old.keys():
         if key not in mesh:
             mesh[key] = old[key]
+    # Which material each slot has in each variant, which are the skins.
+    for key in ("gltf2_variant_mesh_data", "gltf2_variant_default_materials"):
+        for item in getattr(old, key, ()):
+            copy(item, getattr(mesh, key).add())
     if old.library is None:
         old.name = name + ".source"
     mesh.name = name
     for modifier in deforming(obj):
         obj.modifiers.remove(modifier)
     return True
+
+
+def copy(source, target):
+    """The settings of an add-on, whatever it nests in them."""
+    for prop in source.bl_rna.properties:
+        name, value = prop.identifier, getattr(source, prop.identifier)
+        if name == "rna_type" or value is None:
+            continue
+        if prop.type == "COLLECTION":
+            for item in value:
+                copy(item, getattr(target, name).add())
+        elif prop.type == "POINTER" and not isinstance(value, bpy.types.ID):
+            copy(value, getattr(target, name))
+        elif not prop.is_readonly:
+            setattr(target, name, value)
+
+
+def show_variants():
+    """Blender keeps material variants out of the export, and out of
+    reach, until this setting is on: importing a glTF does that, opening a
+    file does not."""
+    addon = bpy.context.preferences.addons.get("io_scene_gltf2")
+    if addon and hasattr(addon.preferences, "KHR_materials_variants_ui"):
+        addon.preferences.KHR_materials_variants_ui = True
 
 
 def turned(action):
@@ -132,9 +160,12 @@ def drop_widgets(notes):
     but the exporter writes them, hidden or not."""
     rigs = [o for o in bpy.data.objects if o.type == "ARMATURE" and o.pose]
     shapes = {b.custom_shape for rig in rigs for b in rig.pose.bones if b.custom_shape}
-    if shapes:
-        some = ", ".join(sorted(s.name for s in shapes)[:5])
-        notes.append(f"{len(shapes)} objects that only draw the rig's bones were left out ({some})")
+    # Where Blender's own importer puts one, which nobody needs to hear of.
+    own = bpy.data.collections.get("glTF_not_exported")
+    names = sorted(s.name for s in shapes if not (own and s.name in own.objects))
+    if names:
+        some = ", ".join(names[:5])
+        notes.append(f"{len(names)} objects that only draw the rig's bones were left out ({some})")
     for shape in shapes:
         bpy.data.objects.remove(shape)
 
@@ -146,6 +177,7 @@ def main():
     if bpy.context.object and bpy.context.object.mode != "OBJECT":
         bpy.ops.object.mode_set(mode="OBJECT")
     notes = []
+    show_variants()
     drop_widgets(notes)
     bake(notes)
     settings = dict(SETTINGS, export_force_sampling=sampled())

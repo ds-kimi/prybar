@@ -1,3 +1,4 @@
+// limits: allow fns -- one test per thing the export script takes care of
 use std::path::Path;
 use std::process::Command;
 use std::sync::atomic::AtomicBool;
@@ -128,4 +129,36 @@ fn a_full_turn_survives() {
     // What does not move is written as two.
     let most = samplers.iter().map(keys).max().unwrap();
     assert!(most > 20, "{most} keys");
+}
+
+/// A mirrored cube that is red, or blue in the variant `skin1`.
+const TWO_SKINS: &str = r#"
+bpy.context.preferences.addons["io_scene_gltf2"].preferences.KHR_materials_variants_ui = True
+bpy.ops.mesh.primitive_cube_add()
+cube = bpy.context.object
+cube.modifiers.new("mirror", "MIRROR")
+colors = [bpy.data.materials.new(n) for n in ("red", "blue")]
+cube.data.materials.append(colors[0])
+for i, color in enumerate(colors):
+    skin = bpy.context.scene.gltf2_KHR_materials_variants_variants.add()
+    # The other way round, Blender 5.3 crashes.
+    skin.variant_idx = i
+    skin.name = f"skin{i}"
+    slot = cube.data.gltf2_variant_mesh_data.add()
+    slot.material_slot_index, slot.material = 0, color
+    slot.variants.add().variant.variant_idx = i
+"#;
+
+#[test]
+fn material_variants_survive() {
+    let dir = tempfile::tempdir().unwrap();
+    let Some(file) = blend(dir.path(), TWO_SKINS) else {
+        return;
+    };
+    let gltf = json(&export(&file).unwrap().glb);
+    let variants = &gltf["extensions"]["KHR_materials_variants"]["variants"];
+    assert_eq!(variants.as_array().unwrap().len(), 2);
+    let worn = &gltf["meshes"][0]["primitives"][0]["extensions"];
+    let worn = &worn["KHR_materials_variants"]["mappings"];
+    assert_eq!(worn.as_array().unwrap().len(), 2, "{gltf}");
 }

@@ -12,6 +12,7 @@ Run: blender -b --factory-startup --python-exit-code 3 \\
                 measure what survives (see `add_probe`)
   --posed       bends every bone and saves the file in that pose, without
                 animations: node transforms are then not the bind pose
+  --blend FILE  also saves the scene as a .blend, before the export
 
 Prints one line: PRYBAR_JSON {...}.
 """
@@ -96,6 +97,7 @@ def options():
     p.add_argument("--edit")
     p.add_argument("--probe", action="store_true")
     p.add_argument("--posed", action="store_true")
+    p.add_argument("--blend")
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:])
 
 
@@ -112,6 +114,8 @@ def roundtrip(o, source):
     if o.posed:
         pose()
         settings.update(export_rest_position_armature=False, export_animations=False)
+    if o.blend:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(o.blend))
     bpy.ops.export_scene.gltf(filepath=o.output, export_format="GLB", **settings)
     return settings
 

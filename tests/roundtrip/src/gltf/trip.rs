@@ -54,13 +54,14 @@ fn imported(sent: (&Scene, &Glb), file: &Path) -> Result<Vec<String>, String> {
 /// The same file through Blender four ways: the settings prybar asks
 /// for, Blender's defaults, with test extras added, and saved in a pose.
 fn legs(sent: &Path) -> Result<[Glb; 4], String> {
+    let blend = sent.with_extension("back.blend").display().to_string();
     let leg = |(tag, extra): (&str, &[&str])| {
         let to = sent.with_extension(format!("{tag}.glb"));
         blender::roundtrip(sent, &to, extra)?;
         Glb::read(&to)
     };
     let all: [(&str, &[&str]); 4] = [
-        ("back", &[]),
+        ("back", &["--blend", &blend]),
         ("defaults", &["--defaults"]),
         ("probe", &["--probe"]),
         ("posed", &["--posed"]),

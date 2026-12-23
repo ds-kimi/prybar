@@ -247,7 +247,7 @@ animation key, attachments, the collision mesh, and a Blender render of both. Ea
 materials written as VMT and VTF: skins, alpha and every texture pixel must match what was exported. Imported over the
 original MDL it must give that model back, and over its decompiled QC the files that QC names. A copy saved in a pose
 must import as the same model. The import a user runs then writes two projects, one with the MDL as `like` and one over
-the QC of the first, which must agree; with a `studiomdl` configured the first is compiled and compared with the
+the QC of the first, which must agree, and a third from the same scene saved as `.blend`, which must be the same; with a `studiomdl` configured the first is compiled and compared with the
 original, else the report says it was not. It also measures what Blender changes (dropped extras, renamed images, 24 fps
 resampling...) and fails when a Blender update changes one of those. `--includes` adds `$includemodel` sequences:
 minutes instead of seconds for an NPC. `PRYBAR_BLENDER` picks another Blender than the one on `PATH`. The report

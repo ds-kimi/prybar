@@ -27,6 +27,7 @@ pub fn check(name: &str, file: &Path, told: &mut Option<String>) -> Result<Vec<S
     if !same(&own.qc, &over.qc) {
         out.push("project: the QC to keep changed".into());
     }
+    out.extend(blend(file, name, &own)?);
     out.extend(compiled(name, &own, told)?);
     Ok(out)
 }
@@ -71,4 +72,21 @@ fn compiled(
             Err((stage, why)) => vec![format!("project {stage}: {why}")],
         },
     )
+}
+
+/// The scene of `file`, saved as a `.blend`: prybar's own export of it
+/// must give the project `own`, file by file.
+fn blend(file: &Path, name: &str, own: &ImportedModel) -> Result<Vec<String>, String> {
+    let done = run(&file.with_extension("blend"), "project_blend", name)?;
+    let mut out: Vec<String> = done.notes.iter().chain(&done.warnings).cloned().collect();
+    for entry in std::fs::read_dir(&own.out_dir).map_err(|e| e.to_string())? {
+        let file = entry.map_err(|e| e.to_string())?.path();
+        let name = file.file_name().unwrap_or_default();
+        let ours = file.extension().is_some_and(|e| e != "json" && e != "log");
+        if ours && std::fs::read(&file).ok() != std::fs::read(done.out_dir.join(name)).ok() {
+            out.push(format!("{} is not the same", name.to_string_lossy()));
+        }
+    }
+    let tell = |what: String| format!("project of the .blend: {what}");
+    Ok(out.into_iter().map(tell).collect())
 }
