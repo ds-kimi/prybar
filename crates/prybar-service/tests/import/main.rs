@@ -5,6 +5,7 @@ mod again;
 mod blend;
 mod folder;
 mod foreign;
+mod guide;
 mod kept;
 mod options;
 mod project;

@@ -1,6 +1,6 @@
 ---
 name: prybar
-description: Decompile, inspect, compile and package Source engine models and addons (MDL 04-53, QC/SMD/VTA/VRD, VPK, GMA, APK, HFS, studiomdl, Steam Workshop) with the prybar CLI or MCP server. Use when the user works with Garry's Mod or Source models, .mdl/.vpk/.gma files, or asks to decompile, recompile, reskin, retexture, unpack, pack or publish them.
+description: Decompile, inspect, compile and package Source engine models and addons (MDL 04-53, QC/SMD/VTA/VRD, VPK, GMA, APK, HFS, studiomdl, Steam Workshop) with the prybar CLI or MCP server. Use when the user works with Garry's Mod or Source models, .mdl/.vpk/.gma files, wants to edit or make a Source model in Blender (.blend, .glb, glTF), or asks to decompile, recompile, reskin, retexture, unpack, pack or publish them.
 ---
 
 # prybar
@@ -34,6 +34,19 @@ Source engine modding toolkit: CLI `prybar` and MCP server `prybar-mcp`. Prefer 
 Workshop helpers: `workshop items <game> [--search --sort --reverse --visibility --tag]`, `workshop item <game> <id>`, `workshop preview <image>`, `workshop bbcode <file|->`, `workshop download <game> <id|link...> -o <dir> [--gma] [--force]` (MCP `workshop_items`, `workshop_item`, `check_preview`, `check_bbcode`, `workshop_status`, `workshop_download`). Textures: `texture <vtf> -o out.png` or `texture <model> --material <name> -o out.png` (MCP `decode_texture`). Privacy: `privacy [--on|--off] [--clear-log]` (MCP `privacy`, `confirm: true` to change).
 
 Recipes with exact calls: `docs/agents/usecases.md`. GUI/CLI/MCP feature table: `docs/agents/parity.md`.
+
+## Blender
+
+Tutorial: `docs/agents/blender.md` (MCP resource `prybar://guides/blender`). Read it before any Blender, glTF or `.blend` work: it has the exact Blender Python and the export settings.
+
+1. Who drives Blender: a Blender MCP server if one is connected, else a shell (`blender -b --factory-startup --python edit.py`), else the user by hand with the menu steps from the guide. Never reset the user's open scene.
+2. `export <model> -o <dir> --lods --physics` (MCP `export_model`), then import the `.glb` in Blender in a new scene at 30 fps.
+3. Edit: vertices in world space, keep object and bone names, give a material with a changed texture a new name.
+4. Export a `.glb` from Blender with custom properties on and "Always Sample Animations" off.
+5. `import <glb> -o <work> --like <original> -g <game> --name props/my_crate.mdl [--compile]` (MCP `import_model`). Without `--name` it replaces the original model in the game: ask.
+6. Read `warnings` and `materials[].status`, then `render <mdl> --with <project folder>`. No studiomdl: import without `--compile`, say no `.mdl` was built and stop; never write MDL files yourself or copy untested files into the game.
+
+New models: same steps 4 to 6 without `--like`. Names: `<part>/<choice>[/lodN]`, `collision`, `attachment:<name>`.
 
 ## Reskin a model
 
@@ -75,6 +88,7 @@ Wrong output, a crash, exit 1 or an MCP error not caused by the input: stop and 
 
 - `docs/agents/errors.md`: every error, cause, fix
 - `docs/agents/usecases.md`: task recipes
+- `docs/agents/blender.md`: edit or make a model in Blender
 - `docs/agents/skins.md`, `docs/agents/textures.md`: reskin tutorial, VTF formats and flags
 - `docs/agents/troubleshooting.md`: studiomdl, config, limits
 - `docs/agents/reporting-bugs.md`: how to file a bug (two confirmations)

@@ -41,7 +41,7 @@ Read each model's `notes`. A pink/black checker in a viewer means a material or 
 
 ## Import looks wrong
 
-Read each model's `warnings`, `fixes` and `notes` first. A texture edit that does not show: the material's `status` is `kept` (the game or your edited VMT has it), use `--overwrite`. A model turned on its side or 40 times too small or large: a file from another tool, try `--up z`, `--units source` or `--scale`. Hitboxes, IK or a ragdoll gone: pass `--like` with the original model. A mesh that lands offset after being exported mid-pose: export from Blender in the rest position. Looking at the result: `prybar render` on the compiled MDL, with `--with <project folder>` so its materials are found.
+Read each model's `warnings`, `fixes` and `notes` first. A texture edit that does not show: the material's `status` is `kept` (the game or your edited VMT has it), use `--overwrite`. LODs gone (a warning says so): export with `--lods` before editing. A model turned on its side or 40 times too small or large: a file from another tool, try `--up z`, `--units source` or `--scale`. Hitboxes, IK or a ragdoll gone: pass `--like` with the original model. A mesh that lands offset after being exported mid-pose: export from Blender in the rest position. Looking at the result: `prybar render` on the compiled MDL, with `--with <project folder>` so its materials are found. Blender settings and names: `blender.md`.
 
 ## Limits
 

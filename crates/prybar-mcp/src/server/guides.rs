@@ -7,8 +7,9 @@ use rmcp::model::{ReadResourceResult, Resource, ResourceContents};
 const SCHEME: &str = "prybar://guides/";
 
 /// `(name, description, text)`; the URI is `prybar://guides/<name>`.
-const GUIDES: [(&str, &str, &str); 7] = [
+const GUIDES: [(&str, &str, &str); 8] = [
     ("skins", "Tutorial: reskin a model (list_skins, extract_skins, edit, skin_status, apply_skins, render before and after, ship) and the mistakes to avoid. Read first for any texture or skin change.", include_str!("../../../../docs/agents/skins.md")),
+    ("blender", "Tutorial: edit a model in Blender and put it back in the game, or bring in a new one, with a Blender MCP server, a shell or by hand: exact Blender Python for import and export, object names (body groups, LODs, collision, attachments), limits. Read first for any Blender, glTF or .blend work.", include_str!("../../../../docs/agents/blender.md")),
     ("textures", "VTF formats (DXT1, DXT5, BGRA8888), sizes, normal maps, flags, and encode_texture with `like`.", include_str!("../../../../docs/agents/textures.md")),
     ("usecases", "Recipes with exact CLI and MCP calls for every task.", include_str!("../../../../docs/agents/usecases.md")),
     ("errors", "Every error message, its cause and the fix.", include_str!("../../../../docs/agents/errors.md")),

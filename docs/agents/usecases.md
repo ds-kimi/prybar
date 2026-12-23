@@ -100,12 +100,22 @@ MCP: `export_model {"inputs": ["/abs/pak01_dir.vpk:models/props/crate.mdl"], "ou
 ## Edit a model in Blender and put it back in the game
 
 ```sh
-prybar --json export "pak01_dir.vpk:models/props/crate.mdl" -o out --physics
-# edit out/.../crate.glb in Blender, export it again as glTF
+prybar --json export "pak01_dir.vpk:models/props/crate.mdl" -o out --lods --physics
+# edit out/.../crate.glb in Blender, export it again as glTF (settings: blender.md)
 prybar --json import edited/crate.glb -o work --like "pak01_dir.vpk:models/props/crate.mdl" -g garrysmod --compile
 ```
 
+Full tutorial with the Blender Python, for a Blender MCP server, a shell or by hand: `blender.md` (MCP resource `prybar://guides/blender`). A texture you changed needs a new material name in Blender, and `--name props/my_crate.mdl` keeps the original model in place.
+
 `like` keeps what glTF cannot hold (hitboxes, IK, ragdoll, includes). Read `models[].warnings` and `fixes`, then `materials[].status`: `kept` means the game already has that material, so your texture edit is not used until `--overwrite`. After `--compile`, check `compile.status` and `compile.missing`. New materials stay in the project (a warning says so): copy its `materials/` into the game folder, or `pack` it, to see them in game. To change the QC by hand, edit it, then import with `--like work/crate/crate.qc` so it is kept. A `.blend` can be imported directly when Blender is installed. MCP: `import_model {"inputs": ["/abs/edited/crate.glb"], "out": "/abs/work", "like": "/abs/pak01_dir.vpk:models/props/crate.mdl", "game": "garrysmod", "compile": true}`.
+
+## Bring in a model made in Blender
+
+```sh
+prybar --json import lamp.blend -o work -g garrysmod --name props/me/lamp.mdl --compile
+```
+
+Takes a `.blend` (Blender installed) or a `.glb`. Object names make body groups, LODs, collision and attachments: see `blender.md`. Edit the QC for `$surfaceprop` and `$mass`, then pass it as `--like work/lamp/lamp.qc` (without `--name`) on the next import. MCP: `import_model {"inputs": ["/abs/lamp.blend"], "out": "/abs/work", "game": "garrysmod", "name": "props/me/lamp.mdl", "compile": true}`.
 
 ## Recompile a whole decompiled folder
 
