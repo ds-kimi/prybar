@@ -14,12 +14,18 @@ use prybar_mdl::ir::{ModelIr, SubModel};
 
 use super::Bones;
 use crate::report::ImportReport;
+use crate::Error;
 
 /// Takes the other model's face. A shape the file did not change keeps
 /// how that model stores it (stereo pairs, ramps, eyelids); the others
 /// are the file's.
-pub fn merge(ir: &mut ModelIr, like: &ModelIr, bones: &Bones, report: &mut ImportReport) {
-    descs::merge(ir, like);
+pub fn merge(
+    ir: &mut ModelIr,
+    like: &ModelIr,
+    bones: &Bones,
+    report: &mut ImportReport,
+) -> Result<(), Error> {
+    descs::merge(ir, like, report)?;
     let parts = labels(like);
     for (theirs, part) in parts.iter().zip(&like.body_parts) {
         for (choice, from) in theirs.choices.iter().zip(&part.models) {
@@ -28,25 +34,35 @@ pub fn merge(ir: &mut ModelIr, like: &ModelIr, bones: &Bones, report: &mut Impor
                 only::lost((&theirs.name, choice), from, report);
                 continue;
             };
-            let eyes = eyes::moved(from, (ir, like), bones, report);
-            let own = &mut ir.body_parts[at.0].models[at.1];
-            own.eyeball_count = eyes.len() as i32;
-            own.eyeballs = eyes;
-            let kept = keep::unchanged(own, from);
-            if own
-                .eyeballs
-                .iter()
-                .any(|e| lids(from, e).any(|d| !kept.contains(&d)))
-            {
-                report.warn(format!(
-                    "The eyelid shapes of {choice:?} changed, or its vertices did: glTF cannot \
-                     hold how they close, check the eyelid lines of the QC"
-                ));
-            }
+            put((ir, at), like, (choice, from), bones, report);
         }
     }
     ir.flex_controllers.clone_from(&like.flex_controllers);
     ir.flex_rules.clone_from(&like.flex_rules);
+    Ok(())
+}
+
+/// The eyes and unchanged shapes of `from`, called `choice`, for the mesh
+/// at `at`.
+fn put(
+    (ir, at): (&mut ModelIr, (usize, usize)),
+    like: &ModelIr,
+    (choice, from): (&str, &SubModel),
+    bones: &Bones,
+    report: &mut ImportReport,
+) {
+    let eyes = eyes::moved(from, (ir, like), bones, report);
+    let own = &mut ir.body_parts[at.0].models[at.1];
+    own.eyeball_count = eyes.len() as i32;
+    own.eyeballs = eyes;
+    let kept = keep::unchanged(own, from);
+    let mut eyes = own.eyeballs.iter();
+    if eyes.any(|e| lids(from, e).any(|d| !kept.contains(&d))) {
+        report.warn(format!(
+            "The eyelid shapes of {choice:?} changed, or its vertices did: glTF cannot hold how \
+             they close, check the eyelid lines of the QC"
+        ));
+    }
 }
 
 fn find(ir: &ModelIr, part: &str, choice: &str) -> Option<(usize, usize)> {

@@ -16,6 +16,7 @@ pub struct Flexes {
     taken: Names,
     /// By the file's own spelling, in lower case.
     index: HashMap<String, u16>,
+    exact: HashMap<String, u16>,
     /// Shape key values that may still be read.
     room: usize,
 }
@@ -27,6 +28,7 @@ impl Flexes {
             renamed: Vec::new(),
             taken: Names::default(),
             index: HashMap::new(),
+            exact: HashMap::new(),
             room: MAX_MOVES,
         }
     }
@@ -39,7 +41,10 @@ impl Flexes {
             let name = named[i].as_str().filter(|n| n.len() <= MAX_NAME);
             let name = name.filter(|n| !n.is_empty()).map(str::to_owned);
             let name = name.unwrap_or_else(|| format!("shape_{i}"));
-            let known = self.index.get(&name.to_lowercase()).copied();
+            // One mesh may have both `A` and `a`, which are two shapes.
+            let low = self.index.get(&name.to_lowercase());
+            let known = self.exact.get(&name).or(low).copied();
+            let known = known.filter(|at| !out.contains(at));
             let at = known.unwrap_or_else(|| self.add(&name));
             if self.names.len() > MAX_FLEXES {
                 return Err(Error::Limit(format!(
@@ -60,7 +65,8 @@ impl Flexes {
             self.renamed.push(format!("{name} -> {own}"));
         }
         let at = self.names.len() as u16;
-        self.index.insert(name.to_lowercase(), at);
+        self.exact.entry(name.into()).or_insert(at);
+        self.index.entry(name.to_lowercase()).or_insert(at);
         self.names.push(own);
         at
     }

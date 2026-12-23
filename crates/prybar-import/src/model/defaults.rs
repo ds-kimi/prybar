@@ -1,6 +1,7 @@
-use glam::Vec3;
 use prybar_gltf::convention::Record;
-use prybar_mdl::ir::ModelIr;
+use prybar_mdl::ir::{Animation, ModelIr, Pose};
+
+use super::header::STATIC_PROP;
 
 use crate::anim::{self, Clip};
 use crate::limits::{self, MAX_SEQUENCES};
@@ -63,20 +64,18 @@ pub fn collision(
     ir.physics = Some(physics::model(pieces, &ir.bones, mass));
 }
 
-/// The lighting origin, when the export did not record it: between the
-/// ends of the reference meshes, where studiomdl puts it when a QC does
-/// not say.
-pub fn center(ir: &mut ModelIr, record: Option<&Record>) {
-    if record.is_some_and(|r| r.illum_position.is_some()) {
-        return;
+/// Takes `$staticprop` off a model that moves: studiomdl would compile
+/// one still frame of it.
+pub fn moving(ir: &mut ModelIr, report: &mut ImportReport) {
+    let far = |a: &[f32], b: &[f32]| a.iter().zip(b).any(|(x, y)| (x - y).abs() > 1e-3);
+    let pose = |a: &Pose, b: &Pose| far(&a.position, &b.position) || far(&a.quat, &b.quat);
+    let moves = |a: &Animation| {
+        let mut pairs = a.frames.windows(2).flat_map(|f| f[0].iter().zip(&f[1]));
+        pairs.any(|(a, b)| pose(a, b))
+    };
+    if ir.flags & STATIC_PROP != 0 && ir.animations.iter().any(moves) {
+        ir.flags &= !STATIC_PROP;
+        let what = "The model is no $staticprop any more, as it has an animation that moves";
+        report.notes.push(what.into());
     }
-    let models = ir.body_parts.iter().flat_map(|p| &p.models);
-    let at = models
-        .flat_map(|m| &m.vertices)
-        .map(|v| Vec3::from_array(v.position));
-    let ends = at.fold(None, |ends: Option<(Vec3, Vec3)>, p| {
-        let (low, high) = ends.unwrap_or((p, p));
-        Some((low.min(p), high.max(p)))
-    });
-    ir.illum_position = ends.map_or([0.0; 3], |(low, high)| low.midpoint(high).to_array());
 }

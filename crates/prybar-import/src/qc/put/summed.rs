@@ -29,3 +29,16 @@ pub fn summed(ir: &ModelIr, model: &SubModel, names: &[String]) -> Vec<Flex> {
     };
     model.meshes.iter().map(one).collect()
 }
+
+/// The shape keys for a frame of `names`: both halves of a pair as our
+/// export has them, or the whole one its author drew.
+pub fn keys(ir: &ModelIr, names: &[String]) -> Vec<String> {
+    let has = |k: &String| ir.flex_descs.iter().any(|d| key(d) == *k);
+    let keys: Vec<String> = names.iter().map(|n| key(n)).collect();
+    let whole = names.first().filter(|_| names.len() == 2);
+    let whole = whole.and_then(|n| n.strip_suffix('R')).map(key);
+    match whole {
+        Some(whole) if !keys.iter().any(has) && has(&whole) => vec![whole],
+        _ => keys,
+    }
+}

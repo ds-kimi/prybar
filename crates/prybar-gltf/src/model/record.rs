@@ -1,8 +1,8 @@
 use prybar_mdl::ir::{ModelIr, Vec3};
-use prybar_scene::{mesh, pose};
+use prybar_scene::pose;
 use serde_json::Value;
 
-use super::{attach, collision, State};
+use super::{attach, collision, switches, State};
 use crate::convention::{Record, RecordedSequence, EXTRAS_KEY, MAX_COPIES, RECORD_VERSION};
 use crate::Options;
 
@@ -23,11 +23,6 @@ pub fn attach(ir: &ModelIr, opts: &Options, root: Option<usize>, st: &mut State<
 }
 
 fn record(ir: &ModelIr, opts: &Options, st: &State<'_>) -> Record {
-    let models = || ir.body_parts.iter().flat_map(|p| &p.models);
-    // `$lod` is one command for the whole model, so any choice that has
-    // the level knows its distance.
-    let switch = |l: usize| models().find_map(|m| m.lods.get(l)).map(|l| l.switch_point);
-    let levels = (0..mesh::lods(ir)).map(|l| switch(l).filter(|x| x.is_finite()).unwrap_or(0.0));
     // A file with LOD 0 only has no shadow LOD (negative distance) either:
     // the levels an artist adds are all ordinary ones.
     let kept = |d: &f32| opts.lods || *d >= 0.0;
@@ -39,7 +34,7 @@ fn record(ir: &ModelIr, opts: &Options, st: &State<'_>) -> Record {
         material_dirs: ir.material_dirs.clone(),
         bones: ir.bones.iter().map(|b| b.name.clone()).collect(),
         body_parts: st.labels.clone(),
-        lods: levels.filter(kept).collect(),
+        lods: switches(ir).into_iter().filter(kept).collect(),
         surface_prop: ir.surface_prop.clone(),
         flags: ir.flags,
         illum_position: point(ir.illum_position),

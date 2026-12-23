@@ -6,7 +6,7 @@ use crate::skeleton::Skeleton;
 use crate::{material, Options};
 
 /// `$staticprop`.
-const STATIC_PROP: i32 = 0x10;
+pub const STATIC_PROP: i32 = 0x10;
 /// The version studiomdl writes for Source 2013 games.
 const VERSION: i32 = 48;
 

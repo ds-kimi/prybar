@@ -15,7 +15,7 @@ use serde_json::{json, Map, Value};
 use crate::convention::ROOT_ROTATION;
 use crate::material::{self, Textures};
 use crate::{skeleton, Document, Options, Units};
-pub use labels::{attachment_labels, labels};
+pub use labels::{attachment_labels, labels, switches};
 pub(crate) use state::{Room, State};
 
 /// Writes `ir` as glTF with materials and textures from `textures`.

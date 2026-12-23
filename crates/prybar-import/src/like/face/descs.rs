@@ -3,9 +3,13 @@ use std::collections::HashMap;
 use prybar_export::qc::ident;
 use prybar_mdl::ir::ModelIr;
 
+use crate::limits::{self, MAX_FLEXES};
+use crate::report::ImportReport;
+use crate::Error;
+
 /// Numbers the flexes as the other model does, so that its rules hold;
 /// new ones follow. Names are compared as the QC spells them.
-pub fn merge(ir: &mut ModelIr, like: &ModelIr) {
+pub fn merge(ir: &mut ModelIr, like: &ModelIr, report: &mut ImportReport) -> Result<(), Error> {
     let key = |name: &String| ident(name).to_lowercase();
     let mut names = like.flex_descs.clone();
     let mut known: HashMap<String, i32> = HashMap::new();
@@ -28,4 +32,6 @@ pub fn merge(ir: &mut ModelIr, like: &ModelIr) {
         flex.desc = new[flex.desc as usize];
     }
     ir.flex_descs = names;
+    let count = ("flexes", ir.flex_descs.len(), MAX_FLEXES);
+    limits::check(report, count, "Remove unused shape keys.")
 }

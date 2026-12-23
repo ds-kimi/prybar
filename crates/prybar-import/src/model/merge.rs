@@ -1,7 +1,7 @@
 use prybar_gltf::convention::Record;
 use prybar_mdl::ir::ModelIr;
 
-use super::{defaults, finish};
+use super::{center, defaults, finish};
 use crate::anim::Clip;
 use crate::attach::{self, Found};
 use crate::like::{self, Bones};
@@ -41,15 +41,16 @@ pub fn merge(
         let hung = like::attachments(&mut moving.attachments, &ir.bones, like, &bones);
         ir.attachments = attach::settle(moving.attachments, report);
         let chains = like::rig(ir, like, &bones, &hung);
-        like::face(ir, like, &bones, report);
+        like::face(ir, like, &bones, report)?;
         like::physics(ir, like, &bones, report);
         like::motion(ir, &moving.clips, like, (&bones, &chains), report)?;
     } else {
         ir.attachments = attach::settle(moving.attachments, report);
         defaults::sequences(ir, &moving.clips, report)?;
-        defaults::center(ir, record);
+        center::center(ir, record);
     }
     let known = opts.like.as_ref().map_or(0, |l| l.flex_descs.len());
     finish::finish(ir, known, report);
+    defaults::moving(ir, report);
     Ok(defaults::idle(ir))
 }

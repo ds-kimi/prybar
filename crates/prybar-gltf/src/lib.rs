@@ -49,7 +49,7 @@ mod skeleton;
 pub use doc::Document;
 pub use geometry::weights;
 pub use material::{checker_png, Alpha, MaterialInfo, NoTextures, Textures};
-pub use model::{attachment_labels, export_with, labels};
+pub use model::{attachment_labels, export_with, labels, switches};
 
 use serde::{Deserialize, Serialize};
 

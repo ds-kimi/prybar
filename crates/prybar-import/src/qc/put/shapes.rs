@@ -4,7 +4,10 @@ use prybar_mdl::ir::{Flex, ModelIr, SubModel};
 
 use super::body::reference;
 use super::left::Used;
-use super::{summed::summed, Put};
+use super::{
+    summed::{keys, summed},
+    Put,
+};
 use crate::flex::flexed;
 use crate::qc::refs::{Frames, Ref, What};
 use crate::MAX_FLEXES;
@@ -28,7 +31,7 @@ pub fn put(
         return Put::Keep;
     };
     used.flexes
-        .extend(frames.values().flatten().map(|n| key(n)));
+        .extend(frames.values().flat_map(|names| keys(ir, names)));
     if *lids {
         used.lids = true;
         warnings.push(format!("{}: {:?} {LIDS}", one.at, one.said));
@@ -54,7 +57,7 @@ fn numbered(ir: &ModelIr, model: &SubModel, frames: &Frames) -> Vec<(String, Vec
     let last = frames.keys().last().map_or(0, |l| *l.min(&MAX_FLEXES));
     let mut out = vec![Default::default(); last];
     for (at, names) in frames.iter().filter(|f| (1..=last).contains(f.0)) {
-        let keys: Vec<String> = names.iter().map(|n| key(n)).collect();
+        let keys = keys(ir, names);
         out[*at - 1] = (names.join("+"), summed(ir, model, &keys));
     }
     out

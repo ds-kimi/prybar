@@ -26,3 +26,13 @@ pub fn attachment_labels(ir: &ModelIr) -> Vec<String> {
     let all = ir.attachments.iter();
     all.map(|a| names.unique(&a.name, "attachment")).collect()
 }
+
+/// The distance each LOD takes over at, LOD 0 first. `$lod` is one
+/// command for the whole model, so any choice that has the level knows.
+pub fn switches(ir: &ModelIr) -> Vec<f32> {
+    let models = || ir.body_parts.iter().flat_map(|p| &p.models);
+    let switch = |l: usize| models().find_map(|m| m.lods.get(l)).map(|l| l.switch_point);
+    let levels = 0..prybar_scene::mesh::lods(ir);
+    let known = levels.map(|l| switch(l).filter(|x| x.is_finite()).unwrap_or(0.0));
+    known.collect()
+}

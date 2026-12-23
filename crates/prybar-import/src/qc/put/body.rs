@@ -1,8 +1,8 @@
 use prybar_export::smd::mesh_smd;
-use prybar_mdl::ir::{BodyPart, ModelIr};
+use prybar_mdl::ir::ModelIr;
 
+use super::find::{called, mesh, only};
 use super::left::Used;
-use super::only::only;
 use super::Put;
 use crate::qc::path::stem;
 use crate::qc::refs::{Ref, What};
@@ -52,7 +52,7 @@ fn choice(ir: &ModelIr, one: &Ref, refs: &[Ref]) -> Option<(usize, usize)> {
         // Not one that the QC has another file for.
         let taken = |name: &str| {
             refs.iter()
-                .any(|r| r.is_body() && stem(&r.said) == stem(name))
+                .any(|r| r.is_body() && stem(&r.said) == mesh(name))
         };
         let free = |c: usize| !models[c].lods.is_empty() && !taken(&models[c].name);
         let place = Some(*choice).filter(|&c| models.len() == *choices && free(c));
@@ -63,9 +63,4 @@ fn choice(ir: &ModelIr, one: &Ref, refs: &[Ref]) -> Option<(usize, usize)> {
     let parts = 0..ir.body_parts.len();
     let any = parts.clone().find_map(|p| Some((p, named(p)?)));
     any.or_else(|| only(ir, refs))
-}
-
-fn called(part: &BodyPart, file: &str) -> Option<usize> {
-    let mut models = part.models.iter();
-    models.position(|m| !m.lods.is_empty() && stem(&m.name) == file)
 }

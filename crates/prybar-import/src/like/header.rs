@@ -1,4 +1,5 @@
 use prybar_gltf::convention::Record;
+use prybar_gltf::{labels, switches};
 use prybar_mdl::ir::ModelIr;
 
 use super::boxes;
@@ -30,5 +31,15 @@ pub fn merge(ir: &mut ModelIr, like: &ModelIr, record: Option<&Record>) {
         {
             ir.include_models.push(include.clone());
         }
+    }
+}
+
+/// What an export of `like` would have recorded of its body groups and
+/// LODs, for a file that lost it.
+pub fn layout(like: &ModelIr) -> Record {
+    Record {
+        body_parts: labels(like),
+        lods: switches(like),
+        ..Record::default()
     }
 }

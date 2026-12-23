@@ -6,7 +6,8 @@ use super::token::Token;
 /// `#` and `//` start a comment, quotes keep spaces.
 pub fn tokens(text: &str, file: &Arc<str>) -> Vec<Token> {
     let mut out = Vec::new();
-    let (mut rest, mut line) = (text, 1);
+    // Some Windows editors start a file with a mark.
+    let (mut rest, mut line) = (text.trim_start_matches('\u{feff}'), 1);
     while let Some(first) = rest.chars().next() {
         let taken = if first.is_whitespace() || first.is_control() {
             first.len_utf8()
