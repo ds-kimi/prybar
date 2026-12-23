@@ -105,7 +105,7 @@ prybar --json export "pak01_dir.vpk:models/props/crate.mdl" -o out --physics
 prybar --json import edited/crate.glb -o work --like "pak01_dir.vpk:models/props/crate.mdl" -g garrysmod --compile
 ```
 
-`like` keeps what glTF cannot hold (hitboxes, IK, ragdoll, includes). Read `models[].warnings` and `fixes`, then `materials[].status`: `kept` means the game already has that material, so your texture edit is not used until `--overwrite`. After `--compile`, check `compile.status` and `compile.missing`. To change the QC by hand, edit it, then import with `--like work/crate/crate.qc` so it is kept. A `.blend` can be imported directly when Blender is installed. MCP: `import_model {"inputs": ["/abs/edited/crate.glb"], "out": "/abs/work", "like": "/abs/pak01_dir.vpk:models/props/crate.mdl", "game": "garrysmod", "compile": true}`.
+`like` keeps what glTF cannot hold (hitboxes, IK, ragdoll, includes). Read `models[].warnings` and `fixes`, then `materials[].status`: `kept` means the game already has that material, so your texture edit is not used until `--overwrite`. After `--compile`, check `compile.status` and `compile.missing`. New materials stay in the project (a warning says so): copy its `materials/` into the game folder, or `pack` it, to see them in game. To change the QC by hand, edit it, then import with `--like work/crate/crate.qc` so it is kept. A `.blend` can be imported directly when Blender is installed. MCP: `import_model {"inputs": ["/abs/edited/crate.glb"], "out": "/abs/work", "like": "/abs/pak01_dir.vpk:models/props/crate.mdl", "game": "garrysmod", "compile": true}`.
 
 ## Recompile a whole decompiled folder
 

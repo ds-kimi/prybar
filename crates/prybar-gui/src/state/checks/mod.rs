@@ -1,8 +1,10 @@
 //! Rules for form text, with messages that say what to type instead.
 
+mod import;
 mod paths;
 mod publish;
 
+pub use import::{above_zero, import_input, like};
 pub use paths::{existing, game_dir, item_id, preview};
 pub use publish::{description, tags, title};
 

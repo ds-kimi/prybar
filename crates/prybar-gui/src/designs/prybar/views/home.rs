@@ -27,7 +27,10 @@ pub fn view(s: &AppState, t: Tokens, cx: &Context<Root>) -> AnyElement {
 fn zone(t: Tokens) -> impl IntoElement {
     let open = widgets::button("pb-open", "Open file", Kind::Primary, true, t)
         .debug_selector(|| "pb-open".into())
-        .tip("Pick a model (.mdl) or a package (VPK, GMA) to open", t)
+        .tip(
+            "Pick a model (.mdl), a package (VPK, GMA) or a file to import (.glb, .gltf, .blend)",
+            t,
+        )
         .on_click(|_, window, cx| window.dispatch_action(Box::new(Open), cx));
     div()
         .id("pb-drop")
@@ -45,7 +48,7 @@ fn zone(t: Tokens) -> impl IntoElement {
         .bg(t.surface)
         .text_color(t.muted)
         .hover(move |st| st.border_color(t.muted).text_color(t.text))
-        .child("Drop a .mdl, .vpk, .gma, .apk, .hfs or a .vtf, .png or .tga anywhere in the window")
+        .child("Drop a model (.mdl, .glb, .gltf, .blend), package (.vpk, .gma, .apk, .hfs) or texture (.vtf, .png, .tga) anywhere")
         .child(open)
         .child(div().text_xs().child(format!("or press {MOD}-o")))
 }

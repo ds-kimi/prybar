@@ -7,6 +7,7 @@ mod download;
 mod host;
 mod stream;
 
+pub(crate) use compile::state as compile_state;
 pub use host::{compile_batch, precheck, workshop_download};
 
 use std::path::PathBuf;
@@ -61,6 +62,7 @@ pub struct Batches {
     pub decompile: BatchRun,
     pub compile: BatchRun,
     pub export: BatchRun,
+    pub import: BatchRun,
     /// Workshop download: also keep each `.gma`, re-download fresh copies.
     pub keep_gma: bool,
     pub force_download: bool,

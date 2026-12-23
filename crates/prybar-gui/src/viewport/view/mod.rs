@@ -14,12 +14,13 @@ mod play;
 #[cfg(test)]
 mod tests;
 
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use gpui::{Bounds, Context, EventEmitter, FocusHandle, Pixels, RenderImage, Task};
 
 use prybar_mdl::ir::ModelIr;
+
+use crate::textures::Subject;
 
 use super::camera::{Inertia, Orbit};
 use super::mesh::{Pick, Scene};
@@ -45,7 +46,7 @@ pub struct Colors {
 
 #[derive(Default)]
 pub struct Viewport {
-    path: Option<PathBuf>,
+    subject: Option<Subject>,
     worker: Option<Worker>,
     pub status: Status,
     image: Option<Arc<RenderImage>>,
@@ -100,13 +101,13 @@ impl Default for Clock {
 }
 
 impl Viewport {
-    /// Switches to another model; the same path again does nothing, so
+    /// Switches to another model; the same one again does nothing, so
     /// calling this on every state change is cheap.
-    pub fn show(&mut self, path: Option<PathBuf>, cx: &mut Context<Self>) {
-        if path == self.path {
+    pub fn show(&mut self, subject: Option<Subject>, cx: &mut Context<Self>) {
+        if subject == self.subject {
             return;
         }
-        self.path = path.clone();
+        self.subject = subject.clone();
         self.camera = None;
         self.fit = None;
         self.inertia = Inertia::default();
@@ -116,14 +117,14 @@ impl Viewport {
         (self.ir, self.bind, self.rebuild, self.textures) = (None, None, None, None);
         self.live.clear();
         (self.pick, self.play) = (Pick::default(), Play::default());
-        self.status = if path.is_some() {
+        self.status = if subject.is_some() {
             Status::Loading
         } else {
             Status::Idle
         };
         self.tasks.truncate(usize::from(self.worker.is_some()));
-        if let Some(path) = path {
-            self.tasks.push(load::start(path, cx));
+        if let Some(subject) = subject {
+            self.tasks.push(load::start(subject, cx));
         }
         cx.notify();
     }

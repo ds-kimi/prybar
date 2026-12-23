@@ -9,7 +9,7 @@ async fn bad_model_shows_an_error(cx: &mut TestAppContext) {
     let bad = dir.path().join("bad.mdl");
     std::fs::write(&bad, b"IDST not a model").unwrap();
     let v = cx.new(|_| Viewport::default());
-    v.update(cx, |v, cx| v.show(Some(bad.clone()), cx));
+    v.update(cx, |v, cx| v.show(Some(bad.clone().into()), cx));
     assert_eq!(v.read_with(cx, |v, _| v.status.clone()), Status::Loading);
     cx.run_until_parked();
     let status = v.read_with(cx, |v, _| v.status.clone());
@@ -23,10 +23,15 @@ async fn sample_model_gets_a_fitted_camera(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
     let sample = crate::sample::write(dir.path()).unwrap();
     let v = cx.new(|_| Viewport::default());
-    v.update(cx, |v, cx| v.show(Some(sample.model.clone()), cx));
+    v.update(cx, |v, cx| v.show(Some(sample.model.clone().into()), cx));
     cx.run_until_parked();
     let (camera, tris) = v.read_with(cx, |v, _| (v.camera, v.triangles));
     assert!(camera.is_some_and(|c| c.distance.is_finite()));
+    assert!(v.read_with(cx, |v, _| v.path_is(Some(&sample.model))));
+    let mut imported = Subject::from(sample.model.clone());
+    imported.run = 1;
+    v.update(cx, |v, cx| v.show(Some(imported), cx));
+    assert!(!v.read_with(cx, |v, _| v.path_is(Some(&sample.model))));
     assert!(tris > 0);
 }
 
@@ -37,7 +42,9 @@ async fn packed_model_loads_with_its_companions(cx: &mut TestAppContext) {
     let sample = crate::sample::write(dir.path()).unwrap();
     let packed = format!("{}:models/sample.mdl", sample.package.display());
     let v = cx.new(|_| Viewport::default());
-    v.update(cx, |v, cx| v.show(Some(packed.into()), cx));
+    v.update(cx, |v, cx| {
+        v.show(Some(std::path::PathBuf::from(packed).into()), cx)
+    });
     cx.run_until_parked();
     assert!(v.read_with(cx, |v, _| v.triangles) > 0);
 }
@@ -48,7 +55,7 @@ async fn play_and_repick_keep_the_camera(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
     let sample = crate::sample::write(dir.path()).unwrap();
     let v = cx.new(|_| Viewport::default());
-    v.update(cx, |v, cx| v.show(Some(sample.model.clone()), cx));
+    v.update(cx, |v, cx| v.show(Some(sample.model.clone().into()), cx));
     cx.run_until_parked();
     let moved = v.update(cx, |v, cx| {
         let cam = v.camera.as_mut().unwrap();

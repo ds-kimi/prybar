@@ -50,7 +50,7 @@ pub fn open_model(cx: &mut TestAppContext, model: PathBuf, home: PathBuf) -> Ope
         v.skins.home = Some(h);
         v.show(Some(m), cx)
     });
-    dock.update(&mut vcx, |d, cx| d.show(Some(model), cx));
+    dock.update(&mut vcx, |d, cx| d.show(Some(model.into()), cx));
     vcx.run_until_parked();
     #[rustfmt::skip]
     return Open { view, dock, cx: vcx, home, _dir: None };

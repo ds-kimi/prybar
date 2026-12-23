@@ -12,6 +12,8 @@ mod ops;
 mod publish;
 mod tools;
 
+pub(crate) use tools::state as fake_state;
+
 use super::{AppState, Screen};
 
 pub(super) fn open(cx: &mut TestAppContext, path: PathBuf) -> Entity<AppState> {

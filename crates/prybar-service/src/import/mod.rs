@@ -16,6 +16,7 @@ mod told;
 
 pub use compile::Compiled;
 pub use files::Folder;
+pub use jobs::{named as inputs, readable};
 pub use marks::Marks;
 pub use materials::{
     write_materials, MaterialsReport, Status, Target, WrittenMaterial, WrittenTexture,
@@ -51,7 +52,7 @@ pub fn import(
     }
     options::same_name(&mut report);
     if let Some(game) = opts.game.as_deref().filter(|_| opts.compile) {
-        compile::all(game, opts, &mut report.models, progress)?;
+        compile::all(game, opts, &mut report.models, progress);
     }
     Ok(report)
 }

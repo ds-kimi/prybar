@@ -19,7 +19,7 @@ impl Root {
             if let Ok(Ok(Some(paths))) = answer.await {
                 if let Some(path) = paths.into_iter().next() {
                     let text = path.display().to_string();
-                    input.update(cx, |i, cx| i.set_text(&text, cx));
+                    input.update(cx, |i, cx| i.choose_text(&text, cx));
                 }
             }
         })

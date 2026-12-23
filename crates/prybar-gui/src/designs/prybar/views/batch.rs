@@ -31,7 +31,7 @@ pub fn view(id: &'static str, run: &BatchRun, t: Tokens, cx: &Context<Root>) -> 
         ))
         .child(bar)
         .child(rows(id, run, t))
-        .child(open_output(id, run, t, cx))
+        .child(div().flex().child(open_output(id, run, t, cx)))
         .into_any_element()
 }
 

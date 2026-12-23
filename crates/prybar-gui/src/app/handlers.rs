@@ -11,11 +11,12 @@ use crate::actions::{Back, Open, Search};
 use crate::state::Screen;
 
 impl Root {
-    /// Files open; a folder becomes the batch input of the compile
-    /// screen when it is showing, else of the decompile screen. A `.qc`
+    /// Files open; a folder becomes the input of the compile or import
+    /// screen when one is showing, else of the decompile screen. A `.qc`
     /// dropped on the compile screen fills its field.
     pub fn open_paths(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
-        let compiling = self.state.read(cx).screen == Screen::Compile;
+        let screen = self.state.read(cx).screen;
+        let compiling = screen == Screen::Compile;
         for path in paths {
             let qc = path
                 .extension()
@@ -23,6 +24,8 @@ impl Root {
             if compiling && (qc || path.is_dir()) {
                 let text = path.display().to_string();
                 self.forms.qc.update(cx, |i, cx| i.set_text(&text, cx));
+            } else if screen == Screen::Import && path.is_dir() {
+                self.state.update(cx, |s, cx| s.give_import(path, cx));
             } else if path.is_dir() {
                 self.state.update(cx, |s, cx| {
                     s.batch.folder = Some(path);

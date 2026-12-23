@@ -8,18 +8,20 @@ mod decompile;
 mod download;
 mod export;
 mod home;
+mod import;
 mod model;
 mod package;
 mod preview;
 mod privacy;
 mod publish;
 mod settings;
+mod wanted;
 
 use gpui::{div, prelude::*, AnyElement, Context};
 
-pub use preview::{wanted, wanted_textures};
 pub use privacy::notice;
 pub use publish::{footer as publish_footer, popup as publish_popup};
+pub use wanted::{wanted, wanted_textures};
 
 use super::motion;
 use super::widgets::Tipped as _;
@@ -75,12 +77,13 @@ fn content(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElement
         },
         Screen::Decompile => decompile::view(s, f, t, cx),
         Screen::Export => export::view(s, f, t, cx),
+        Screen::Import => import::view(s, f, t, cx),
         Screen::Compile => compile::view(s, f, t, cx),
         Screen::Publish => publish::view(s, f, t, cx),
         Screen::Download => download::view(s, f, t, cx),
         Screen::Settings => settings::view(s, f, t, cx),
-        Screen::ModelPreview => preview::view(s.screen, pick(s, MODEL), f, t),
-        Screen::TexturePreview => preview::view(s.screen, pick(s, TEXTURED), f, t),
+        Screen::ModelPreview => preview::view(s, pick(s, MODEL), f, t),
+        Screen::TexturePreview => preview::view(s, pick(s, TEXTURED), f, t),
     }
 }
 
