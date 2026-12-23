@@ -8,8 +8,17 @@ use prybar_tools::blender;
 
 use crate::folder::{glb, options, run};
 
-/// Open, edit and export, without the list's indent. Opened twice, as
-/// the second model of a session is.
+/// Opened after the export again: the code must not touch a file that
+/// holds work.
+const AGAIN: &str = "try:
+    exec(OPEN)
+except RuntimeError as e:
+    assert 'holds other work' in str(e)
+else:
+    raise SystemExit(4)
+";
+
+/// Open, edit and export, without the list's indent.
 fn script(from: &str, to: &Path) -> String {
     let guide = include_str!("../../../../../docs/agents/blender.md").replace("\r\n", "\n");
     let block = |b: &str| {
@@ -19,7 +28,7 @@ fn script(from: &str, to: &Path) -> String {
     };
     let blocks: Vec<String> = guide.split("```python\n").skip(1).map(block).collect();
     assert_eq!(blocks.len(), 3);
-    let all = blocks[0].clone() + &blocks.concat();
+    let all = format!("{}OPEN = {:?}\n{AGAIN}", blocks.concat(), blocks[0]);
     // Python reads a backslash as an escape.
     all.replace("/abs/dir/crate/crate.glb", &from.replace('\\', "/"))
         .replace(
@@ -72,7 +81,6 @@ fn the_code_of_the_guide_works() {
         panic!("{} models", report.models.len());
     };
     assert_eq!(after.warnings, before.warnings);
-    // No `_001`: nothing of the first opening is left.
     let names: Vec<_> = after.materials.iter().map(|m| m.name.as_str()).collect();
     assert_eq!(names, ["skin_blue", "metal"]);
     let (was, now) = (widths(before), widths(after));

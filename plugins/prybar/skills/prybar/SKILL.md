@@ -39,8 +39,8 @@ Recipes with exact calls: `docs/agents/usecases.md`. GUI/CLI/MCP feature table: 
 
 Tutorial: `docs/agents/blender.md` (MCP resource `prybar://guides/blender`). Read it before any Blender, glTF or `.blend` work: it has the exact Blender Python and the export settings.
 
-1. Who drives Blender: a Blender MCP server if one is connected, else a shell (`blender -b --factory-startup --python edit.py`), else the user by hand with the menu steps from the guide. Never reset the user's open scene.
-2. `export <model> -o <dir> --lods --physics` (MCP `export_model`), then import the `.glb` in Blender in a new scene at 30 fps.
+1. Who drives Blender: a Blender MCP server if one is connected, else a shell (`blender -b --factory-startup --python edit.py`), else the user by hand with the menu steps from the guide. Never reset the user's open file.
+2. `export <model> -o <dir> --lods --physics` (MCP `export_model`), then import the `.glb` in a new Blender file at 30 fps; if the open one holds other work, ask the user to save it and open a new one.
 3. Edit: vertices in world space, keep object and bone names, give a material with a changed texture a new name.
 4. Export a `.glb` from Blender with custom properties on and "Always Sample Animations" off.
 5. `import <glb> -o <work> --like <original> -g <game> --name props/my_crate.mdl [--compile]` (MCP `import_model`). Without `--name` it replaces the original model in the game: ask.

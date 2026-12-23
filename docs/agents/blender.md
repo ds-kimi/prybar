@@ -6,7 +6,7 @@ A tutorial for agents and people: take a Source model into Blender and back, or 
 
 Prybar does not control Blender. Pick the first that applies:
 
-1. **A Blender MCP server is connected** (any tool that runs Python in Blender): do steps marked *Blender* through it with the code below. It works on the user's open Blender, so never call `read_factory_settings`, `read_homefile` or `open_mainfile` there: that throws away their scene and can stop the server. The code below makes its own scene instead.
+1. **A Blender MCP server is connected** (any tool that runs Python in Blender): do steps marked *Blender* through it with the code below. It works on the user's open Blender, so never call `read_factory_settings`, `read_homefile` or `open_mainfile` there: that throws away their work and can stop the server. Opening a new file is the user's step (see step 3).
 2. **You have a shell and Blender is installed**: put the same code in a file and run `blender -b --factory-startup --python-exit-code 3 --python edit.py`. No window opens. macOS: `/Applications/Blender.app/Contents/MacOS/Blender`.
 3. **Neither**: do the prybar steps yourself, and give the user the menu steps from "By hand" with the full path of the file to open and the one to save. Then stop and wait until they say it is saved. Never claim an edit you could not make.
 
@@ -18,36 +18,26 @@ Blender must see the same disk as prybar: use absolute paths both can read.
 2. **Export**: `prybar --json export <model> -o <dir> --lods --physics` (MCP `export_model {"inputs": [...], "out": "/abs/dir", "lods": true, "physics": true}`). `models[].file` is the `.glb`.
    - `lods`: without it the rebuilt model has no LODs. With it, a change of shape must be made to each LOD, or delete the `.../lodN` objects and accept that the model has none.
    - `physics`: adds the mesh `collision`. Change it when the outline changes. Leave the option out when the collision stays as it is: `like` brings the original back.
-3. **Open** *(Blender)*:
+3. **Open** *(Blender)*. The model needs a Blender file of its own: in one with other work, names, actions and skins would mix, both ways. The code stops when the open file holds anything but Blender's default scene. Then ask the user to save their work and choose File > New > General (and to start their Blender MCP server again if it stopped), and run it again. Do the same before a second model.
 
    ```python
    import bpy
+   stock = {"Cube", "Camera", "Light", "Material", "Dots Stroke", "Render Result", "Viewer Node"}
+   kinds = (bpy.data.objects, bpy.data.materials, bpy.data.images, bpy.data.actions, bpy.data.armatures)
+   other = [b.name for kind in kinds for b in kind if b.name not in stock]
+   if bpy.data.filepath or other:
+       raise RuntimeError(f"this Blender file holds other work: {bpy.data.filepath} {other[:10]}")
+   bpy.data.batch_remove(list(bpy.data.objects))
    window = bpy.context.window or bpy.context.window_manager.windows[0]
-   old = bpy.data.scenes.get("prybar")
-   scene = bpy.data.scenes.new("prybar")
-   window.scene = scene
-   if old:  # the model opened before: its names and actions would mix with this one's
-       kinds = [getattr(bpy.data, k) for k in ("meshes", "armatures", "materials", "images")]
-       used = [[b for b in kind if b.users] for kind in kinds]
-       objects = list(old.collection.all_objects)
-       moves = [o.animation_data for o in objects if o.animation_data]
-       moves += [o.data.shape_keys.animation_data for o in objects
-                 if o.type == "MESH" and o.data.shape_keys and o.data.shape_keys.animation_data]
-       actions = {m.action for m in moves} | {s.action for m in moves for t in m.nla_tracks for s in t.strips}
-       bpy.data.batch_remove(objects)
-       bpy.data.batch_remove([a for a in actions if a])
-       for blocks in used:
-           bpy.data.batch_remove([b for b in blocks if not b.users])
-       bpy.data.scenes.remove(old)
-       scene.name = "prybar"
+   scene = window.scene
    scene.render.fps, scene.render.fps_base = 30, 1.0  # before the import: keys are placed by it
-   with bpy.context.temp_override(window=window, scene=scene, view_layer=scene.view_layers[0]):
+   with bpy.context.temp_override(window=window):
        bpy.ops.import_scene.gltf(filepath="/abs/dir/crate/crate.glb")
    for o in scene.objects:
        print(o.type, o.name, [m.name for m in o.data.materials] if o.type == "MESH" else "")
    ```
 
-   It removes the model this code opened before, so export or save that one first. An `Icosphere` in the collection `glTF_not_exported` only draws the bones: ignore it, it is not exported.
+   An `Icosphere` in the collection `glTF_not_exported` only draws the bones: ignore it, it is not exported.
 
 4. **Edit** *(Blender)*. Keep the object names, the armature and the bone names. Four things that are easy to get wrong:
    - **Vertex coordinates** in `mesh.vertices` are inches with Y pointing down, because the object carries the conversion. Work in world space (meters, Z up): `p = o.matrix_world @ v.co`, change `p`, then `v.co = o.matrix_world.inverted() @ p`. Do not apply the object's transform. A mesh with shape keys (flexes) keeps its points in every key as well: change those too, or nothing moves.
@@ -59,7 +49,7 @@ Blender must see the same disk as prybar: use absolute paths both can read.
 
    ```python
    import bpy
-   scene = bpy.data.scenes["prybar"]
+   scene = (bpy.context.window or bpy.context.window_manager.windows[0]).scene
    painted = set()
    for o in [o for o in scene.objects if o.type == "MESH" and not o.name.startswith("Icosphere")]:
        world, back = o.matrix_world.copy(), o.matrix_world.inverted()
@@ -90,12 +80,11 @@ Blender must see the same disk as prybar: use absolute paths both can read.
    ```python
    import bpy
    window = bpy.context.window or bpy.context.window_manager.windows[0]
-   scene = window.scene = bpy.data.scenes["prybar"]
-   with bpy.context.temp_override(window=window, scene=scene, view_layer=scene.view_layers[0]):
+   with bpy.context.temp_override(window=window):
        bpy.ops.export_scene.gltf(
            filepath="/abs/edited/crate.glb",
            export_format="GLB",
-           use_active_scene=True,          # not the user's other scenes
+           use_active_scene=True,          # no other scene of the file
            export_extras=True,             # custom properties: prybar's own data
            export_force_sampling=False,    # keys as they are, not resampled
            export_animation_mode="ACTIONS",
@@ -116,11 +105,13 @@ Blender must see the same disk as prybar: use absolute paths both can read.
 9. **Look again**: `prybar --json render <compile.mdl> -o after.png --with <project folder>` (MCP `"with"`). The project folder is `models[].out_dir`; new materials are only there until you ship them.
 10. **Ship**, once it is compiled and the user agrees to a change in their game folder: copy the project's `materials/` into the game folder to see it in game, or make an addon: `prybar --json bundle <compile.mdl> -o <addon> --with <project folder>` (MCP `bundle_model`). See `usecases.md`.
 
-To change something, edit in Blender again and repeat from step 5 with the same `-o`. A VMT you edited by hand in the project stays. If you edited the QC, pass that QC as `like` instead of the model.
+To change something, edit in Blender again and repeat from step 5 with the same `-o`. A VMT you edited by hand in the project stays. If you edited the QC, pass that QC as `like` instead of the model and leave `name` out: the QC has its own.
+
+Once a material is shipped, the game has it, and the next import with that `game` says `kept` and does not write your new pixels. Remove the shipped copy first (with the user's agreement), or give the material another name.
 
 ## Make a new model
 
-1. **Build it** *(Blender)*. In Blender, 1 unit is 1 meter, which becomes 39.37 Source units; a player is 1.83 m tall. Z is up, and characters face +X. The origin is where the model stands.
+1. **Build it** *(Blender)*. In Blender, 1 unit is 1 meter, which becomes 39.37 Source units; a player is 1.83 m tall. Z is up. Characters face -Y, towards the viewer in Blender's front view. The origin is where the model stands.
 2. **Materials**: a Principled BSDF with an Image Texture on Base Color, and optionally a Normal Map node on Normal. Source has no metallic or roughness maps: they are left out. The material's name becomes the VMT's (lower case, other characters become `_`). A plain color works too. Sizes that are no power of two are resized (see `fixes`).
 3. **Unwrap** every mesh: without UVs a texture cannot show.
 4. **Collision**: add a simple closed mesh named `collision`. Separate closed parts become separate convex pieces. Without one, the prop cannot be a physics prop.
@@ -143,7 +134,7 @@ A `.blend` can be given to `import` directly when Blender is installed. Prybar t
 | a shape key | a flex with a controller. Only in a body part with one choice |
 | material variants | skins |
 
-Blender adds `.001` when a name is taken. Prybar undoes that for objects, not for materials: `crate_blue.001` becomes `crate_blue_001`. If a material already ends in `.001` right after an import, the user's file has one of that name: rename it back to the original's name before the export, after renaming theirs, or work in a new file.
+Blender adds `.001` when a name is taken. Prybar undoes that for objects, not for materials: `crate_blue.001` becomes `crate_blue_001`. Working in a new file avoids it.
 
 ## Limits
 
