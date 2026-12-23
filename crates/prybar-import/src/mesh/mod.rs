@@ -10,13 +10,16 @@ mod vertex;
 mod weights;
 mod weld;
 
+pub use bucket::Bucket;
 pub use choice::build;
+pub use node::triangles;
 pub use primitive::solid;
 pub use uv::placed;
 
 use glam::DMat4;
 use prybar_gltf::convention::Record;
 
+use crate::flex::Flexes;
 use crate::limits::{MAX_CORNERS, MAX_MATERIALS};
 use crate::material::Slots;
 use crate::read::Doc;
@@ -34,6 +37,7 @@ pub struct Context<'a> {
     pub report: &'a mut ImportReport,
     /// The materials met so far, and which mesh wears which.
     pub slots: Slots<'a>,
+    pub flexes: Flexes,
     /// The joint each node hangs from.
     pub joint: Vec<Option<usize>>,
     /// Triangle corners read so far.
@@ -60,6 +64,7 @@ impl<'a> Context<'a> {
             skeleton,
             report,
             slots,
+            flexes: Flexes::new(),
             joint: tree.nearest(|n| skeleton.of_node.contains_key(&n)),
             corners: 0,
             trimmed: 0,

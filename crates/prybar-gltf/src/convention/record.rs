@@ -42,6 +42,12 @@ pub struct Record {
     /// The exported sequences only.
     pub sequences: Vec<RecordedSequence>,
     pub include_models: Vec<String>,
+    /// In model order, which the engine's attachment numbers follow.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub attachments: Vec<RecordedAttachment>,
+    /// `$mass`, when the file holds the collision model.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mass: Option<f32>,
     /// Texture paths by material name.
     pub materials: BTreeMap<String, MaterialPaths>,
 }
@@ -56,11 +62,24 @@ pub struct RecordedPart {
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
+pub struct RecordedAttachment {
+    pub name: String,
+    pub bone: String,
+    /// `ATTACHMENT_FLAG_*`.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub flags: i32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct RecordedSequence {
     pub name: String,
     pub fps: f32,
     pub frames: usize,
     pub flags: i32,
+    /// Of its animation: a delta one was exported on the bind pose.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub anim_flags: i32,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub activity: String,
     pub activity_weight: i32,
@@ -78,6 +97,10 @@ pub struct MaterialPaths {
     pub base: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bump: Option<String>,
+}
+
+fn is_zero(flags: &i32) -> bool {
+    *flags == 0
 }
 
 impl Record {
@@ -119,8 +142,9 @@ impl Record {
         let rates = record.sequences.iter_mut().map(|s| &mut s.fps);
         let points = [&mut record.illum_position, &mut record.eye_position];
         let points = points.into_iter().flatten().flatten();
+        let all = record.lods.iter_mut().chain(rates).chain(points);
         // A number past f32's range is read as infinity.
-        for x in record.lods.iter_mut().chain(rates).chain(points) {
+        for x in all.chain(&mut record.mass) {
             *x = if x.is_finite() { *x } else { 0.0 };
         }
         Ok(record)

@@ -95,7 +95,7 @@ A player model keeps almost all its animations in a shared `$includemodel` file 
 prybar --json export "garrysmod_dir.vpk:models/player/kleiner.mdl" -o out
 ```
 
-MCP: `export_model {"inputs": ["/abs/pak01_dir.vpk:models/props/crate.mdl"], "out": "/abs/out"}`. Read `models[].notes` for anything drawn as a stand-in (pink/black checker) or left out. Do not commit or redistribute the exported files of game models.
+MCP: `export_model {"inputs": ["/abs/pak01_dir.vpk:models/props/crate.mdl"], "out": "/abs/out"}`. Attachments are empties named `attachment:<name>`; add `--physics` (MCP `physics: true`) to get the collision model as a mesh named `collision`, for editing it in Blender. Read `models[].notes` for anything drawn as a stand-in (pink/black checker) or left out. Do not commit or redistribute the exported files of game models.
 
 ## Recompile a whole decompiled folder
 

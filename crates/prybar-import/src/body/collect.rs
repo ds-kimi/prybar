@@ -8,6 +8,7 @@ use super::{order, Part};
 use crate::read::Gltf;
 use crate::report::ImportReport;
 use crate::tree::Tree;
+use crate::{attach, physics};
 
 const BLANK: &str = "stands for an empty choice: its mesh was left out. Rename it to keep it";
 
@@ -57,6 +58,9 @@ fn role(
     names: &mut Names,
 ) -> Option<Role> {
     let node = &gltf.nodes[item.node];
+    if attach::is_one(node) || node.mesh.is_some() && physics::is_name(&node.name) {
+        return None;
+    }
     let Some(mesh) = node.mesh else {
         // An empty is a blank choice only when it is named like one and
         // does not just group other objects.

@@ -3,6 +3,7 @@ use prybar_mdl::ir::Vertex;
 
 use super::uv::Uv;
 use super::{weights, Context};
+use crate::flex::{Move, Target};
 use crate::read::{Accessor, Primitive};
 use crate::Error;
 
@@ -22,6 +23,8 @@ pub struct Source<'a> {
     pub normal: Option<Accessor<'a>>,
     uv: Uv<'a>,
     sets: Vec<(Accessor<'a>, Accessor<'a>)>,
+    /// The shape keys that move it.
+    pub flexes: Vec<Target<'a>>,
     /// Takes normals along with [`Placement::matrix`].
     turn: DMat3,
 }
@@ -29,7 +32,7 @@ pub struct Source<'a> {
 impl<'a> Source<'a> {
     pub fn open(
         cx: &Context<'a>,
-        (prim, slot): (&Primitive, usize),
+        (prim, slot, flexes): (&Primitive, usize, &[u16]),
         place: &Placement<'_>,
     ) -> Result<Self, Error> {
         let get = |name: &str, kind: &str| {
@@ -41,11 +44,16 @@ impl<'a> Source<'a> {
             Some(_) => weights::sets(cx.doc, prim)?,
             None => Vec::new(),
         };
+        let targets = flexes.iter().copied().zip(&prim.targets);
+        let targets = targets.map(|t| Target::open(cx.doc, t));
         Ok(Source {
             position: position.ok_or_else(|| Error::invalid("it has no positions"))?,
             normal: get("NORMAL", "VEC3")?,
             uv: Uv::open(cx.doc, prim, cx.slots.placing(slot))?,
             sets,
+            flexes: targets
+                .filter_map(Result::transpose)
+                .collect::<Result<_, _>>()?,
             turn: DMat3::from_mat4(place.matrix).inverse().transpose(),
         })
     }
@@ -77,6 +85,20 @@ impl<'a> Source<'a> {
             uv,
             weights,
         })
+    }
+
+    /// What each shape key adds to vertex `i`, which became `to`.
+    pub fn moves(&self, i: usize, to: &Vertex, place: &Placement<'_>) -> Option<Vec<Move>> {
+        let normal = match &self.normal {
+            Some(normals) if !self.flexes.is_empty() => Some(DVec3::from_slice(&normals.get(i)?)),
+            _ => None,
+        };
+        let turns = (DMat3::from_mat4(place.matrix), self.turn);
+        let mut out = Vec::new();
+        for flex in &self.flexes {
+            out.extend(flex.at(i, to, (turns, normal))?);
+        }
+        Some(out)
     }
 
     /// Position `i` in Source space.

@@ -1,5 +1,5 @@
 use super::read::{Glb, Scene};
-use super::{blender, compare, facts, import};
+use super::{blender, compare, facts, import, like};
 use prybar_import::Origin;
 use prybar_service::model::{export, ExportOptions, GltfOptions};
 use rayon::prelude::*;
@@ -21,20 +21,31 @@ pub fn run(model: &str, out: &Path, includes: bool) -> Outcome {
     facts.extend(facts::probe(&probe));
     facts.push(facts::picture(&pictures.0, &pictures.1)?);
     let mut diffs = compare::diff(&a, &b);
-    let recorded = Origin::Recorded;
-    for (tag, origin) in [
-        ("back", recorded),
-        ("defaults", Origin::Named),
-        ("posed", recorded),
-    ] {
-        let file = sent.with_extension(format!("{tag}.glb"));
-        let found = import::check((&a, &glb), &file, (origin, tag == "posed"))?;
-        diffs.extend(found.iter().map(|d| format!("import of {tag}: {d}")));
+    diffs.extend(imported((&a, &glb), &sent)?);
+    // Included sequences are another model's: `--like` has its own only.
+    if !includes {
+        diffs.extend(like::check(model, &sent.with_extension("back.glb"))?);
     }
     let broken = facts.iter().filter(|f| !f.1);
     diffs.extend(broken.map(|f| format!("not true: {} ({})", f.0, f.2)));
     let lines = facts.iter().map(facts::line).collect();
     Ok((diffs, lines))
+}
+
+/// What the import makes of each copy Blender gave back.
+fn imported(sent: (&Scene, &Glb), file: &Path) -> Result<Vec<String>, String> {
+    let recorded = Origin::Recorded;
+    let mut out = Vec::new();
+    for (tag, origin) in [
+        ("back", recorded),
+        ("defaults", Origin::Named),
+        ("posed", recorded),
+    ] {
+        let file = file.with_extension(format!("{tag}.glb"));
+        let found = import::check(sent, &file, (origin, tag == "posed"))?;
+        out.extend(found.iter().map(|d| format!("import of {tag}: {d}")));
+    }
+    Ok(out)
 }
 
 /// The same file through Blender four ways: the settings prybar asks
@@ -64,6 +75,7 @@ fn exported(model: &str, out: &Path, includes: bool) -> Result<PathBuf, String> 
         no_includes: !includes,
         gltf: GltfOptions {
             lods: true,
+            physics: true,
             ..GltfOptions::default()
         },
         ..ExportOptions::default()

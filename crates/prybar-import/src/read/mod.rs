@@ -6,12 +6,14 @@ mod component;
 mod container;
 mod dense;
 mod json;
+mod motion;
 mod percent;
 mod surface;
 mod uri;
 
 pub use accessor::Accessor;
-pub use json::{Gltf, Node, Primitive, Skin};
+pub use json::{Gltf, Mesh, Node, Primitive, Skin};
+pub use motion::{Animation, Channel, Sampler as KeySampler};
 pub use surface::{Image, Material, TextureRef};
 pub use uri::{load, Files, NoFiles, MAX_BYTES};
 

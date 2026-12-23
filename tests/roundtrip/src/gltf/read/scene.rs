@@ -26,6 +26,8 @@ pub struct Scene {
     pub clips: Vec<Clip>,
     pub materials: Vec<String>,
     pub variants: Vec<String>,
+    /// `attachment:` nodes in the world, by name.
+    pub attachments: Vec<(String, DMat4)>,
 }
 
 impl Scene {
@@ -51,8 +53,20 @@ impl Scene {
             clips,
             materials,
             variants: skins::declared(glb),
+            attachments: attachments(glb, &world),
         })
     }
+}
+
+fn attachments(glb: &Glb, world: &[DMat4]) -> Vec<(String, DMat4)> {
+    let nodes = glb
+        .list("nodes")
+        .iter()
+        .map(name)
+        .zip(world.iter().copied());
+    let mut out: Vec<_> = nodes.filter(|n| n.0.starts_with("attachment:")).collect();
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out
 }
 
 fn pieces(glb: &Glb, world: &[DMat4], skin: Skin) -> Result<Vec<Piece>, String> {

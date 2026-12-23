@@ -196,10 +196,11 @@ expression: json
   "nodes": [
     {
       "children": [
-        1
+        1,
+        3
       ],
       "extras": {
-        "prybar": "{\"v\":1,\"units\":\"meters\",\"modelname\":\"test/box.mdl\",\"material_dirs\":[\"models/test/\"],\"bones\":[\"root\"],\"body_parts\":[{\"name\":\"body\",\"choices\":[\"box\"]}],\"lods\":[0.0],\"surface_prop\":\"flesh\",\"flags\":0,\"illum_position\":[0.0,0.0,0.0],\"eye_position\":[0.0,0.0,0.0],\"sequences\":[],\"include_models\":[],\"materials\":{\"box\":{},\"missing material slot 1\":{}}}"
+        "prybar": "{\"v\":1,\"units\":\"meters\",\"modelname\":\"test/box.mdl\",\"material_dirs\":[\"models/test/\"],\"bones\":[\"root\"],\"body_parts\":[{\"name\":\"body\",\"choices\":[\"box\"]}],\"lods\":[0.0],\"surface_prop\":\"flesh\",\"flags\":0,\"illum_position\":[0.0,0.0,0.0],\"eye_position\":[0.0,0.0,0.0],\"sequences\":[],\"include_models\":[],\"attachments\":[{\"name\":\"tip\",\"bone\":\"root\"}],\"materials\":{\"box\":{},\"missing material slot 1\":{}}}"
       },
       "name": "box",
       "rotation": [
@@ -238,6 +239,23 @@ expression: json
       "mesh": 0,
       "name": "body/box",
       "skin": 0
+    },
+    {
+      "extras": {
+        "bone": "root"
+      },
+      "name": "attachment:tip",
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ]
     }
   ],
   "samplers": [

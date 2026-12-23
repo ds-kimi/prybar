@@ -1,8 +1,9 @@
 mod clip;
+mod place;
 mod vertex;
 
-use super::read::{Joint, Piece, Scene};
-use glam::{DMat4, DQuat};
+use super::read::{Piece, Scene};
+use place::{attachment, joint};
 
 /// Inches a vertex or a mesh bound may move.
 pub const MOVE: f64 = 1e-3;
@@ -26,33 +27,22 @@ pub fn diff(sent: &Scene, back: &Scene) -> Vec<String> {
     if out.is_empty() {
         out.extend(sent.joints.iter().zip(&back.joints).filter_map(joint));
         out.extend(sent.pieces.iter().zip(&back.pieces).filter_map(piece));
+        let hung = sent.attachments.iter().zip(&back.attachments);
+        out.extend(hung.filter_map(|(a, b)| attachment(a, b)));
         out.extend(sent.clips.iter().zip(&back.clips).filter_map(clip::clip));
     }
     out
 }
 
-fn names(s: &Scene) -> [(&'static str, Vec<&String>); 5] {
+fn names(s: &Scene) -> [(&'static str, Vec<&String>); 6] {
     [
         ("bones", s.joints.iter().map(|j| &j.name).collect()),
         ("meshes", s.pieces.iter().map(|p| &p.name).collect()),
         ("animations", s.clips.iter().map(|c| &c.name).collect()),
         ("materials", s.materials.iter().collect()),
         ("skins", s.variants.iter().collect()),
+        ("attachments", s.attachments.iter().map(|a| &a.0).collect()),
     ]
-}
-
-fn joint((a, b): (&Joint, &Joint)) -> Option<String> {
-    let turned =
-        |m: &DMat4| DQuat::from_mat4(&DMat4::from_quat(m.to_scale_rotation_translation().1));
-    let moved = (a.bind.w_axis - b.bind.w_axis).length();
-    let angle = turned(&a.bind).angle_between(turned(&b.bind));
-    let ok = a.parent == b.parent && moved < BONE_MOVE && angle < TURN;
-    (!ok).then(|| {
-        format!(
-            "bone {}: parent {} -> {}, moved {moved:.5}, turned {angle:.5}",
-            a.name, a.parent, b.parent
-        )
-    })
 }
 
 /// Vertex counts may grow (see [`vertex::strays`]), so the vertices

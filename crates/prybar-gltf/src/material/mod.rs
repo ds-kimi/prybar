@@ -37,8 +37,8 @@ pub struct Materials<'a> {
     checker: Option<usize>,
     /// Bytes of embedded images so far, kept under `MAX_IMAGES`.
     image_bytes: usize,
-    /// Linear and nearest samplers, made when first needed.
-    sampler: [Option<usize>; 2],
+    /// Samplers by the VTF flags they stand for.
+    sampler: HashMap<u32, usize>,
     pub notes: Vec<String>,
     /// Texture paths of each material looked up, by name.
     pub paths: BTreeMap<String, MaterialPaths>,
@@ -57,7 +57,7 @@ impl<'a> Materials<'a> {
             cache: HashMap::new(),
             checker: None,
             image_bytes: 0,
-            sampler: [None; 2],
+            sampler: HashMap::new(),
             notes: Vec::new(),
             paths: BTreeMap::new(),
         }

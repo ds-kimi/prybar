@@ -3,6 +3,7 @@
 mod arbitrary;
 mod deep;
 mod limits;
+mod moving;
 
 use prybar_import::{import, Error, Files, Options};
 use serde_json::{json, Value};

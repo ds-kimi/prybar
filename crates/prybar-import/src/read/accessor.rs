@@ -26,7 +26,7 @@ impl<'a> Accessor<'a> {
         if acc.kind != kind {
             return Err(bad(&format!("is {:?}, expected {kind}", acc.kind)));
         }
-        let layout = layout(acc).ok_or_else(|| bad("has an unsupported number format"))?;
+        let layout = Layout::of(acc).ok_or_else(|| bad("has an unsupported number format"))?;
         let outside = || bad("reaches past the end of its data");
         let dense = match acc.buffer_view {
             Some(view) => {
@@ -44,6 +44,11 @@ impl<'a> Accessor<'a> {
             out.sparse(doc, s, layout).ok_or_else(outside)?;
         }
         Ok(out)
+    }
+
+    /// Whether the file gives no data, so every element is zero.
+    pub fn is_zero(&self) -> bool {
+        self.dense.is_none() && self.sparse.is_none()
     }
 
     fn sparse(&mut self, doc: &'a Doc, s: &json::Sparse, layout: Layout) -> Option<()> {
@@ -79,23 +84,4 @@ impl<'a> Accessor<'a> {
         }
         self.dense.as_ref().map_or(Some([0.0; 16]), |d| d.get(i))
     }
-}
-
-fn layout(acc: &json::Accessor) -> Option<Layout> {
-    let component = Component::new(acc.component_type)?;
-    let width = match acc.kind.as_str() {
-        "SCALAR" => 1,
-        "VEC2" => 2,
-        "VEC3" => 3,
-        "VEC4" => 4,
-        // Columns of smaller numbers are padded; nothing prybar reads
-        // allows them.
-        "MAT4" if component == Component::F32 => 16,
-        _ => return None,
-    };
-    Some(Layout {
-        component,
-        width,
-        normalized: acc.normalized,
-    })
 }

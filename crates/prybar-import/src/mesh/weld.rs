@@ -2,6 +2,8 @@ use std::collections::HashMap;
 
 use prybar_mdl::ir::Vertex;
 
+use crate::flex::{self, Move};
+
 /// Source units, normal components and weight shares that count as the
 /// same. Blender stores normals in 16 bits per corner, so one vertex can
 /// come back as copies that differ in the fourth decimal.
@@ -18,18 +20,21 @@ const MAX_TRIES: usize = 64;
 #[derive(Default)]
 pub struct Welder {
     pub vertices: Vec<Vertex>,
-    cells: HashMap<[i64; 3], Vec<u32>>,
+    /// What the flexes add to each.
+    pub moves: Vec<Vec<Move>>,
+    /// Keeps the vertices apart as the file has them.
+    pub apart: bool,
+    pub cells: HashMap<[i64; 3], Vec<u32>>,
 }
 
 impl Welder {
     /// The index of `v` or of a vertex like it. The first copy is kept
     /// as it is, so nothing drifts.
-    pub fn add(&mut self, v: Vertex) -> u32 {
-        let cell = |shift: [f32; 3]| {
-            let at = |c: usize| f64::from(v.position[c]) + f64::from(shift[c]);
-            [0, 1, 2].map(|c| (at(c) / CELL).floor() as i64)
-        };
-        let (low, high) = (cell([-NEAR; 3]), cell([NEAR; 3]));
+    pub fn add(&mut self, v: Vertex, moves: Vec<Move>) -> u32 {
+        if self.apart {
+            return self.push(v, moves);
+        }
+        let (low, high) = (cell(&v, -NEAR), cell(&v, NEAR));
         for corner in 0..8 {
             let pick = |c: usize| {
                 if corner >> c & 1 == 0 {
@@ -44,15 +49,27 @@ impl Welder {
             }
             let found = self.cells.get(&[0, 1, 2].map(pick));
             let mut recent = found.into_iter().flatten().rev().take(MAX_TRIES);
-            if let Some(&i) = recent.find(|&&i| same(&self.vertices[i as usize], &v)) {
+            let like =
+                |i: usize| same(&self.vertices[i], &v) && flex::same(&self.moves[i], &moves, NEAR);
+            if let Some(&i) = recent.find(|&&i| like(i as usize)) {
                 return i;
             }
         }
+        self.push(v, moves)
+    }
+
+    fn push(&mut self, v: Vertex, moves: Vec<Move>) -> u32 {
         let index = self.vertices.len() as u32;
-        self.cells.entry(cell([0.0; 3])).or_default().push(index);
+        self.cells.entry(cell(&v, 0.0)).or_default().push(index);
         self.vertices.push(v);
+        self.moves.push(moves);
         index
     }
+}
+
+fn cell(v: &Vertex, shift: f32) -> [i64; 3] {
+    let at = |c: f32| f64::from(c) + f64::from(shift);
+    v.position.map(|c| (at(c) / CELL).floor() as i64)
 }
 
 fn same(a: &Vertex, b: &Vertex) -> bool {

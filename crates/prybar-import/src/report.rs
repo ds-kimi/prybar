@@ -7,6 +7,8 @@ pub struct ImportReport {
     pub warnings: Vec<String>,
     /// What was changed to fit Source.
     pub fixes: Vec<String>,
+    /// What was left as it was on purpose, for the author to know.
+    pub notes: Vec<String>,
     /// What each skin family is called in the file, when there are
     /// several.
     pub skins: Vec<String>,
@@ -31,4 +33,11 @@ impl ImportReport {
             self.warnings.push(text);
         }
     }
+}
+
+/// The first few of `names`, for one line of a report.
+pub(crate) fn some<S: AsRef<str>>(names: &[S]) -> String {
+    let shown: Vec<&str> = names.iter().take(5).map(AsRef::as_ref).collect();
+    let more = if names.len() > 5 { ", ..." } else { "" };
+    format!("{}{more}", shown.join(", "))
 }

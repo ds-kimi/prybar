@@ -14,34 +14,34 @@ use super::Textures;
 
 const CAPPED: &str = "skipped, the export's images passed their size cap";
 
-/// The PNG of VTF `path` from `src`, if it fits in `budget` bytes (0
+/// The PNG of VTF `path` from `src` and the VTF's flags, if it fits in `budget` bytes (0
 /// skips reading at all).
 pub fn load(
     src: &mut dyn Textures,
     (path, normal): (&str, bool),
     budget: usize,
-) -> Result<Vec<u8>, String> {
+) -> Result<(Vec<u8>, u32), String> {
     if budget == 0 {
         return Err(CAPPED.to_owned());
     }
     let bytes = src.vtf(path)?;
-    let png = from_vtf(bytes, normal)?;
+    let (png, flags) = from_vtf(bytes, normal)?;
     if png.len() > budget {
         return Err(CAPPED.to_owned());
     }
-    Ok(png)
+    Ok((png, flags))
 }
 
 /// Decodes the full-size mip of a VTF. Normal maps get their green
 /// channel flipped: Source stores DirectX normals (green down), glTF
 /// wants OpenGL ones (green up).
-fn from_vtf(bytes: Vec<u8>, normal: bool) -> Result<Vec<u8>, String> {
+fn from_vtf(bytes: Vec<u8>, normal: bool) -> Result<(Vec<u8>, u32), String> {
     let vtf = prybar_vtf::Vtf::parse(bytes).map_err(|e| e.to_string())?;
     let mut img = vtf.decode(0).map_err(|e| e.to_string())?;
     if normal {
         img.flip_green();
     }
-    encode(img.width, img.height, &img.rgba)
+    Ok((encode(img.width, img.height, &img.rgba)?, vtf.header.flags))
 }
 
 /// The 2x2 checker; drawn with nearest filtering so it stays sharp.

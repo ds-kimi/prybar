@@ -23,6 +23,7 @@ prybar-import = { path = "../crates/prybar-import" }
 prybar-render = { path = "../crates/prybar-render" }
 prybar-tools = { path = "../crates/prybar-tools" }
 prybar-export = { path = "../crates/prybar-export" }
+prybar-testkit = { path = "../crates/prybar-testkit" }
 prybar-vtf = { path = "../crates/prybar-vtf" }
 prybar-workshop = { path = "../crates/prybar-workshop", default-features = false }
 
@@ -101,7 +102,6 @@ bench = false
 
 [dev-dependencies]
 base64 = "0.22"
-prybar-testkit = { path = "../crates/prybar-testkit" }
 prybar-io = { path = "../crates/prybar-io" }
 tempfile = "3"
 

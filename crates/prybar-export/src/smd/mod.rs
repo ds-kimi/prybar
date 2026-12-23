@@ -6,12 +6,14 @@ mod phys;
 pub(crate) mod phys_math;
 mod phys_piece;
 mod phys_space;
+mod phys_weld;
 pub(crate) mod skeleton;
 pub(crate) mod triangles;
 
 pub use anim::{anim_names, anim_smd};
 use names::{stem, unique};
-pub use phys::physics_smd;
+pub use phys::{physics_smd, placed_solids, PlacedSolid};
+pub use phys_weld::{indexed_piece, IndexedPiece};
 use prybar_mdl::ir::{BodyPart, SubModel};
 use prybar_mdl::ModelIr;
 use std::collections::HashSet;

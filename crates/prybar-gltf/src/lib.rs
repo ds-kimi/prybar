@@ -27,6 +27,11 @@
 //! [`Options::all_sequences`]. Flexes: one morph target per flex desc
 //! on meshes that have flexes, names in `mesh.extras.targetNames`.
 //!
+//! Attachments: empties `attachment:<name>` under the armature, in model
+//! space, their bone's name in `extras.bone`. With [`Options::physics`]
+//! the collision model is the mesh `collision`, each solid bound to its
+//! bone.
+//!
 //! `extras.prybar` on the armature (or on the first mesh nodes without one) is
 //! a JSON string with what glTF cannot hold, for `prybar-import`; see
 //! [`convention::Record`].
@@ -44,7 +49,7 @@ mod skeleton;
 pub use doc::Document;
 pub use geometry::weights;
 pub use material::{checker_png, Alpha, MaterialInfo, NoTextures, Textures};
-pub use model::export_with;
+pub use model::{attachment_labels, export_with, labels, switches};
 
 use serde::{Deserialize, Serialize};
 
@@ -75,6 +80,9 @@ pub struct Options {
     /// Keep delta (additive) sequences: their offsets are shown on the
     /// bind pose (a delta sequence over a plain animation plays as is).
     pub all_sequences: bool,
+    /// Write the collision model as the mesh `collision`. glTF cannot hide
+    /// a node, so it covers the model in every viewer.
+    pub physics: bool,
     /// `(game path, sequence count)` of each `$includemodel` merged into
     /// the model, in order. The IR does not say where a sequence came
     /// from; an import needs it to leave the shared ones where they are.

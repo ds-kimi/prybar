@@ -6,11 +6,11 @@ use super::{locals, parent};
 
 /// `STUDIO_DELTA` on a sequence or an animation: its frames are
 /// offsets, not poses.
-const DELTA: i32 = 0x0004;
+pub const DELTA: i32 = 0x0004;
 /// `STUDIO_POST` on a delta sequence: the engine applies its rotation
 /// after the pose under it (`QuaternionMA`) instead of before
 /// (`QuaternionSM`, a `predelta` sequence).
-const POST: i32 = 0x0010;
+pub const POST: i32 = 0x0010;
 
 /// Parent-space poses of stored frame `i` of `anim`. A delta (additive)
 /// anim stores offsets that the engine adds onto the pose under it; with

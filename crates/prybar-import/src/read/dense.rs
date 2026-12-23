@@ -1,5 +1,5 @@
 use super::component::Component;
-use super::Doc;
+use super::{json, Doc};
 
 /// `count` elements at a fixed stride, checked to lie inside the buffer.
 #[derive(Debug, Clone, Copy)]
@@ -15,6 +15,28 @@ pub struct Layout {
     pub component: Component,
     pub width: usize,
     pub normalized: bool,
+}
+
+impl Layout {
+    /// `None` for a number format glTF does not have.
+    pub fn of(acc: &json::Accessor) -> Option<Self> {
+        let component = Component::new(acc.component_type)?;
+        let width = match acc.kind.as_str() {
+            "SCALAR" => 1,
+            "VEC2" => 2,
+            "VEC3" => 3,
+            "VEC4" => 4,
+            // Columns of smaller numbers are padded; nothing prybar reads
+            // allows them.
+            "MAT4" if component == Component::F32 => 16,
+            _ => return None,
+        };
+        Some(Layout {
+            component,
+            width,
+            normalized: acc.normalized,
+        })
+    }
 }
 
 impl<'a> Dense<'a> {

@@ -6,7 +6,7 @@ use crate::skeleton::Skeleton;
 use crate::{material, Options};
 
 /// `$staticprop`.
-const STATIC_PROP: i32 = 0x10;
+pub const STATIC_PROP: i32 = 0x10;
 /// The version studiomdl writes for Source 2013 games.
 const VERSION: i32 = 48;
 
@@ -22,7 +22,11 @@ pub fn header(doc: &Doc, skeleton: Skeleton, known: Option<&Record>, opts: &Opti
     let name = name.unwrap_or_else(|| format!("{}.mdl", opts.stem));
     ModelIr {
         version: VERSION,
-        flags: flags(doc, &skeleton, record.flags),
+        flags: flags(
+            doc,
+            &skeleton,
+            opts.like.as_ref().map_or(record.flags, |l| l.flags),
+        ),
         illum_position: record.illum_position.unwrap_or_default(),
         eye_position: record.eye_position.unwrap_or_default(),
         surface_prop: record.surface_prop,

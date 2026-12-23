@@ -1,7 +1,9 @@
 //! Puts it together: armature, one node per body group choice (and LOD),
 //! and the top-level glTF JSON.
 
+mod attach;
 mod choice;
+mod collision;
 mod labels;
 mod record;
 mod shared;
@@ -13,6 +15,7 @@ use serde_json::{json, Map, Value};
 use crate::convention::ROOT_ROTATION;
 use crate::material::{self, Textures};
 use crate::{skeleton, Document, Options, Units};
+pub use labels::{attachment_labels, labels, switches};
 pub(crate) use state::{Room, State};
 
 /// Writes `ir` as glTF with materials and textures from `textures`.
@@ -32,6 +35,8 @@ pub fn export_with(ir: &ModelIr, opts: &Options, textures: &mut dyn Textures) ->
             roots.extend(choice::nodes(ir, (pi, mi), opts, skel.as_ref(), &mut st));
         }
     }
+    roots.extend(collision::node(ir, opts, skel.is_some(), &mut st));
+    attach::build(ir, skel.as_ref(), &mut st);
     let root = skel.as_ref().map(|s| s.root);
     let bones = skel.as_ref().map_or(&[][..], |s| &s.bones);
     crate::anim::build(ir, opts, bones, &mut st);

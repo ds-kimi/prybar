@@ -8,7 +8,7 @@ prybar [--json] [--quiet] <command> [args]
 |---|---|
 | `inspect <model>` | Version, bones, meshes, materials, sequences of one model |
 | `decompile <inputs>... -o <dir> [-r] [--split-qc] [--flat] [--no-includes]` | QC + SMD + VTA + VRD (+ GoldSrc BMP textures), one subfolder per model mirroring the source tree, `$includemodel` models too, models in parallel |
-| `export <inputs>... -o <dir> [-r] [--flat] [--format glb\|gltf] [--units meters\|source] [--lods] [--no-animations] [--all-sequences] [--no-includes] [--with <folder>]` | glTF 2.0: meshes, skeleton and weights, body groups, embedded textures, skins as `KHR_materials_variants`, sequences as animations (with those of `$includemodel` files), flexes as morph targets; same inputs and output tree as `decompile` |
+| `export <inputs>... -o <dir> [-r] [--flat] [--format glb\|gltf] [--units meters\|source] [--lods] [--no-animations] [--all-sequences] [--physics] [--no-includes] [--with <folder>]` | glTF 2.0: meshes, skeleton and weights, body groups, embedded textures, skins as `KHR_materials_variants`, sequences as animations (with those of `$includemodel` files), flexes as morph targets, attachments as empties; same inputs and output tree as `decompile` |
 | `render <model> -o <png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice]... [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background transparent\|#rrggbb[aa]] [--no-includes] [--with <folder>]` | One model to a PNG with the CPU renderer (no GPU, no window); same materials as `export`; a `--sequence` the model lacks is looked for in its `$includemodel` files |
 | `deps <inputs...> [-r] [-g game] [--with <folder>]` | Every file a model needs (companions, materials, textures, `$includemodel`s, animation-event sounds) with where each was found (`loose`, `package`, `game_folder`, `game_vpk`) or `missing`; `-g` searches one configured game instead of all |
 | `bundle <inputs...> -o <dir\|out.gma\|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]` | Copies exactly those files into a game-layout folder or packs them (`--with`: a folder searched first, e.g. `skin apply` output, whose files replace the originals); exit 7 when files are missing unless `--allow-missing`; refuses a non-empty `-o` without `--overwrite`; `--skip-game` leaves out stock game content |
@@ -91,7 +91,10 @@ by game path (the model's tree or package, then the games), bones matched
 by name, a name the model already has kept from the model. Each model's
 `included` lists `{path, sequences}`; an include that is not found is a
 note. `--no-includes` leaves them out. Body group choices are nodes named
-`<body part>/<choice>`; the default choice carries `extras.visible`. The
+`<body part>/<choice>`; the default choice carries `extras.visible`.
+Attachments are empty nodes `attachment:<name>`. `--physics` adds the
+collision model as a mesh named `collision`, one closed part per convex
+piece: it covers the model in viewers, so it is off by default. The
 report has `models` (`input`, `file`, `bytes`, `included`, `notes`),
 `failures` and
 `warnings`; exit codes follow `decompile` (7 when some models failed).

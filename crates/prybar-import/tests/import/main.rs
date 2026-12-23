@@ -4,6 +4,7 @@
 mod blender;
 mod foreign;
 mod hostile;
+mod moving;
 mod parsed;
 mod roundtrip;
 mod support;

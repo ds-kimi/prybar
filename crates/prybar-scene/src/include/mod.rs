@@ -14,6 +14,8 @@ mod remap;
 #[cfg(test)]
 mod tests;
 
+pub use remap::{animation as on_bones, bone_map};
+
 use prybar_mdl::ir::{ModelIr, Sequence};
 use std::collections::{HashMap, HashSet};
 

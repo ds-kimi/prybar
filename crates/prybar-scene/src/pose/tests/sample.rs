@@ -2,7 +2,7 @@ use glam::Mat4;
 use prybar_mdl::ir::Pose;
 
 use super::fixtures::rig;
-use super::*;
+use crate::pose::*;
 
 #[test]
 fn sample_blends_local_poses_and_matches_clip() {

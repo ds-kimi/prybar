@@ -55,7 +55,9 @@ print("PRYBAR_JSON " + json.dumps({
 def render(png):
     """Workbench render with textures, camera framed on visible meshes."""
     from mathutils import Vector
-    shown = [o for o in placed if o.type == "MESH" and o.get("visible", True)]
+    # The collision mesh of `--physics` would hide the model inside it.
+    drawn = [o for o in placed if o.name.split(".")[0] != "collision"]
+    shown = [o for o in drawn if o.type == "MESH" and o.get("visible", True)]
     for o in placed:
         if o.type == "MESH" and o not in shown:
             o.hide_render = True

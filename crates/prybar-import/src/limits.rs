@@ -8,6 +8,17 @@ pub const MAX_MATERIALS: usize = 32;
 pub const MAX_VERTICES: usize = 65535;
 pub const MAX_BODY_PARTS: usize = 32;
 pub const MAX_LODS: usize = 8;
+// `MAXSTUDIOSEQUENCES`, `MAXSTUDIOFLEXDESC` and `MAXSTUDIOFLEXCTRL`.
+pub const MAX_SEQUENCES: usize = 1524;
+pub const MAX_FLEXES: usize = 1024;
+pub const MAX_CONTROLLERS: usize = 96;
+/// Node poses sampled from one file: frames times nodes. A few bytes of a
+/// hostile file can ask for hours; the largest player models with every
+/// shared animation stay under a quarter of it.
+pub(crate) const MAX_POSES: usize = 8 << 20;
+/// Shape key values read from one file: vertices times keys. A face with
+/// every LOD takes about a tenth.
+pub(crate) const MAX_MOVES: usize = 1 << 26;
 /// Skins of one file. Not studiomdl's either: they merge into one
 /// skeleton, and no real scene has this many.
 pub(crate) const MAX_SKINS: usize = 1024;

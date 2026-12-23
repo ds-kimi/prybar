@@ -3,40 +3,10 @@
 //! only kept when asked.
 
 use prybar_gltf::{export, Options};
-use prybar_mdl::ir::{Animation, ModelIr, Pose, Sequence};
+use prybar_mdl::ir::{Animation, Pose, Sequence};
 use prybar_scene::pose;
 
-use super::{fixtures, readback, validate};
-
-/// The rig with a 3-frame swing of `arm` (and a slide up) at 15 fps,
-/// plus a delta sequence on the same frames.
-fn animated() -> ModelIr {
-    let mut ir = fixtures::rig();
-    let s = std::f32::consts::FRAC_1_SQRT_2;
-    let root = Pose {
-        position: [0.0; 3],
-        quat: [0.0, 0.0, s, s],
-    };
-    let arm = |a: f32, z: f32| Pose {
-        position: [0.0, 0.0, z],
-        quat: [(a / 2.0).sin(), 0.0, 0.0, (a / 2.0).cos()],
-    };
-    let frames = (0..3).map(|f| vec![root, arm(f as f32 * 0.6, 10.0 + f as f32)]);
-    let anim = |flags| Animation {
-        fps: 15.0,
-        flags,
-        frames: frames.clone().collect(),
-        ..Animation::default()
-    };
-    ir.animations = vec![anim(0), anim(4)];
-    let seq = |name: &str, i| Sequence {
-        name: name.into(),
-        anims: vec![i],
-        ..Sequence::default()
-    };
-    ir.sequences = vec![seq("swing", 0), seq("delta", 1)];
-    ir
-}
+use super::{fixtures::animated, readback, validate};
 
 #[test]
 fn sampled_frame_matches_the_scene_pose() {

@@ -12,6 +12,7 @@ mod place;
 use std::collections::HashMap;
 
 use bind::Binds;
+pub use bone::under;
 use glam::DMat4;
 use prybar_gltf::convention::Record;
 use prybar_mdl::ir::Bone;

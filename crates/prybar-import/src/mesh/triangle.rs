@@ -18,7 +18,7 @@ pub fn triangle(
     let mut out = [0; 3];
     let mut flat = None;
     for (slot, i) in out.iter_mut().zip(at) {
-        let known = seen.get(&i).filter(|_| source.normal.is_some());
+        let known = seen.get(&i).filter(|_| source.normal.is_some() || to.apart);
         *slot = match known {
             Some(&v) => v,
             None => {
@@ -26,7 +26,9 @@ pub fn triangle(
                     Some(n) => n,
                     None => *flat.insert(normal(source, place, at)?),
                 };
-                let v = to.add(source.vertex(cx, i, (place, flat))?);
+                let v = source.vertex(cx, i, (place, flat))?;
+                let moves = source.moves(i, &v, place)?;
+                let v = to.add(v, moves);
                 seen.insert(i, v);
                 v
             }

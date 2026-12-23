@@ -1,17 +1,23 @@
+mod center;
+mod defaults;
 mod finish;
 mod header;
+mod merge;
 
 use glam::DMat4;
-use prybar_gltf::Units;
-use prybar_mdl::ir::{Material, ModelIr};
+use prybar_gltf::{convention::Record, Units};
+use prybar_mdl::ir::{BodyPart, Material};
 
+use crate::anim::{self, Clip, Rig};
+use crate::like;
 use crate::material::{self, Made};
 use crate::mesh::Context;
 use crate::read::{self, Files};
 use crate::report::ImportReport;
 use crate::skeleton;
 use crate::tree::Tree;
-use crate::{origin, parts, space, Error, Import, Options};
+use crate::{attach, flex, origin, parts, physics, space, Error, Import, Options};
+use merge::Moving;
 
 /// Reads a `.glb` or `.gltf` (`data`), asking `files` for the buffers it
 /// keeps in other files.
@@ -24,25 +30,48 @@ pub fn import(data: &[u8], files: &mut dyn Files, opts: &Options) -> Result<Impo
     record.iter_mut().for_each(|r| space::follow(r, &to));
     let known = record.as_ref();
     let skeleton = skeleton::build(&doc, &tree, &to, known, &mut report)?;
+    let rig = Rig::new((&doc, &tree), to, &skeleton);
+    let clips = anim::all((&doc, known), rig, &merge::rates(opts), &mut report)?;
     let mut cx = Context::new((&doc, &tree), to, &skeleton, &mut report, known);
-    let body_parts = parts::parts(&mut cx, known)?;
+    let (body_parts, moving) = shapes(&mut cx, (known, opts), clips)?;
+    let flex_descs = flex::names(&mut cx.flexes, cx.report);
     let (made, skins) = cx.slots.finish();
-    let mut ir = ModelIr {
-        body_parts,
-        skins,
-        materials: made.iter().map(material).collect(),
-        ..header::header(&doc, skeleton, known, opts)
-    };
+    let mut ir = header::header(&doc, skeleton, known, opts);
+    (ir.body_parts, ir.skins, ir.flex_descs) = (body_parts, skins, flex_descs);
+    ir.materials = made.iter().map(material).collect();
     let (materials, images) = material::looks((&doc, files), &made, known, &mut report);
-    finish::finish(&mut ir, &doc, known, &mut report);
+    let made_idle = merge::merge(&mut ir, moving, (known, opts), &mut report)?;
     Ok(Import {
         ir,
         materials,
         images,
         report,
+        made_idle,
         origin,
         record,
     })
+}
+
+/// Everything read from the file's meshes and empties, `clips` along.
+fn shapes(
+    cx: &mut Context<'_>,
+    (known, opts): (Option<&Record>, &Options),
+    clips: Vec<Clip>,
+) -> Result<(Vec<BodyPart>, Moving), Error> {
+    // Blender drops the record by default, and orders objects its own way.
+    let like = opts.like.as_ref().filter(|_| known.is_none());
+    let like = like.map(|l| like::layout(l));
+    let body_parts = parts::parts(cx, known.or(like.as_ref()))?;
+    let attachments = attach::all(cx, known);
+    let pieces = physics::all(cx)?;
+    Ok((
+        body_parts,
+        Moving {
+            clips,
+            attachments,
+            pieces,
+        },
+    ))
 }
 
 /// File space to Source space. `units` is what the file seems to use.
