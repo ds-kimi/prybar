@@ -29,9 +29,9 @@ pub struct Orbit {
     pub home: Vec3,
 }
 
-/// Checked on HL2 characters: their face looks down -X in model space,
-/// so a three-quarter front view sits on that side.
-const START_YAW: f32 = std::f32::consts::PI + 0.6;
+/// HL2 characters look down -Y in model space, so a three-quarter front
+/// view sits on that side, like the default of `prybar render`.
+const START_YAW: f32 = 0.6 - std::f32::consts::FRAC_PI_2;
 const START_PITCH: f32 = 0.3;
 pub(super) const PITCH_LIMIT: f32 = 1.55;
 

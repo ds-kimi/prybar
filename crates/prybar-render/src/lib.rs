@@ -10,7 +10,7 @@
 //! so open meshes do not show holes from behind.
 //!
 //! Camera: auto-framed so every vertex fits with a small margin. `yaw`
-//! 0 looks at the front of an HL2 character (its face looks down -X);
+//! 0 looks at the front of an HL2 character (its face looks down -Y);
 //! positive yaw moves the camera toward the model's left, the same way
 //! the viewport's orbit turns. `pitch` is degrees above the ground.
 //!
