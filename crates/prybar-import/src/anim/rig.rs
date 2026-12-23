@@ -12,7 +12,7 @@ pub struct Rig<'a> {
     doc: &'a Doc,
     tree: &'a Tree,
     space: DMat4,
-    skeleton: &'a Skeleton,
+    pub skeleton: &'a Skeleton,
     /// The joints and everything above them, parents first.
     nodes: Vec<usize>,
     /// Which nodes those are.

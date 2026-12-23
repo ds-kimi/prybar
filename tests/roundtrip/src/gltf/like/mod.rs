@@ -1,5 +1,6 @@
 mod over;
 
+use crate::qc;
 use glam::Quat;
 use over::over;
 pub use over::EXPECTED;
@@ -26,6 +27,7 @@ pub fn check(name: &str, file: &Path) -> Result<Vec<String>, String> {
         ..Options::default()
     })?;
     let mut out = same(&ir, &back);
+    out.extend(qc::looks(&qc::draw(&ir), &qc::draw(&back.ir)).err());
     out.extend(over(&ir, read(&Options::default())?)?);
     Ok(out)
 }
@@ -42,7 +44,7 @@ fn same(ir: &ModelIr, back: &Import) -> Vec<String> {
     };
     let solids = |m: &ModelIr| m.physics.as_ref().map_or(0, |p| p.solids.len());
     let checks = [
-        ("sequences", ir.sequences == new.sequences),
+        ("sequences", text(ir) == text(new)),
         ("animations", moved(ir, new) < 1e-3),
         ("hitboxes", ir.hitbox_sets == new.hitbox_sets),
         ("pose parameters", ir.pose_params == new.pose_params),
@@ -59,6 +61,11 @@ fn same(ir: &ModelIr, back: &Import) -> Vec<String> {
     let odd = back.report.notes.iter().filter(|n| n.contains("changed"));
     let warned = back.report.warnings.iter().chain(odd);
     lost.chain(warned.map(|w| format!("--like: {w}"))).collect()
+}
+
+/// The sequences as text: some hold NaN, which `==` never finds equal.
+fn text(m: &ModelIr) -> String {
+    format!("{:?}", m.sequences)
 }
 
 /// The largest change of any stored pose.

@@ -1,7 +1,7 @@
 mod changes;
 mod groups;
 mod names;
-mod odd;
+pub mod odd;
 mod words;
 
 use prybar_testkit::models::living;

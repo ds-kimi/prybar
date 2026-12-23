@@ -19,8 +19,8 @@ pub fn precheck(game: &Game) -> Result<(), String> {
     if !cfg!(windows) && !wine_found() {
         return Err(
             "studiomdl is a Windows program and no Wine was found. Install Wine \
-                    (brew install --cask wine-stable) or set PRYBAR_WINE to a Proton-style \
-                    runner, then restart prybar."
+                    so that `wine` is on PATH, or set PRYBAR_WINE to its program (or a \
+                    Proton-style runner), then restart prybar."
                 .into(),
         );
     }

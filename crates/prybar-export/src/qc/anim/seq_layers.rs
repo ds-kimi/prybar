@@ -30,7 +30,9 @@ pub fn write(s: &mut String, cx: &Ctx, seq: &Sequence) {
             .ok()
             .and_then(|i| cx.ir.sequences.get(i));
         let name = quote(target.map_or("", |t| t.name.as_str()));
-        if layer.flags == 0 && layer.ramp == [0.0; 4] {
+        // studiomdl stores 0/0 here for a sequence of one frame.
+        let no_ramp = layer.ramp.iter().all(|r| *r == 0.0 || r.is_nan());
+        if layer.flags == 0 && no_ramp {
             let _ = writeln!(s, "  addlayer {name}");
         } else {
             blend_layer(s, cx, layer, &name, last);

@@ -24,21 +24,26 @@ pub fn sequences(ir: &mut ModelIr, clips: &[Clip], report: &mut ImportReport) ->
     Ok(())
 }
 
-/// studiomdl wants at least one sequence: the bind pose, as `idle`. Gives
+/// studiomdl wants at least one sequence: the bind pose, as `idle`, or by
+/// a name no included model has, as it would hide that one's. Gives
 /// whether it was needed.
 pub fn idle(ir: &mut ModelIr) -> bool {
     if !ir.sequences.is_empty() {
         return false;
     }
+    let name = match ir.include_models.is_empty() {
+        true => "idle",
+        false => "prybar_bind_pose",
+    };
     let clip = Clip {
-        name: "idle".into(),
+        name: name.into(),
         fps: anim::DEFAULT_FPS,
         frames: vec![anim::bind(&ir.bones)],
         known: None,
     };
     let at = ir.animations.len() as i16;
     ir.animations.push(anim::animation(&clip, &ir.bones));
-    ir.sequences.push(anim::sequence("idle", None, at));
+    ir.sequences.push(anim::sequence(name, None, at));
     true
 }
 
@@ -68,9 +73,15 @@ pub fn collision(
 /// one still frame of it.
 pub fn moving(ir: &mut ModelIr, report: &mut ImportReport) {
     let far = |a: &[f32], b: &[f32]| a.iter().zip(b).any(|(x, y)| (x - y).abs() > 1e-3);
-    let pose = |a: &Pose, b: &Pose| far(&a.position, &b.position) || far(&a.quat, &b.quat);
+    let pose = |a: &Pose, b: &Pose| {
+        // A turn and its negative are the same.
+        let turned = b.quat.map(|c| -c);
+        far(&a.position, &b.position) || (far(&a.quat, &b.quat) && far(&a.quat, &turned))
+    };
     let moves = |a: &Animation| {
-        let mut pairs = a.frames.windows(2).flat_map(|f| f[0].iter().zip(&f[1]));
+        // Not frame by frame: a slow slide moves too little in each.
+        let first = a.frames.first().into_iter().flatten().cycle();
+        let mut pairs = first.zip(a.frames.iter().flatten());
         pairs.any(|(a, b)| pose(a, b))
     };
     if ir.flags & STATIC_PROP != 0 && ir.animations.iter().any(moves) {

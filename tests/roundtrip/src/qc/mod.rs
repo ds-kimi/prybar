@@ -54,7 +54,7 @@ type Drawn = Result<Vec<u8>, String>;
 
 /// Drawn without textures: the rebuild has none of its own, and the
 /// checker shows a wrong UV as well as any texture.
-fn draw(ir: &ModelIr) -> Drawn {
+pub fn draw(ir: &ModelIr) -> Drawn {
     let opts = Options {
         size: 256,
         ..Options::default()
@@ -66,7 +66,7 @@ fn draw(ir: &ModelIr) -> Drawn {
 
 /// What is wrong when the two pictures differ too much. A model with
 /// nothing to draw (a blank first choice) must still have nothing.
-fn looks(shipped: &Drawn, rebuilt: &Drawn) -> Result<(), String> {
+pub fn looks(shipped: &Drawn, rebuilt: &Drawn) -> Result<(), String> {
     let (shipped, rebuilt) = match (shipped, rebuilt) {
         (Ok(a), Ok(b)) => (a, b),
         (Err(a), Err(b)) if a == b => return Ok(()),

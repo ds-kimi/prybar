@@ -36,6 +36,9 @@ When nothing was decompiled, exported or imported the run exits with the failure
 | `<name>.qc in the output folder was changed by hand, or is not from an import: ...` | keep it with `like` set to that QC, or replace it with `overwrite` (MCP also `confirm: true`, ask the user) |
 | `overwrite needs `confirm: true`; ask the user first` (`import_model`) | `overwrite` loses hand edits to the QC and VMTs |
 | `...: a .blend needs Blender. ...` / `PRYBAR_BLENDER is <path>, which is no file` | install Blender, set `PRYBAR_BLENDER` or the `blender` config key, or export a `.glb` from Blender and import that |
+| import warning `N animations differ from those of the same name in the $includemodel files, which play instead (...)` | an edited shared animation is not in the model: give it a new name. Nothing was edited: set the scene's frame rate in Blender to the one of the animations (30 for most) and export again |
+| import warning `$includemodel <path>: ...: animations the file has from there become the model's own` | the file lost its custom properties and the shared model was not found: name the game with `--game`, or export from Blender with Custom Properties on |
+| import warning `The skeleton is N times the size of the --like model's ...` | import without `--like`, or bring the file to the size of the original (`--scale`) |
 | warning `<model>.mdl: already exported in this run, skipped` | the model was named twice; its first file stands |
 | `out: give a path, or set inline to true` | `render_model` needs `out` or `inline: true` |
 | `unknown VTF flag "X"; known: ...` | `texture --flag`, `encode_texture` `flags_set`/`flags_clear`: use a listed name or a number such as `0x200` |

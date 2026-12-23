@@ -59,6 +59,20 @@ fn lods_stay_aligned_and_ascending() {
     assert_eq!([count(0), count(1), count(2), count(3)], [2, 1, 1, 1]);
 }
 
+/// A choice with fewer LODs than another keeps its last one: studiomdl
+/// would go back to full detail.
+#[test]
+fn a_choice_never_goes_back_to_lod_0() {
+    let mut file = through_blender(Units::Meters, true);
+    copy(&mut file, "body/a", "hat/b");
+    copy(&mut file, "body/a/lod1", "hat/b/lod1");
+    copy(&mut file, "body/a/lod1", "hat/b/lod2");
+    let back = read(&file).unwrap().ir;
+    let lods = &back.body_parts[0].models[0].lods;
+    let count = |n: usize| -> usize { lods[n].meshes.iter().map(|m| m.triangles.len()).sum() };
+    assert_eq!((lods.len(), count(1), count(2)), (3, 1, 1));
+}
+
 /// A shadow LOD stays last when a level is added after it.
 #[test]
 fn shadow_lod_stays_last() {

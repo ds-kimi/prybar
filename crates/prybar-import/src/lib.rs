@@ -72,12 +72,19 @@ pub struct Options {
     pub rates: HashMap<String, f32>,
     /// A model to take what glTF cannot hold from.
     pub like: Option<Arc<ModelIr>>,
+    /// `like` with the sequences of its `$includemodel` files after its
+    /// own. An export that lost its record holds them like its own; they
+    /// stay in those files.
+    pub shared: Option<Arc<ModelIr>>,
 }
 
 /// An imported model.
 #[derive(Debug, Clone)]
 pub struct Import {
     pub ir: ModelIr,
+    /// Its shape keys as the file names them, before the other model's
+    /// names and those a rule can hold; for a QC to find its own.
+    pub flex_names: Vec<String>,
     /// How each of the model's materials looks, in the same order.
     pub materials: Vec<Look>,
     /// The images they use.

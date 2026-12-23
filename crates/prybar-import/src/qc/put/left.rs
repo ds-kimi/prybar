@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use prybar_mdl::ir::ModelIr;
 
-use super::shapes::key;
+use crate::flex::key;
 use crate::report::some;
 use crate::Import;
 

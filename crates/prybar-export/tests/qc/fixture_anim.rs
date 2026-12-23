@@ -39,7 +39,11 @@ fn gesture() -> Sequence {
         group_size: [1, 1],
         anims: vec![1],
         bone_weights: vec![1.0, 0.5, 0.0],
-        auto_layers: vec![AutoLayer::default()],
+        // What studiomdl stores for `addlayer` on a one-frame sequence.
+        auto_layers: vec![AutoLayer {
+            ramp: [f32::NAN; 4],
+            ..AutoLayer::default()
+        }],
         ..Sequence::default()
     }
 }

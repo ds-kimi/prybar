@@ -2,14 +2,13 @@ use prybar_gltf::convention::{Names, Record, RecordedSequence};
 use prybar_mdl::ir::Pose;
 
 use super::sampled::frames;
-use super::{channels, Rig, DEFAULT_FPS};
+use super::shared;
+use super::{channels, Rig, Shared, DEFAULT_FPS};
 use crate::body::Plain;
 use crate::limits::MAX_POSES;
 use crate::read::{Animation, Doc};
 use crate::report::ImportReport;
 use crate::Error;
-
-const SHARED: &str = "come from the models named by $includemodel and were left there";
 
 /// Over any real one; a hostile rate would only waste time.
 const MAX_RATE: f32 = 1000.0;
@@ -28,9 +27,10 @@ pub struct Clip {
 pub type Rates<'a> = &'a dyn Fn(&str) -> Option<f32>;
 
 /// The animations that move bones. Those our export took from an
-/// `$includemodel` stay in that model.
+/// `$includemodel` stay in that model: the record tells, or `shared` when
+/// an export has no record any more.
 pub fn all(
-    (doc, record): (&Doc, Option<&Record>),
+    (doc, record, shared): (&Doc, Option<&Record>, Option<&Shared<'_>>),
     mut rig: Rig<'_>,
     rates: Rates<'_>,
     report: &mut ImportReport,
@@ -38,13 +38,14 @@ pub fn all(
     let recorded = record.map_or(&[][..], |r| &r.sequences);
     let raw = doc.gltf.animations.iter().map(|a| a.name.as_str());
     let plain = Plain::new(raw, recorded.iter().map(|s| s.name.clone()).collect());
-    let (mut names, mut shared, mut room) = (Names::default(), 0, MAX_POSES);
+    let (mut names, mut left, mut room) = (Names::default(), Vec::new(), MAX_POSES);
     let mut out = Vec::new();
     for anim in &doc.gltf.animations {
         let name = plain.name(&anim.name);
         let known = recorded.iter().find(|s| s.name == name);
-        if known.is_some_and(|k| !k.include.is_empty()) {
-            shared += 1;
+        let by_name = shared.filter(|s| s.lost).and_then(|s| s.find(name));
+        if by_name.is_some() || known.is_some_and(|k| !k.include.is_empty()) {
+            left.push((name, anim));
             continue;
         }
         let rate = known.map(|k| k.fps).or_else(|| rates(name));
@@ -54,15 +55,14 @@ pub fn all(
         clip.known = known.cloned();
         out.push(clip);
     }
-    let shared = (shared > 0).then(|| format!("{shared} animations {SHARED}"));
-    report.notes.extend(shared);
+    shared::tell((doc, &left), shared, &mut rig, report);
     resized(&out, report);
     Ok(out)
 }
 
 /// `anim` without its name; `None` when it moves no bone. `room` counts
 /// down the poses that may still be read.
-fn one(
+pub fn one(
     (doc, anim): (&Doc, &Animation),
     (rig, room): (&mut Rig<'_>, &mut usize),
     rate: Option<f32>,

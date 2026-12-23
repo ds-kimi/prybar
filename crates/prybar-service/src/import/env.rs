@@ -1,5 +1,5 @@
 use super::{Folder, ImportOptions};
-use crate::model::{include_path, open};
+use crate::model::{include_path, open, shared};
 use crate::texture::Sources;
 use crate::{tools, Result, ServiceError};
 use prybar_import::Qc;
@@ -12,6 +12,10 @@ pub struct Env {
     /// Where the game finds materials.
     pub sources: Sources,
     pub like: Option<Arc<ModelIr>>,
+    /// `like` with the sequences of its `$includemodel` files.
+    pub shared: Option<Arc<ModelIr>>,
+    /// Which of those files could not be used, and why.
+    pub unshared: Vec<String>,
     /// `like`, when it is a QC.
     pub qc: Option<PathBuf>,
     /// `$modelname` as it goes into the QC.
@@ -36,9 +40,14 @@ impl Env {
         if let Some(model) = model {
             sources = Sources::with_model(model, &sources);
         }
+        let like = model.map(open).transpose()?.map(Arc::new);
+        let shared = like.as_ref().map(|l| shared(l, &sources));
+        let (shared, unshared) = shared.unwrap_or_default();
         Ok(Env {
             sources,
-            like: model.map(open).transpose()?.map(Arc::new),
+            like,
+            shared,
+            unshared,
             qc,
             name: opts.name.as_deref().map(modelname).transpose()?,
         })

@@ -12,13 +12,13 @@ pub use parsed::sample;
 pub use shapes::{cube_textures, sliding_cube, sphere};
 
 /// A cube of side 20 centered on the origin, one bone. Material 0 on
-/// the -X face (where HL2 characters look), 1 on +X, 2 on the rest.
+/// the -Y face (where HL2 characters look), 1 on +Y, 2 on the rest.
 pub fn cube() -> ModelIr {
     let faces: [([f32; 3], usize); 6] = [
-        ([-1.0, 0.0, 0.0], 0),
-        ([1.0, 0.0, 0.0], 1),
-        ([0.0, -1.0, 0.0], 2),
-        ([0.0, 1.0, 0.0], 2),
+        ([0.0, -1.0, 0.0], 0),
+        ([0.0, 1.0, 0.0], 1),
+        ([1.0, 0.0, 0.0], 2),
+        ([-1.0, 0.0, 0.0], 2),
         ([0.0, 0.0, -1.0], 2),
         ([0.0, 0.0, 1.0], 2),
     ];

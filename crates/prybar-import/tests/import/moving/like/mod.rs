@@ -1,7 +1,10 @@
 mod edges;
 mod edits;
 mod holds;
+mod included;
+mod level;
 mod order;
+mod spelled;
 mod twins;
 
 use prybar_mdl::ir::{Eyeball, ModelIr};

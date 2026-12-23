@@ -2,13 +2,14 @@ mod center;
 mod defaults;
 mod finish;
 mod header;
+mod levels;
 mod merge;
 
 use glam::DMat4;
 use prybar_gltf::{convention::Record, Units};
 use prybar_mdl::ir::{BodyPart, Material};
 
-use crate::anim::{self, Clip, Rig};
+use crate::anim::{Clip, Rig};
 use crate::like;
 use crate::material::{self, Made};
 use crate::mesh::Context;
@@ -31,7 +32,7 @@ pub fn import(data: &[u8], files: &mut dyn Files, opts: &Options) -> Result<Impo
     let known = record.as_ref();
     let skeleton = skeleton::build(&doc, &tree, &to, known, &mut report)?;
     let rig = Rig::new((&doc, &tree), to, &skeleton);
-    let clips = anim::all((&doc, known), rig, &merge::rates(opts), &mut report)?;
+    let clips = merge::clips((&doc, known, origin), rig, opts, &mut report)?;
     let mut cx = Context::new((&doc, &tree), to, &skeleton, &mut report, known);
     let (body_parts, moving) = shapes(&mut cx, (known, opts), clips)?;
     let flex_descs = flex::names(&mut cx.flexes, cx.report);
@@ -40,13 +41,13 @@ pub fn import(data: &[u8], files: &mut dyn Files, opts: &Options) -> Result<Impo
     (ir.body_parts, ir.skins, ir.flex_descs) = (body_parts, skins, flex_descs);
     ir.materials = made.iter().map(material).collect();
     let (materials, images) = material::looks((&doc, files), &made, known, &mut report);
-    let made_idle = merge::merge(&mut ir, moving, (known, opts), &mut report)?;
     Ok(Import {
+        flex_names: ir.flex_descs.clone(),
+        made_idle: merge::merge(&mut ir, moving, (known, opts), &mut report)?,
         ir,
         materials,
         images,
         report,
-        made_idle,
         origin,
         record,
     })

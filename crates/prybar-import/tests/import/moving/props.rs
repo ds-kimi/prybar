@@ -1,11 +1,11 @@
+use prybar_mdl::ir::ModelIr;
 use prybar_testkit::models::{flexed, living};
 
 use super::{merged, whole};
 use crate::support::read;
 
-/// studiomdl would compile a static prop to one still frame.
-#[test]
-fn an_animated_prop_is_not_static() {
+/// `living` as a `$staticprop` of one bone, its first animation still.
+fn still() -> ModelIr {
     let mut ir = living();
     ir.flags |= 0x10;
     ir.bones.truncate(1);
@@ -18,8 +18,27 @@ fn an_animated_prop_is_not_static() {
     for frame in ir.animations.iter_mut().flat_map(|a| &mut a.frames) {
         frame.truncate(1);
     }
+    ir
+}
+
+/// studiomdl would compile a static prop to one still frame.
+#[test]
+fn an_animated_prop_is_not_static() {
+    let mut ir = still();
     assert_eq!(read(&whole(&ir)).unwrap().ir.flags & 0x10, 0x10);
-    ir.animations[0].frames[2][0].position[2] = 7.0;
+    // The same turn with every sign changed is no movement.
+    let turned = &mut ir.animations[0].frames[1][0].quat;
+    *turned = turned.map(|c| -c);
+    assert_eq!(read(&whole(&ir)).unwrap().ir.flags & 0x10, 0x10);
+    let frames = &mut ir.animations[0].frames;
+    // Little enough per frame that no two neighbours differ.
+    let slid = |f: usize| {
+        let mut pose = frames[0].clone();
+        pose[0].position[2] += f as f32 * 9e-4;
+        pose
+    };
+    *frames = (0..400).map(slid).collect();
+    ir.animations[0].frame_count = 400;
     let back = read(&whole(&ir)).unwrap();
     assert_eq!(back.ir.flags & 0x10, 0);
     assert!(back.report.notes.iter().any(|n| n.contains("$staticprop")));

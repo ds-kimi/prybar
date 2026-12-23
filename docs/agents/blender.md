@@ -136,7 +136,7 @@ A `.blend` can be given to `import` directly when Blender is installed. Prybar t
 | mesh `collision`, `phys` or `<name>_phys` | the collision model, not drawn |
 | an empty `attachment:muzzle` | `$attachment "muzzle"`, its X axis forward. It follows the bone it is parented to, or the one in its custom property `bone` |
 | an action | a sequence of that name, at the scene's frame rate when a `.blend` is given; for a `.glb` made from scratch pass `--fps` if it is not 30 |
-| a shape key | a flex with a controller. Only in a body part with one choice |
+| a shape key | a flex with a controller. Only in a body part with one choice. Use letters, digits and `_`: `smile-left` becomes `smile_left` |
 | material variants | skins |
 
 Blender adds `.001` when a name is taken. Prybar undoes that for objects, not for materials: `crate_blue.001` becomes `crate_blue_001`. Working in a new file avoids it.

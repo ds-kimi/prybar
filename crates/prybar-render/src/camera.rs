@@ -18,12 +18,12 @@ pub struct Camera {
 }
 
 /// Unit vectors (toward the eye, right, up) of a camera at `yaw` and
-/// `pitch` degrees. Yaw 0 sits on -X, where HL2 characters face; the
-/// viewport's orbit uses the same turn, offset by half a circle.
+/// `pitch` degrees. Yaw 0 sits on -Y, where HL2 characters face; the
+/// viewport's orbit uses the same turn, a quarter circle back.
 fn axes(yaw: f32, pitch: f32) -> (Vec3, Vec3, Vec3) {
     let (sy, cy) = yaw.to_radians().sin_cos();
     let (sp, cp) = pitch.clamp(-89.0, 89.0).to_radians().sin_cos();
-    let back = Vec3::new(-cy * cp, -sy * cp, sp);
+    let back = Vec3::new(sy * cp, -cy * cp, sp);
     let right = Vec3::Z.cross(back).normalize();
     (back, right, back.cross(right))
 }

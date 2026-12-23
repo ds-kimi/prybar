@@ -39,3 +39,24 @@ fn vertices_in_one_place_keep_their_own_moves() {
     };
     assert_eq!(moved(&ir), moved(&back.ir));
 }
+
+/// Said when the model was made bigger, not when a scale only undoes the
+/// size of the file.
+#[test]
+fn another_size_than_the_like_model() {
+    let like = living();
+    let import = |scale: f64| {
+        let opts = prybar_import::Options {
+            like: Some(std::sync::Arc::new(like.clone())),
+            scale: Some(scale),
+            ..Default::default()
+        };
+        let file = whole(&like).glb();
+        prybar_import::import(&file, &mut prybar_import::NoFiles, &opts).unwrap()
+    };
+    let told = |scale| {
+        let warned = import(scale).report.warnings;
+        warned.iter().any(|w| w.contains("1.50 times the size"))
+    };
+    assert_eq!((told(1.0), told(1.5)), (false, true));
+}
