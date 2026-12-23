@@ -1,0 +1,17 @@
+---
+source: crates/prybar-service/tests/import/project.rs
+expression: "listed(&model.out_dir).join(\"\\n\")"
+---
+a.smd
+a.vta
+a_lod1.smd
+import.json
+living.qc
+living_physics.smd
+look.smd
+materials/metal.vmt
+materials/models/shared/metal_d.vtf
+materials/models/shared/skin_d.vtf
+materials/models/shared/skin_n.vtf
+materials/skin.vmt
+swing.smd

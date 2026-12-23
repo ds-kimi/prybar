@@ -4,7 +4,7 @@ use prybar_mdl::ir::ModelIr;
 use std::collections::HashMap;
 
 /// glTF has no eyelids, no ragdolls and no root motion.
-const EXPECTED: [&str; 3] = [
+pub const EXPECTED: [&str; 3] = [
     "also holds eyelids",
     "ragdoll's collision",
     "stay as the files next to the QC",

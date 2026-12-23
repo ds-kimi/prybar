@@ -26,6 +26,11 @@ pub struct Game {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Config {
+    /// The Blender that reads `.blend` files, when it is not where
+    /// [`crate::blender::find`] looks. First: TOML wants plain values
+    /// before tables.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blender: Option<PathBuf>,
     #[serde(default)]
     pub games: Vec<Game>,
 }

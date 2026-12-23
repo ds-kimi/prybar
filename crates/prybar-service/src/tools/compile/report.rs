@@ -33,6 +33,8 @@ pub struct CompileItem {
     pub outputs: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    #[serde(skip)]
+    pub log: String,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -64,6 +66,7 @@ impl CompileItem {
             warnings: r.warnings,
             outputs: r.outputs,
             error: None,
+            log: r.log,
         }
     }
 
@@ -78,6 +81,7 @@ impl CompileItem {
             warnings: Vec::new(),
             outputs: Vec::new(),
             error: Some(error),
+            log: String::new(),
         }
     }
 

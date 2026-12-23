@@ -9,6 +9,7 @@ mod targets;
 mod view;
 mod workshop;
 
+pub(crate) use compile::studiomdl;
 pub use compile::{
     compile, compile_batch, compile_streamed, qc_files, CompileBatchReport, CompileItem,
     CompileOptions, ItemStatus,
@@ -29,9 +30,9 @@ use prybar_tools::ToolError;
 
 /// Config and lookup problems are the caller's to fix; a tool that will
 /// not start is an external failure.
-fn tool_error(e: ToolError) -> ServiceError {
+pub(crate) fn tool_error(e: ToolError) -> ServiceError {
     match e {
-        ToolError::UnknownGame(_) | ToolError::MissingTool { .. } => {
+        ToolError::UnknownGame(_) | ToolError::MissingTool { .. } | ToolError::NoBlender(_) => {
             ServiceError::Usage(e.to_string())
         }
         ToolError::Config { .. } => ServiceError::invalid("config", e),

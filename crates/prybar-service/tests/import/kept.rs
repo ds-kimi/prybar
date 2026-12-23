@@ -90,3 +90,18 @@ fn an_unreadable_image_never_replaces_a_texture() {
     assert!(!report.textures.is_empty());
     assert!(report.textures.iter().all(|t| t.vtf.contains("_missing")));
 }
+
+/// A texture of an earlier import keeps its name once it is in the game
+/// too: a VMT changed by hand still names it.
+#[test]
+fn an_installed_texture_keeps_its_name() {
+    let dir = tempfile::tempdir().unwrap();
+    let glb = export_with(&skinned(), &Options::default(), &mut Painted);
+    let glb = glb.glb().unwrap();
+    let (_, first) = run(&glb, dir.path(), false);
+    for t in &first.textures {
+        put(&dir.path().join("game"), &t.vtf, b"installed");
+    }
+    let (_, second) = run(&glb, dir.path(), false);
+    assert_eq!(first.textures, second.textures);
+}

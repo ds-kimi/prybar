@@ -1,8 +1,9 @@
+// limits: allow fns -- the failures of every batch are made next to the batch
 mod include;
 mod run;
 mod target;
 
-pub(super) use target::{key, place, Placed};
+pub(crate) use target::{key, place, Placed};
 
 use super::{load, write_model, DecompileOptions, DecompileReport, Failure, ModelReport};
 use crate::source::{expand, Batch, Origin};
@@ -10,7 +11,8 @@ use crate::Result;
 use include::{next_jobs, Job};
 use rayon::prelude::*;
 use run::{first_jobs, record, Run};
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 /// The failure text of a model skipped by a cancel, so callers can tell
 /// it from a broken one.
@@ -77,7 +79,17 @@ fn run_batch(
     }
 }
 
-pub(super) fn failure(input: &str, e: &crate::ServiceError) -> Failure {
+/// The failure of a model skipped by a cancel, if one was asked for.
+pub(crate) fn cancelled(cancel: Option<&Arc<AtomicBool>>, input: &str) -> Option<Failure> {
+    let asked = cancel?.load(Ordering::Relaxed);
+    asked.then(|| Failure {
+        input: input.to_owned(),
+        error: CANCELLED.to_owned(),
+        code: crate::ExitCode::Partial as u8,
+    })
+}
+
+pub(crate) fn failure(input: &str, e: &crate::ServiceError) -> Failure {
     Failure {
         input: input.to_owned(),
         error: e.to_string(),
@@ -93,14 +105,8 @@ fn one(
     progress: &(dyn Fn(&str) + Sync),
 ) -> std::result::Result<(ModelReport, Vec<String>), Failure> {
     let input = format!("{}.mdl", job.stem);
-    if opts
-        .cancel
-        .as_ref()
-        .is_some_and(|c| c.load(Ordering::Relaxed))
-    {
-        let code = crate::ExitCode::Partial as u8;
-        let error = CANCELLED.to_owned();
-        return Err(Failure { input, error, code });
+    if let Some(f) = cancelled(opts.cancel.as_ref(), &input) {
+        return Err(f);
     }
     progress(&input);
     let fail = |e: crate::ServiceError| failure(&input, &e);

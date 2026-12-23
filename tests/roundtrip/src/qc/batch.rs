@@ -39,7 +39,7 @@ pub fn run_all(root: &Path, count: usize) -> Vec<CaseResult> {
 
 /// The configured game's tool: GMod for macOS and Linux ships none, so
 /// there it can only come from the config. Else where Windows has it.
-fn studiomdl(root: &Path) -> PathBuf {
+pub fn studiomdl(root: &Path) -> PathBuf {
     let games = config_get().map(|c| c.games).unwrap_or_default();
     let set = games
         .into_iter()

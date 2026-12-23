@@ -4,7 +4,7 @@ use std::path::Path;
 use prybar_gltf::{Alpha, MaterialInfo, Textures};
 use prybar_import::{import, Import, Options};
 use prybar_mdl::ir::{Material, ModelIr};
-use prybar_service::import::{write_materials, Folder, MaterialsReport, Target};
+use prybar_service::import::{write_materials, Folder, Marks, MaterialsReport, Target};
 use prybar_service::texture::Sources;
 use prybar_vtf::{EncodeOptions, Image, OutFormat};
 
@@ -71,6 +71,7 @@ pub fn run(data: &[u8], dir: &Path, overwrite: bool) -> (Import, MaterialsReport
         out: &dir.join("out"),
         sources: &Sources::games(&[dir.join("game")]),
         overwrite,
+        marks: &Marks::default(),
     };
     let report = write_materials(&import, &target).unwrap();
     (import, report)

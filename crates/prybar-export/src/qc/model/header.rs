@@ -1,4 +1,5 @@
 use crate::qc::fmt::{num, quote, vec3};
+use crate::qc::model_name;
 use crate::qc::sanitize::{balanced, game_path};
 use prybar_mdl::ModelIr;
 use std::fmt::Write;
@@ -18,7 +19,7 @@ const FLAG_COMMANDS: [(i32, &str); 9] = [
 ];
 
 pub fn write(s: &mut String, ir: &ModelIr) {
-    let _ = writeln!(s, "$modelname {}", game_path(&ir.name));
+    let _ = writeln!(s, "$modelname {}", quote(&model_name(&ir.name)));
     for dir in &ir.material_dirs {
         let _ = writeln!(s, "$cdmaterials {}", game_path(dir));
     }

@@ -136,12 +136,14 @@ impl Textures<'_> {
     }
 
     /// `wanted`, numbered while another texture has it. One the game has
-    /// counts unless overwriting: other models may use it.
+    /// counts unless overwriting: other models may use it. One an earlier
+    /// import made is ours, also when it was copied to the game since.
     fn free(&mut self, wanted: &str) -> String {
         loop {
             let path = self.names.unique(wanted, "models/texture");
             let vtf = format!("materials/{path}.vtf");
-            if self.to.overwrite || self.to.sources.locate(&vtf).is_none() {
+            let ours = safe_join(self.to.out, &vtf).is_some_and(|f| f.is_file());
+            if self.to.overwrite || ours || self.to.sources.locate(&vtf).is_none() {
                 return path;
             }
         }

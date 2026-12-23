@@ -2,6 +2,7 @@ use prybar_tools::config::{load, save, Config, Game, Packer};
 
 fn sample() -> Config {
     Config {
+        blender: Some("apps/Blender".into()),
         games: vec![Game {
             name: "garrysmod".into(),
             game_dir: "games/GarrysMod/garrysmod".into(),

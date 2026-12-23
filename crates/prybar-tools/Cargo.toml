@@ -7,6 +7,8 @@ publish.workspace = true
 
 [dependencies]
 serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
 thiserror.workspace = true
 toml = "0.8"
 
@@ -14,7 +16,6 @@ toml = "0.8"
 winreg = "0.55"
 
 [dev-dependencies]
-tempfile.workspace = true
 proptest.workspace = true
 
 [[test]]
@@ -24,6 +25,10 @@ path = "tests/config/main.rs"
 [[test]]
 name = "compile"
 path = "tests/compile/main.rs"
+
+[[test]]
+name = "blender"
+path = "tests/blender/main.rs"
 
 [lints]
 workspace = true

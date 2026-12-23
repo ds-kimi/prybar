@@ -2,7 +2,7 @@ use super::compare;
 use super::paint;
 use super::read::{Glb, Scene};
 use prybar_import::{import, Import, NoFiles, Options, Origin};
-use prybar_service::import::{write_materials, Status, Target, WrittenMaterial};
+use prybar_service::import::{write_materials, Marks, Status, Target, WrittenMaterial};
 use prybar_service::texture::{GltfTextures, Sources};
 use std::path::Path;
 
@@ -55,6 +55,7 @@ fn rewritten(back: &Import, game: &Path) -> Result<Glb, String> {
         out: game,
         sources: &Sources::games(&[]),
         overwrite: false,
+        marks: &Marks::default(),
     };
     let made = write_materials(back, &to).map_err(|e| e.to_string())?;
     // A checker stays one: the rewritten file draws it again.

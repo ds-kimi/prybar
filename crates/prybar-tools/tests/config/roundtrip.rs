@@ -25,7 +25,10 @@ proptest! {
     fn save_load_round_trip(games in prop::collection::vec(game(), 0..6)) {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("config.toml");
-        let cfg = Config { games };
+        let cfg = Config {
+            games,
+            ..Config::default()
+        };
         save(&path, &cfg).unwrap();
         prop_assert_eq!(load(&path).unwrap(), cfg);
     }

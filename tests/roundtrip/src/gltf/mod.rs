@@ -6,6 +6,7 @@ mod facts;
 mod import;
 mod like;
 mod paint;
+mod project;
 mod read;
 #[cfg(test)]
 mod tests;

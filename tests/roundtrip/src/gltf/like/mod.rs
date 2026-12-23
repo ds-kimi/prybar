@@ -2,6 +2,7 @@ mod over;
 
 use glam::Quat;
 use over::over;
+pub use over::EXPECTED;
 use prybar_import::{import, Import, NoFiles, Options};
 use prybar_mdl::ir::{ModelIr, Pose};
 use prybar_service::{model, source};

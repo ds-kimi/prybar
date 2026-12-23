@@ -5,12 +5,14 @@ mod anim;
 mod flex;
 mod fmt;
 mod model;
+mod model_name;
 mod names;
 mod physics;
 mod sanitize;
 mod skeleton;
 
 use crate::smd::{mesh_files, physics_smd, SmdFile};
+pub use model_name::model_name;
 pub use names::Names;
 use prybar_mdl::ModelIr;
 pub use sanitize::ident;
