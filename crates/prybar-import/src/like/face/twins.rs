@@ -5,8 +5,9 @@ use prybar_mdl::ir::Vertex;
 /// Units and texture coordinates a vertex may be off and be the same.
 const NEAR: f32 = 1e-2;
 const NEAR_UV: f32 = 1e-4;
-/// Many times [`NEAR`], so most places touch one cell.
-const CELL: f32 = 0.5;
+/// Many times [`NEAR`], so most places touch one cell, and still small
+/// next to the triangles of a face.
+const CELL: f32 = 0.1;
 /// Vertices compared per cell; only a hostile file stacks more.
 const MAX_TRIES: usize = 256;
 

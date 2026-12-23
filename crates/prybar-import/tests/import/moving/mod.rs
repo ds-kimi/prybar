@@ -6,7 +6,6 @@ mod folder;
 mod hung;
 mod keys;
 mod like;
-mod like_edits;
 mod qc;
 mod qc_odd;
 mod shapes;

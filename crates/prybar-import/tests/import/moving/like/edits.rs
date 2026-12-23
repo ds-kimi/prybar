@@ -2,7 +2,7 @@ use prybar_mdl::ir::ModelIr;
 use prybar_scene::pose;
 use prybar_testkit::models::living;
 
-use super::{anims::same_frames, merged, whole};
+use crate::moving::{anims::same_frames, merged, whole};
 
 /// An export of `living` after `edit`, read over the untouched model.
 fn edited(edit: impl Fn(&mut ModelIr)) -> (ModelIr, prybar_import::Import) {

@@ -15,6 +15,13 @@ pub fn save_all() {
     let uri = format!("data:application/octet-stream;base64,{data}");
     text.json["buffers"][0]["uri"] = uri.into();
     let text = text.json.to_string().into_bytes();
+    let whole = prybar_gltf::Options {
+        all_sequences: true,
+        physics: true,
+        ..opts
+    };
+    let living = prybar_gltf::export(&prybar_testkit::models::living(), &whole);
+    crate::save("import_gltf", "living.glb", &living.glb().expect("small"));
     crate::save("import_gltf", "rig.glb", &rig.glb().expect("small"));
     crate::save("import_gltf", "prop.gltf", &text);
 }

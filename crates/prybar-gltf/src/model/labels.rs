@@ -18,3 +18,11 @@ pub fn labels(ir: &ModelIr) -> Vec<RecordedPart> {
     };
     ir.body_parts.iter().enumerate().map(part).collect()
 }
+
+/// Names of the attachments as the nodes spell them; some models have
+/// two of one name.
+pub fn attachment_labels(ir: &ModelIr) -> Vec<String> {
+    let mut names = Names::default();
+    let all = ir.attachments.iter();
+    all.map(|a| names.unique(&a.name, "attachment")).collect()
+}

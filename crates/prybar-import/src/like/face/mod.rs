@@ -3,6 +3,7 @@
 mod descs;
 mod eyes;
 mod keep;
+mod pairs;
 mod shapes;
 mod twins;
 

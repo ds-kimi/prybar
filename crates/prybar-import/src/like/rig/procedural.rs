@@ -1,13 +1,13 @@
-use prybar_mdl::ir::{AimAt, ModelIr, ProcBone};
+use prybar_mdl::ir::{AimAt, ProcBone};
 
 use crate::like::Bones;
 
-/// `proc` with its bones and attachments renumbered; `None` when one of
+/// `proc` with its bones and `attachments` renumbered; `None` when one of
 /// them is gone.
 pub fn moved(
     proc: Option<&ProcBone>,
-    (ir, like): (&ModelIr, &ModelIr),
     bones: &Bones,
+    attachments: &[Option<i32>],
 ) -> Option<ProcBone> {
     let parent = |a: &AimAt| bones.own(a.parent);
     Some(match proc? {
@@ -22,16 +22,9 @@ pub fn moved(
         }),
         ProcBone::AimAtAttachment(a) => ProcBone::AimAtAttachment(AimAt {
             parent: parent(a)?,
-            aim: attachment((ir, like), a.aim)?,
+            aim: (*attachments.get(usize::try_from(a.aim).ok()?)?)?,
             ..a.clone()
         }),
         other => other.clone(),
     })
-}
-
-fn attachment((ir, like): (&ModelIr, &ModelIr), i: i32) -> Option<i32> {
-    let name = &like.attachments.get(usize::try_from(i).ok()?)?.name;
-    let mut own = ir.attachments.iter();
-    let at = own.position(|a| a.name.eq_ignore_ascii_case(name))?;
-    i32::try_from(at).ok()
 }

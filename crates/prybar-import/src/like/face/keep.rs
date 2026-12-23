@@ -2,12 +2,9 @@ use std::collections::{HashMap, HashSet};
 
 use prybar_mdl::ir::{Flex, SubModel, VertexDelta};
 
+use super::pairs::{near, pairs, NEAR};
 use super::shapes::{self, Shapes};
-use super::twins::Twins;
 use crate::union::Union;
-
-/// Units a shape may be off and still be the same.
-const NEAR: f32 = 0.02;
 
 /// Puts `from`'s own flexes back into `own` for the shapes both have
 /// alike, and gives their descs.
@@ -16,9 +13,9 @@ pub fn unchanged(own: &mut SubModel, from: &SubModel) -> HashSet<i32> {
     if flexes().next().is_none() {
         return HashSet::new();
     }
-    let twins = Twins::new(&own.vertices);
-    let twins: Vec<Vec<u32>> = from.vertices.iter().map(|v| twins.of(v)).collect();
-    let edited = edited(&shapes::of(own), &shapes::of(from), &twins);
+    let (mine, theirs) = (shapes::of(own), shapes::of(from));
+    let twins = pairs((own, &mine), (from, &theirs));
+    let edited = edited(&mine, &theirs, &twins);
     let kept = apart(flexes(), &edited);
     for mesh in &mut own.meshes {
         mesh.flexes.retain(|f| !kept.contains(&f.desc));
@@ -61,11 +58,8 @@ fn edited(own: &Shapes, from: &Shapes, twins: &[Vec<u32>]) -> HashSet<i32> {
     let mut seen = HashSet::new();
     for (&(desc, vertex), moved) in from {
         let twins = twins.get(vertex as usize).map_or(&[][..], |t| t);
-        let near = |t: &u32| {
-            let mine = own.get(&(desc, *t)).copied().unwrap_or_default();
-            mine.iter().zip(moved).all(|(a, b)| (a - b).abs() < NEAR)
-        };
-        if twins.is_empty() || !own.is_empty() && !twins.iter().all(near) {
+        let alike = |t: &u32| near(&own.get(&(desc, *t)).copied().unwrap_or_default(), moved);
+        if twins.is_empty() || !own.is_empty() && !twins.iter().all(alike) {
             out.insert(desc);
         }
         seen.extend(twins.iter().map(|&t| (desc, t)));

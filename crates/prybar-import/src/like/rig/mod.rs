@@ -11,12 +11,12 @@ use prybar_mdl::ir::{HitboxSet, ModelIr};
 
 use super::Bones;
 
-/// Everything but the attachments, which must be merged before: some
-/// bones aim at them. Gives the new number of each IK chain.
-pub fn merge(ir: &mut ModelIr, like: &ModelIr, bones: &Bones) -> Chains {
+/// Everything but the attachments, which some bones aim at: `hung` is what
+/// [`attachments`] gave. Gives the new number of each IK chain.
+pub fn merge(ir: &mut ModelIr, like: &ModelIr, bones: &Bones, hung: &[Option<i32>]) -> Chains {
     let own = bones.like.iter().zip(0i32..);
     for (from, i) in own.filter_map(|(j, i)| Some((like.bones.get((*j)?)?, i))) {
-        let kept = procedural::moved(from.procedural.as_ref(), (ir, like), bones);
+        let kept = procedural::moved(from.procedural.as_ref(), bones, hung);
         let Some(bone) = ir.bones.get_mut(i as usize) else {
             continue;
         };

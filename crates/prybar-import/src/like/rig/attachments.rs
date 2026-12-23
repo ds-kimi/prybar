@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use glam::Mat4;
+use prybar_gltf::attachment_labels;
 use prybar_mdl::ir::{Attachment, Bone, ModelIr};
 use prybar_scene::pose::inverse_bind;
 
@@ -9,22 +10,34 @@ use crate::like::Bones;
 
 /// The other model's attachments, in its order as the engine knows them
 /// by number, placed where the file has them; then the file's new ones.
-pub fn attachments(found: &mut Vec<Found>, own: &[Bone], like: &ModelIr, bones: &Bones) {
-    let lower = |a: &Attachment| a.name.to_ascii_lowercase();
+/// Gives the new number of each of the other model's.
+pub fn attachments(
+    found: &mut Vec<Found>,
+    own: &[Bone],
+    like: &ModelIr,
+    bones: &Bones,
+) -> Vec<Option<i32>> {
     let mut file: HashMap<String, Found> = HashMap::new();
     let mut new = Vec::new();
-    let known: Vec<String> = like.attachments.iter().map(lower).collect();
+    let known: Vec<String> = attachment_labels(like)
+        .iter()
+        .map(|n| n.to_lowercase())
+        .collect();
     for item in found.drain(..) {
-        let name = lower(&item.item);
+        let name = item.item.name.to_lowercase();
         match known.contains(&name) && !file.contains_key(&name) {
             true => drop(file.insert(name, item)),
             false => new.push(item),
         }
     }
+    let mut numbers = Vec::new();
     for (theirs, name) in like.attachments.iter().zip(&known) {
-        found.extend(one(file.remove(name), theirs, bones.own(theirs.bone), own));
+        let kept = one(file.remove(name), theirs, bones.own(theirs.bone), own);
+        numbers.push(kept.as_ref().map(|_| found.len() as i32));
+        found.extend(kept);
     }
     found.extend(new);
+    numbers
 }
 
 /// `mine` with what the file does not say, or `theirs` on `bone` when the
@@ -37,6 +50,7 @@ fn one(mine: Option<Found>, theirs: &Attachment, bone: Option<i32>, own: &[Bone]
         };
         return Some(Found { item, lost: false });
     };
+    mine.item.name.clone_from(&theirs.name);
     mine.item.flags = theirs.flags;
     Some(match bone.filter(|_| mine.lost) {
         Some(bone) => Found {

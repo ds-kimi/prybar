@@ -422,6 +422,7 @@ version = "0.5.0"
 dependencies = [
  "glam",
  "png",
+ "prybar-export",
  "prybar-mdl",
  "prybar-scene",
  "prybar-vtf",
@@ -456,8 +457,10 @@ version = "0.5.0"
 dependencies = [
  "base64 0.22.1",
  "glam",
+ "prybar-export",
  "prybar-gltf",
  "prybar-mdl",
+ "prybar-scene",
  "serde",
  "serde_json",
  "thiserror",

@@ -37,9 +37,9 @@ pub fn merge(
     if let Some(like) = &opts.like {
         let bones = Bones::new(&ir.bones, &like.bones, report);
         like::header(ir, like, record);
-        like::attachments(&mut moving.attachments, &ir.bones, like, &bones);
+        let hung = like::attachments(&mut moving.attachments, &ir.bones, like, &bones);
         ir.attachments = attach::settle(moving.attachments, report);
-        let chains = like::rig(ir, like, &bones);
+        let chains = like::rig(ir, like, &bones, &hung);
         like::face(ir, like, &bones, report);
         like::physics(ir, like, &bones, report);
         like::motion(ir, &moving.clips, like, (&bones, &chains), report)?;

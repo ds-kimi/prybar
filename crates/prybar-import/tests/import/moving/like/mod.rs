@@ -1,3 +1,6 @@
+mod edits;
+mod twins;
+
 use prybar_mdl::ir::{Eyeball, ModelIr};
 use prybar_scene::pose;
 use prybar_testkit::models::living;
