@@ -2,8 +2,10 @@
 //! unknown working directory, so a relative path would silently point
 //! somewhere else: only absolute paths are accepted.
 
+mod confirm;
 mod optional;
 
+pub use confirm::confirmed;
 pub use optional::optional_absolute;
 
 use prybar_service::{Result, ServiceError};

@@ -6,6 +6,7 @@ mod compile;
 mod config;
 mod download;
 mod external;
+mod import;
 mod model;
 mod package;
 mod scene;

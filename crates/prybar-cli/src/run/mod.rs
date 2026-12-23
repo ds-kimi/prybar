@@ -4,6 +4,7 @@ mod compile;
 mod deps;
 mod download;
 mod export;
+mod import;
 mod model;
 mod package;
 mod publish;
@@ -21,6 +22,7 @@ pub fn run(cmd: Command, out: &Output) -> u8 {
         Command::Inspect(a) => model::inspect(&a, out),
         Command::Decompile(a) => model::decompile(&a, out),
         Command::Export(a) => export::export(&a, out),
+        Command::Import(a) => import::import(&a, out),
         Command::Render(a) => render::render(&a, out),
         Command::Deps(a) => deps::deps(&a, out),
         Command::Bundle(a) => deps::bundle(&a, out),

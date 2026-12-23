@@ -1,6 +1,6 @@
 //! One work PNG changed without an image editor: replaced or reverted.
 
-use super::prep::confirmed;
+use super::guard::confirmed;
 use crate::guard;
 use crate::params::EditSkinFileArgs;
 use crate::reply::{blocking, failure};

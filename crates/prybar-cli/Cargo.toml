@@ -22,6 +22,9 @@ serde_json.workspace = true
 workshop = ["prybar-service/workshop"]
 
 [dev-dependencies]
+prybar-mdl = { path = "../prybar-mdl" }
+prybar-gltf = { path = "../prybar-gltf" }
+prybar-testkit = { path = "../prybar-testkit" }
 assert_cmd = "2"
 prybar-update = { path = "../prybar-update" }
 tempfile.workspace = true

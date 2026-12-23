@@ -4,6 +4,7 @@ mod agent;
 mod batch;
 mod fixture;
 mod images;
+mod import;
 mod model;
 mod package;
 mod packed;

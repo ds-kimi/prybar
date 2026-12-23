@@ -62,7 +62,7 @@ fn encode(a: EncodeTextureArgs) -> prybar_service::Result<Work> {
     if vtf {
         s.flags_only(like.is_some())?;
     }
-    prep::confirmed("overwrite", a.overwrite, a.confirm)?;
+    guard::confirmed("overwrite", a.overwrite, a.confirm)?;
     Ok(Box::new(move || {
         run(&input, &out, like.as_deref(), &s, (vtf, a.overwrite))
     }))

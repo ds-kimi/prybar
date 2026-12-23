@@ -4,6 +4,7 @@
 mod config;
 mod deps;
 mod external;
+mod import;
 mod model;
 mod package;
 mod render;
@@ -14,6 +15,7 @@ mod workshop;
 pub use config::{ConfigSetArgs, GamesArgs};
 pub use deps::{BundleArgs, DepsArgs};
 pub use external::{CompileArgs, PublishArgs, ViewArgs};
+pub use import::ImportArgs;
 pub use model::{DecompileArgs, ExportArgs, InspectArgs};
 pub use package::{ListArgs, PackArgs, UnpackArgs};
 pub use render::RenderArgs;

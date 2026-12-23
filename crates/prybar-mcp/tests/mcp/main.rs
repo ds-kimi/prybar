@@ -5,6 +5,7 @@ mod client;
 mod config;
 mod external;
 mod guides;
+mod import;
 mod model;
 mod package;
 mod scene;
