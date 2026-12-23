@@ -3,6 +3,13 @@ use prybar_import::{Files, Import, Qc};
 use prybar_mdl::ir::ModelIr;
 use std::collections::HashMap;
 
+/// glTF has no eyelids, no ragdolls and no root motion.
+const EXPECTED: [&str; 3] = [
+    "also holds eyelids",
+    "ragdoll's collision",
+    "stay as the files next to the QC",
+];
+
 struct Folder(HashMap<String, String>);
 
 impl Files for Folder {
@@ -35,13 +42,7 @@ pub fn over(ir: &ModelIr, mut back: Import) -> Result<Vec<String>, String> {
         diffs.push(format!("--like {qc}: the QC changed"));
     }
     let warned = back.report.warnings[before..].iter();
-    // Expected: glTF has no eyelids, no ragdolls and no root motion.
-    let expected = [
-        "also holds eyelids",
-        "ragdoll's collision",
-        "stay as the files next to the QC",
-    ];
-    let known = |w: &&String| expected.iter().any(|e| w.contains(e));
+    let known = |w: &&String| EXPECTED.iter().any(|e| w.contains(e));
     let warned = warned.filter(|w| !known(w));
     diffs.extend(warned.map(|w| format!("--like {qc}: {w}")));
     Ok(diffs)
