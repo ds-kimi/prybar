@@ -41,8 +41,10 @@ fn same(ir: &ModelIr, back: &Import) -> Vec<String> {
         all
     };
     let solids = |m: &ModelIr| m.physics.as_ref().map_or(0, |p| p.solids.len());
+    // As text: some hold NaN, which `==` never finds equal.
+    let text = |m: &ModelIr| format!("{:?}", m.sequences);
     let checks = [
-        ("sequences", ir.sequences == new.sequences),
+        ("sequences", text(ir) == text(new)),
         ("animations", moved(ir, new) < 1e-3),
         ("hitboxes", ir.hitbox_sets == new.hitbox_sets),
         ("pose parameters", ir.pose_params == new.pose_params),
