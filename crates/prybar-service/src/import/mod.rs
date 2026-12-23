@@ -16,6 +16,7 @@ mod told;
 
 pub use compile::Compiled;
 pub use files::Folder;
+pub use jobs::{named as inputs, readable};
 pub use marks::Marks;
 pub use materials::{
     write_materials, MaterialsReport, Status, Target, WrittenMaterial, WrittenTexture,

@@ -4,6 +4,7 @@ mod assets;
 mod exports;
 mod forms;
 mod handlers;
+mod import;
 mod pick;
 mod publish;
 mod root;

@@ -4,6 +4,7 @@
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
+use prybar_service::import::{ImportOptions, ImportReport};
 use prybar_service::tools::{self, Game};
 use prybar_service::workshop::{DownloadProgress, DownloadReport};
 use prybar_service::ServiceError;
@@ -24,6 +25,14 @@ pub type BatchFn = fn(
     &(dyn Fn(&str) + Sync),
     &AtomicBool,
 ) -> Result<tools::CompileBatchReport, String>;
+/// Game (its tools are checked when the options compile), inputs,
+/// options, which hold the cancel flag, and the "started" callback.
+pub type ImportFn = fn(
+    Option<&Game>,
+    &[String],
+    &ImportOptions,
+    &(dyn Fn(&str) + Sync),
+) -> Result<ImportReport, String>;
 /// App id, ids or links, output folder, keep the GMA, force, progress
 /// and the cancel flag.
 pub type DownloadFn = fn(
@@ -56,6 +65,7 @@ pub type TargetsFn = fn() -> tools::WorkshopGames;
 pub struct Backend {
     pub compile: CompileFn,
     pub compile_batch: BatchFn,
+    pub import: ImportFn,
     pub download: DownloadFn,
     pub publish: PublishFn,
     pub games: GamesFn,
@@ -75,6 +85,7 @@ impl Default for Backend {
         Backend {
             compile,
             compile_batch: crate::state::batch::compile_batch,
+            import: crate::state::import::import,
             download: crate::state::batch::workshop_download,
             publish: |spec, dry, progress| {
                 tools::publish(spec, dry, progress).map_err(|e| explain(&e))

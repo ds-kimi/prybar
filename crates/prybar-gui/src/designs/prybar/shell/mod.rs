@@ -19,12 +19,13 @@ use crate::theme::prybar::Tokens;
 
 /// Screens in the bar, in work order. Settings sits apart on the right;
 /// the two previews are reached from the model screen and the palette.
-const MAIN: [Screen; 8] = [
+const MAIN: [Screen; 9] = [
     Screen::Home,
     Screen::Inspector,
     Screen::Package,
     Screen::Decompile,
     Screen::Export,
+    Screen::Import,
     Screen::Compile,
     Screen::Publish,
     Screen::Download,
@@ -82,6 +83,7 @@ fn about(screen: Screen) -> &'static str {
         Screen::Export => {
             "Export a model to glTF, render it to a PNG, list and bundle what it needs"
         }
+        Screen::Import => "Turn a glTF or Blender file into a Source model",
         Screen::Compile => "Build a model from a QC file with the game's studiomdl",
         Screen::Publish => "Upload an addon to the Steam Workshop or update one",
         Screen::Download => "Download Workshop items and whole collections into a folder",

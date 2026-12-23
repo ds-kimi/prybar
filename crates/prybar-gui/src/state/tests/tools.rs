@@ -4,7 +4,7 @@ use super::fake;
 use crate::state::tools::{CompileOutcome, LineKind};
 use crate::state::{AppState, Screen};
 
-pub(super) fn state(cx: &mut TestAppContext) -> Entity<AppState> {
+pub(crate) fn state(cx: &mut TestAppContext) -> Entity<AppState> {
     let mut s = AppState::default();
     s.tools.backend = fake::backend();
     cx.new(|_| s)

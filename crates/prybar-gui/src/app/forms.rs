@@ -4,6 +4,7 @@
 use gpui::{App, AppContext as _, Entity, ScrollHandle};
 
 use super::exports;
+use super::import::ImportInputs;
 use super::publish::{DownloadInputs, PublishInputs};
 use crate::designs::input::{any, Spec, TextInput};
 use crate::state::checks;
@@ -19,6 +20,8 @@ pub struct Forms {
     /// Export screen: where glTF files and renders go, and the bundle target.
     pub export_out: Entity<TextInput>,
     pub bundle_out: Entity<TextInput>,
+    /// The Import screen's fields.
+    pub import: ImportInputs,
     /// The Download screen's ids and output folder.
     pub download: DownloadInputs,
     /// The Workshop form.
@@ -49,6 +52,7 @@ impl Forms {
             export_out,
             bundle_out,
             qc: field(cx, "/path/to/model.qc", "", false, checks::qc),
+            import: ImportInputs::new(cx),
             download: DownloadInputs::new(cx),
             publish: PublishInputs::new(cx),
             game_dir: field(cx, "/path/to/garrysmod", "", false, checks::game_dir),
@@ -69,6 +73,10 @@ impl Forms {
     /// Points the 3D view and the texture screen at the model the state
     /// wants; each loads only when its screen first shows that model.
     pub fn follow(&self, state: &Entity<AppState>, cx: &mut App) {
+        if let Some(file) = state.update(cx, |s, _| s.import.given.take()) {
+            let text = file.display().to_string();
+            self.import.input.update(cx, |i, cx| i.set_text(&text, cx));
+        }
         let s = state.read(cx);
         let (model, textures) = (
             crate::designs::wanted(s),

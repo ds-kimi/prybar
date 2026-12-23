@@ -7,7 +7,7 @@ pub mod pixels;
 pub mod skins;
 pub mod view;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use prybar_mdl::ir::ModelIr;
@@ -44,6 +44,26 @@ impl Slot {
     }
 }
 
+/// A model to show, as the 3D view and the texture lookup know it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Subject {
+    pub path: PathBuf,
+    /// Searched for materials before anything else: the project of a
+    /// model just imported, whose materials are not in the game yet.
+    pub with: Option<PathBuf>,
+    /// Which import made it: the same path again is another model.
+    pub run: u64,
+}
+
+impl From<PathBuf> for Subject {
+    fn from(path: PathBuf) -> Self {
+        Subject {
+            path,
+            ..Subject::default()
+        }
+    }
+}
+
 pub struct TextureSet {
     pub path: PathBuf,
     pub slots: Vec<Slot>,
@@ -59,17 +79,19 @@ pub struct TextureSet {
 
 /// The last model's set: the 3D view and the texture screen ask for the
 /// same one, and opening every game VPK twice would double the wait.
-static LAST: Mutex<Option<Arc<TextureSet>>> = Mutex::new(None);
+static LAST: Mutex<Option<(Subject, Arc<TextureSet>)>> = Mutex::new(None);
 
 /// Blocking: call it off the UI thread. The lock is held while loading
 /// so a second caller waits for the first and reuses its result.
-pub fn load(path: &Path, ir: Arc<ModelIr>) -> Arc<TextureSet> {
+pub fn load(model: &Subject, ir: Arc<ModelIr>) -> Arc<TextureSet> {
     let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(set) = last.as_ref().filter(|s| s.path == path) {
-        return set.clone();
+    if let Some(last) = last.as_ref().filter(|l| l.0 == *model) {
+        return last.1.clone();
     }
     let games = game_dirs();
+    let path = &model.path;
     let sources = Sources::for_model(&path.to_string_lossy(), &games);
+    let sources = sources.with_override(model.with.as_deref());
     let (slots, gpu) = texture::materials(&ir, &sources)
         .into_iter()
         .map(|report| chain::slot(report, &sources))
@@ -78,7 +100,7 @@ pub fn load(path: &Path, ir: Arc<ModelIr>) -> Arc<TextureSet> {
     let (path, gpu) = (path.to_owned(), Arc::new(gpu));
     #[rustfmt::skip]
     let set = Arc::new(TextureSet { path, slots, gpu, sources, ir, skins });
-    *last = Some(set.clone());
+    *last = Some((model.clone(), set.clone()));
     set
 }
 

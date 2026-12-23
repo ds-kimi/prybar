@@ -3,6 +3,7 @@ mod components;
 mod details;
 mod export;
 mod ime;
+mod import;
 mod input;
 mod layout;
 mod publish;
@@ -50,6 +51,7 @@ fn nav_reaches_every_bar_screen(cx: &mut TestAppContext) {
             "model",
             "package",
             "decompile",
+            "import",
             "compile",
             "publish",
             "settings",

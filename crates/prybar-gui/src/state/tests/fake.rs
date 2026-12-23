@@ -17,6 +17,7 @@ pub(crate) fn backend() -> Backend {
     Backend {
         compile,
         compile_batch: super::batch::compile_batch,
+        import: super::super::import::tests::import,
         download: super::fake_download::download,
         publish,
         games: |detect| Ok(games(if detect { 3 } else { 2 })),

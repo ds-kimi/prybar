@@ -43,7 +43,7 @@ impl Viewport {
 impl Viewport {
     /// The model shown is `path`; a docked view may still be on another.
     pub fn path_is(&self, path: Option<&std::path::Path>) -> bool {
-        self.path.as_deref() == path
+        self.subject.as_ref().map(|s| s.path.as_path()) == path
     }
 }
 

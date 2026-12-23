@@ -23,7 +23,9 @@ pub(super) fn search(forms: &Forms, cx: &mut Context<Root>) -> Subscription {
 pub(super) fn full_view(forms: &Forms, cx: &mut Context<Root>) -> Subscription {
     cx.subscribe(&forms.viewport, |this, _, _: &Full, cx| {
         this.state.update(cx, |s, cx| {
+            let imported = s.history.last() == Some(&Screen::Import);
             let to = match s.screen {
+                Screen::ModelPreview if imported => Screen::Import,
                 Screen::ModelPreview => Screen::Inspector,
                 _ => Screen::ModelPreview,
             };

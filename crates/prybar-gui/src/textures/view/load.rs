@@ -15,7 +15,7 @@ pub type Work = Box<dyn FnOnce() -> Result<Shown, String> + Send>;
 pub fn start(path: PathBuf, cx: &mut Context<TextureView>) -> Task<()> {
     let job = cx.background_spawn(async move {
         let ir = prybar_service::model::open(&path.to_string_lossy()).map_err(|e| e.to_string())?;
-        Ok::<_, String>(crate::textures::load(&path, std::sync::Arc::new(ir)))
+        Ok::<_, String>(crate::textures::load(&path.into(), std::sync::Arc::new(ir)))
     });
     cx.spawn(async move |this, cx| {
         let set = job.await;

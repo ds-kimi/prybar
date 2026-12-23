@@ -69,7 +69,7 @@ fn compiled(
 
 /// The first error line says more than the exit code, so it is the
 /// reason shown on hover.
-fn state(item: &prybar_service::tools::CompileItem) -> ItemState {
+pub(crate) fn state(item: &prybar_service::tools::CompileItem) -> ItemState {
     match item.status {
         ItemStatus::Ok => ItemState::Done,
         ItemStatus::Cancelled => ItemState::Cancelled,

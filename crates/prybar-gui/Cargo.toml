@@ -48,6 +48,9 @@ workshop = ["prybar-service/workshop"]
 [dev-dependencies]
 gpui = { git = "https://github.com/zed-industries/zed", rev = "d31d1074a07b7bbaa43a52fef7847a00dd491baf", features = ["test-support"] }
 tempfile.workspace = true
+# A glTF file made in code, for a real import on the Import screen.
+prybar-gltf = { path = "../prybar-gltf" }
+prybar-testkit = { path = "../prybar-testkit" }
 
 [lints]
 workspace = true

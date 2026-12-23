@@ -1,10 +1,10 @@
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use gpui::{AppContext as _, Context, Task};
 use prybar_mdl::ir::ModelIr;
 
 use super::{Status, Viewport};
+use crate::textures::Subject;
 use crate::viewport::camera::Orbit;
 use crate::viewport::mesh::{self, Pick, Scene};
 use crate::viewport::render::{Cmd, Worker};
@@ -15,8 +15,8 @@ type Built = Result<(Arc<ModelIr>, Scene), String>;
 /// moment and a broken one must only produce a message.
 /// Textures come second: opening every game VPK can take a moment and
 /// the clay model is already worth looking at.
-pub fn start(path: PathBuf, cx: &mut Context<Viewport>) -> Task<()> {
-    let model = path.clone();
+pub fn start(subject: Subject, cx: &mut Context<Viewport>) -> Task<()> {
+    let model = subject.path.clone();
     let job = cx.background_spawn(async move {
         let ir =
             prybar_service::model::open(&model.to_string_lossy()).map_err(|e| e.to_string())?;
@@ -29,7 +29,7 @@ pub fn start(path: PathBuf, cx: &mut Context<Viewport>) -> Task<()> {
         let _ = this.update(cx, |v, cx| loaded(v, built, true, cx));
         let Some(ir) = ir else { return };
         let set = cx
-            .background_spawn(async move { crate::textures::load(&path, ir) })
+            .background_spawn(async move { crate::textures::load(&subject, ir) })
             .await;
         let _ = this.update(cx, |v, cx| v.textured(set, cx));
     })

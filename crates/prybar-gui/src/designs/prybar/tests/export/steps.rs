@@ -5,7 +5,7 @@ use gpui::{Modifiers, VisualTestContext};
 use super::super::forms;
 use crate::state::{AppState, Screen};
 
-pub(super) fn click(cx: &mut VisualTestContext, selector: &'static str) {
+pub(in super::super) fn click(cx: &mut VisualTestContext, selector: &'static str) {
     let b = cx
         .debug_bounds(selector)
         .unwrap_or_else(|| panic!("{selector} drawn"));

@@ -6,6 +6,7 @@ pub mod checks;
 pub(crate) mod companions;
 mod document;
 pub mod export;
+pub mod import;
 mod job;
 mod ops;
 pub mod prefs;
@@ -25,6 +26,9 @@ pub use tools::Tools;
 
 use gpui::Context;
 use prybar_service::model::DecompileReport;
+
+/// Recent files kept for the open screen.
+const MAX_RECENT: usize = 10;
 
 #[derive(Default)]
 pub struct AppState {
@@ -48,6 +52,8 @@ pub struct AppState {
     pub batch: batch::Batches,
     /// Export screen: glTF options, render, dependencies, bundle.
     pub export: export::Panel,
+    /// Import screen: options and the last report.
+    pub import: import::Panel,
     /// Games config, compile and publish runs.
     pub tools: Tools,
     /// Release check, download and restart.
@@ -61,7 +67,7 @@ pub struct AppState {
 
 impl AppState {
     pub fn navigate(&mut self, screen: Screen, cx: &mut Context<Self>) {
-        if matches!(screen, Screen::Compile | Screen::Settings) {
+        if matches!(screen, Screen::Import | Screen::Compile | Screen::Settings) {
             self.ensure_games(cx);
         }
         if matches!(screen, Screen::Publish | Screen::Download) && !self.tools.steam_started {
@@ -72,6 +78,13 @@ impl AppState {
             self.screen = screen;
             cx.notify();
         }
+    }
+
+    /// Puts a file on top of the recent ones.
+    fn remember(&mut self, path: PathBuf) {
+        self.recent.retain(|p| p != &path);
+        self.recent.insert(0, path);
+        self.recent.truncate(MAX_RECENT);
     }
 
     /// Back closes the palette or search first, then walks screen

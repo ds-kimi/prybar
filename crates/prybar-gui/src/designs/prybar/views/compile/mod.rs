@@ -45,7 +45,7 @@ fn form(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> impl IntoElem
 }
 
 /// The configured games; with none, the way to get some.
-fn games(s: &AppState, t: Tokens, cx: &Context<Root>) -> AnyElement {
+pub(super) fn games(s: &AppState, t: Tokens, cx: &Context<Root>) -> AnyElement {
     if s.tools.games.is_empty() {
         let go = widgets::button("pb-to-settings", "Open Settings", Kind::Secondary, true, t)
             .tip("Add a game and its studiomdl path in Settings", t)
@@ -64,7 +64,7 @@ fn games(s: &AppState, t: Tokens, cx: &Context<Root>) -> AnyElement {
     let rows = s.tools.games.iter().enumerate().map(|(ix, g)| {
         widgets::row(("pb-game", ix), s.tools.game == ix, t)
             .debug_selector(move || format!("pb-game-{ix}"))
-            .tip("Compile for this game", t)
+            .tip("The game the model is for", t)
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.state.update(cx, |s, cx| {
                     s.tools.game = ix;

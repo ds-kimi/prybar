@@ -6,12 +6,13 @@ use gpui::Context;
 
 use super::{AppState, Document, Screen};
 
-/// Recent files kept for the open screen.
-const MAX_RECENT: usize = 10;
-
 impl AppState {
-    /// Opens a model or package and shows it once it is read.
+    /// Opens a model or package and shows it once it is read; a glTF or
+    /// `.blend` goes to the Import screen.
     pub fn open(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        if prybar_service::import::readable(&path.to_string_lossy()) {
+            return self.give_import(path, cx);
+        }
         let label = format!("Open {}", path.display());
         let read = path.clone();
         self.run_job(
@@ -24,9 +25,7 @@ impl AppState {
                     Document::Texture { .. } => Screen::TexturePreview,
                 };
                 let title = doc.title();
-                state.recent.retain(|p| p != &path);
-                state.recent.insert(0, path);
-                state.recent.truncate(MAX_RECENT);
+                state.remember(path);
                 state.documents.push(doc);
                 state.selected = Some(state.documents.len() - 1);
                 if screen != state.screen {

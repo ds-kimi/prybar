@@ -14,7 +14,7 @@ pub struct Job {
 }
 
 /// What the import reads, by extension.
-fn readable(name: &str) -> bool {
+pub fn readable(name: &str) -> bool {
     let ext = name.rsplit_once('.').map_or("", |(_, ext)| ext);
     let known = ["glb", "gltf", "blend"];
     known.iter().any(|k| ext.eq_ignore_ascii_case(k))
@@ -59,7 +59,9 @@ fn job(file: PathBuf, root: &str, opts: &ImportOptions, placed: &mut Placed) -> 
     Job { file, stem, dir }
 }
 
-fn named(arg: &str, recursive: bool) -> Result<(Vec<PathBuf>, PathBuf)> {
+/// The files `arg` (a file, folder or wildcard) names, and the folder
+/// they are under.
+pub fn named(arg: &str, recursive: bool) -> Result<(Vec<PathBuf>, PathBuf)> {
     let (found, root) = files(Path::new(arg), recursive, &readable)?;
     if found.is_empty() {
         let what = format!("no .glb, .gltf or .blend matches {arg}");

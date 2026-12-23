@@ -1,7 +1,7 @@
 //! The Export screen: buttons wait without a model, then export,
 //! render, list dependencies and bundle through simulated clicks.
 
-mod steps;
+pub(super) mod steps;
 
 use gpui::TestAppContext;
 
