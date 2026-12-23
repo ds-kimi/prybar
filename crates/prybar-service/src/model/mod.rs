@@ -17,7 +17,7 @@ pub(crate) use batch::{cancelled, failure, place, Placed};
 pub use batch::{decompile, CANCELLED};
 pub use export::{export, ExportFormat, ExportOptions, ExportReport, ExportedModel};
 pub use include::{game_path as include_path, IncludedFile};
-pub(crate) use included::names as included_names;
+pub(crate) use included::shared;
 pub use inspect::inspect;
 pub use load::load;
 pub use open::open;

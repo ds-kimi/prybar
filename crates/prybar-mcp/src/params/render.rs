@@ -14,7 +14,7 @@ pub struct RenderArgs {
     pub inline: bool,
     /// Image side in pixels, 16 to 4096. Default 1024.
     pub size: Option<u32>,
-    /// Camera angle in degrees. 0 looks at the front of a Half-Life 2 character (its face looks down -X); positive moves the camera toward the model's left. Default 35.
+    /// Camera angle in degrees. 0 looks at the front of a Half-Life 2 character (its face looks down -Y); positive moves the camera toward the model's left. Default 35.
     pub yaw: Option<f32>,
     /// Degrees above the ground, within 89. Default 15.
     pub pitch: Option<f32>,

@@ -14,7 +14,7 @@ pub fn build(
     distances: &[f32],
 ) -> Result<SubModel, Error> {
     let label = format!("{part}/{}", choice.name);
-    let levels = levels(cx, &label, choice, distances.len())?;
+    let levels = levels(cx, &label, choice)?;
     let mut buckets = Vec::new();
     for (level, nodes) in levels.iter().enumerate() {
         for &mesh in *nodes {
@@ -39,14 +39,12 @@ pub fn build(
 }
 
 /// The mesh nodes of each LOD, LOD 0 first. `$lod` counts levels for the
-/// whole model, `count` of them, so a level this choice lacks repeats the
-/// one before it (LOD 0 the one after): studiomdl would go back to LOD 0.
-/// Empty for a blank choice.
+/// whole model, so a level this choice lacks repeats the one before it
+/// (LOD 0 the one after). Empty for a blank choice.
 fn levels<'c>(
     cx: &mut Context<'_>,
     label: &str,
     choice: &'c Choice,
-    count: usize,
 ) -> Result<Vec<&'c [usize]>, Error> {
     let first = choice.levels.iter().find(|l| !l.1.is_empty());
     let (Some((n, mut nodes)), Some((&last, _))) = (first, choice.levels.last_key_value()) else {
@@ -56,8 +54,12 @@ fn levels<'c>(
         cx.report
             .warn(format!("{label} has no LOD 0 mesh; its LOD {n} is used"));
     }
+    if last >= MAX_LODS {
+        let why = format!("{label} has a LOD {last}, Source allows {MAX_LODS} levels, 0 included");
+        return Err(Error::Limit(why));
+    }
     let mut out = Vec::new();
-    for level in 0..=end(label, last, count)? {
+    for level in 0..=last {
         nodes = choice
             .levels
             .get(&level)
@@ -66,17 +68,4 @@ fn levels<'c>(
         out.push(&nodes[..]);
     }
     Ok(out)
-}
-
-/// The last level of a choice whose own is `last`, in a model of `count`.
-fn end(label: &str, last: usize, count: usize) -> Result<usize, Error> {
-    if last >= MAX_LODS {
-        let why = format!("{label} has a LOD {last}, Source allows {MAX_LODS} levels, 0 included");
-        return Err(Error::Limit(why));
-    }
-    // Without LODs of its own it is LOD 0 all the way anyway.
-    Ok(match last {
-        0 => 0,
-        _ => last.max(count.saturating_sub(1)),
-    })
 }

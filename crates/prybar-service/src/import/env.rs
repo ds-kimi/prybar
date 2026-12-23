@@ -1,10 +1,9 @@
 use super::{Folder, ImportOptions};
-use crate::model::{include_path, included_names, open};
+use crate::model::{include_path, open, shared};
 use crate::texture::Sources;
 use crate::{tools, Result, ServiceError};
 use prybar_import::Qc;
 use prybar_mdl::ModelIr;
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -13,8 +12,10 @@ pub struct Env {
     /// Where the game finds materials.
     pub sources: Sources,
     pub like: Option<Arc<ModelIr>>,
-    /// The sequences `like` plays from its `$includemodel` files.
-    pub included: HashSet<String>,
+    /// `like` with the sequences of its `$includemodel` files.
+    pub shared: Option<Arc<ModelIr>>,
+    /// Which of those files could not be used, and why.
+    pub unshared: Vec<String>,
     /// `like`, when it is a QC.
     pub qc: Option<PathBuf>,
     /// `$modelname` as it goes into the QC.
@@ -40,11 +41,13 @@ impl Env {
             sources = Sources::with_model(model, &sources);
         }
         let like = model.map(open).transpose()?.map(Arc::new);
-        let included = like.as_ref().map(|l| included_names(l, &sources));
+        let shared = like.as_ref().map(|l| shared(l, &sources));
+        let (shared, unshared) = shared.unwrap_or_default();
         Ok(Env {
             sources,
             like,
-            included: included.unwrap_or_default(),
+            shared,
+            unshared,
             qc,
             name: opts.name.as_deref().map(modelname).transpose()?,
         })

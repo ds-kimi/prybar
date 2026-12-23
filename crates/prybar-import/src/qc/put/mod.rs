@@ -41,6 +41,7 @@ pub fn all(
     (out, files): (&mut Folder, &mut dyn Files),
     warnings: &mut Vec<String>,
 ) {
+    summed::adopt(import, refs);
     let mut used = left::Used::default();
     let (mut kept, mut made) = (Vec::new(), Vec::new());
     let mut size = 1.0;

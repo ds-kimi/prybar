@@ -2,7 +2,7 @@
 use super::env::Env;
 use super::jobs::Job;
 use super::project::{project, Project};
-use super::told::told;
+use super::told::{told, unshared};
 use super::{files, write_materials, Folder, ImportOptions, ImportedModel};
 use super::{Marks, MaterialsReport, Target};
 use crate::model::{cancelled, failure, Failure};
@@ -50,8 +50,7 @@ fn gltf(file: &Path, opts: &ImportOptions) -> Result<blender::Exported> {
 }
 
 fn read(job: &Job, env: &Env, opts: &ImportOptions) -> Result<(Import, Project)> {
-    let made = gltf(&job.file, opts)?;
-    let qc = env.read_qc()?;
+    let (made, qc) = (gltf(&job.file, opts)?, env.read_qc()?);
     let options = Options {
         stem: job.stem.clone(),
         name: env.name.clone(),
@@ -61,12 +60,13 @@ fn read(job: &Job, env: &Env, opts: &ImportOptions) -> Result<(Import, Project)>
         fps: opts.fps.or(made.fps),
         rates: qc.as_ref().map(|q| q.0.rates()).unwrap_or_default(),
         like: env.like.clone(),
-        included: env.included.clone(),
+        shared: env.shared.clone(),
     };
-    let mut folder = Folder(job.file.parent().unwrap_or(Path::new("")).to_path_buf());
-    let import = prybar_import::import(&made.glb, &mut folder, &options);
-    let mut import = import.map_err(|e| ServiceError::invalid(job.file.display(), e))?;
+    let mut folder = Folder(job.file.with_file_name(""));
+    let mut import = prybar_import::import(&made.glb, &mut folder, &options)
+        .map_err(|e| ServiceError::invalid(job.file.display(), e))?;
     import.report.notes.extend(made.notes);
+    unshared(&mut import, &env.unshared);
     let name = model_name(&import.ir.name);
     if name != import.ir.name.replace('\\', "/") {
         let w = format!(

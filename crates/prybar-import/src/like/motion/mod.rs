@@ -7,6 +7,7 @@ mod told;
 mod unused;
 
 pub use merge::merge;
+pub use same::same;
 
 use prybar_mdl::ir::ModelIr;
 use prybar_scene::pose;
