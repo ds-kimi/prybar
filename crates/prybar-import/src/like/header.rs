@@ -1,6 +1,8 @@
 use prybar_gltf::convention::Record;
 use prybar_mdl::ir::ModelIr;
 
+use super::boxes;
+
 /// Model-wide settings. `$modelname` stays the file's, and so do the
 /// material folders an export recorded.
 pub fn merge(ir: &mut ModelIr, like: &ModelIr, record: Option<&Record>) {
@@ -8,8 +10,9 @@ pub fn merge(ir: &mut ModelIr, like: &ModelIr, record: Option<&Record>) {
     ir.key_values.clone_from(&like.key_values);
     ir.mass = like.mass;
     (ir.eye_position, ir.illum_position) = (like.eye_position, like.illum_position);
-    (ir.hull_min, ir.hull_max) = (like.hull_min, like.hull_max);
-    (ir.view_min, ir.view_max) = (like.view_min, like.view_max);
+    let grown = boxes::grown(ir, like);
+    (ir.hull_min, ir.hull_max) = grown((like.hull_min, like.hull_max));
+    (ir.view_min, ir.view_max) = grown((like.view_min, like.view_max));
     ir.phoneme_filter = like.phoneme_filter;
     ir.pose_params.clone_from(&like.pose_params);
     if record.is_none() {

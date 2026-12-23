@@ -1,3 +1,4 @@
+mod placed;
 mod shape;
 
 use prybar_mdl::ir::{KvBlock, ModelIr, Physics};
@@ -16,22 +17,20 @@ pub fn merge(ir: &mut ModelIr, like: &ModelIr, bones: &Bones, report: &mut Impor
         return;
     };
     let ragdoll = theirs.solids.len() > 1;
-    if shape::same(ir, like) {
-        ir.physics = None;
-    }
+    let same = shape::same(ir, like);
     match &mut ir.physics {
-        Some(own) if !ragdoll => own.blocks = blocks(theirs, own),
+        Some(own) if !ragdoll && !same => own.blocks = blocks(theirs, own),
         own => {
-            if own.is_some() {
-                report.warn(RAGDOLL);
-            }
             let kept = moved(theirs, like, bones);
             // The one left of a ragdoll is stored in its bone's space.
-            let broken = ragdoll && kept.solids.len() < 2;
-            if broken {
+            if ragdoll && kept.solids.len() < 2 {
                 report.warn("The --like ragdoll has under two solids left and was left out");
+                return;
             }
-            *own = (!broken).then_some(kept);
+            if own.is_some() && !same {
+                report.warn(RAGDOLL);
+            }
+            *own = Some(kept);
         }
     }
 }
@@ -63,9 +62,10 @@ fn moved(theirs: &Physics, like: &ModelIr, bones: &Bones) -> Physics {
         };
         // A solid no bone is known for stays: it may be the whole model's.
         let bone = name.and_then(same).and_then(|b| i32::try_from(b).ok());
-        bone.is_none_or(|b| bones.own(b).is_some())
+        // One alone is stored in model space and needs none.
+        theirs.solids.len() == 1 || bone.is_none_or(|b| bones.own(b).is_some())
     };
-    let mut out = theirs.clone();
+    let mut out = placed::plain(theirs, like);
     let keep: Vec<bool> = (0..out.solids.len()).map(kept).collect();
     let before = |i: usize| keep[..i].iter().filter(|k| **k).count();
     let new = keep.iter().enumerate();

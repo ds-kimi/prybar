@@ -3,14 +3,6 @@ use crate::qc::statement::Statement;
 const TWICE: &str = "moves or turns the model as it compiles, which the file already shows: it \
      would happen twice. Take it out of the QC";
 
-/// The factor of `$scale`: the QC's files are made that much smaller.
-pub fn scale(all: &[Statement]) -> f32 {
-    let set = all.iter().filter(|s| s.command == "$scale");
-    let value = set.filter_map(|s| s.words.first()?.text.parse().ok());
-    let mut value = value.filter(|v: &f32| (1e-6..=1e6).contains(v));
-    value.next_back().unwrap_or(1.0)
-}
-
 /// A warning for each command that places the model anew and that writing
 /// its files cannot undo.
 pub fn turned(all: &[Statement]) -> Vec<String> {

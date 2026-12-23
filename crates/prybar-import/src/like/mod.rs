@@ -3,6 +3,7 @@
 //! names a bone the file no longer has is left out, with a warning.
 
 mod bones;
+mod boxes;
 mod face;
 mod header;
 mod motion;

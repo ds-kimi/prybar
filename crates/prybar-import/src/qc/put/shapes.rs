@@ -53,9 +53,9 @@ pub fn key(name: &str) -> String {
 fn numbered(ir: &ModelIr, model: &SubModel, frames: &Frames) -> Vec<(String, Vec<Flex>)> {
     let last = frames.keys().last().map_or(0, |l| *l.min(&MAX_FLEXES));
     let mut out = vec![Default::default(); last];
-    for (at, names) in frames.range(1..=last) {
+    for (at, names) in frames.iter().filter(|f| (1..=last).contains(f.0)) {
         let keys: Vec<String> = names.iter().map(|n| key(n)).collect();
-        out[at - 1] = (names.join("+"), summed(ir, model, &keys));
+        out[*at - 1] = (names.join("+"), summed(ir, model, &keys));
     }
     out
 }

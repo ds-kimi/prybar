@@ -7,6 +7,8 @@ pub struct Statement {
     pub words: Vec<Token>,
     /// The folder `$pushd` set.
     pub folder: String,
+    /// The factor `$scale` set: studiomdl makes files that much larger.
+    pub scale: f32,
 }
 
 /// The commands of a QC whose includes are already in place. One starts
@@ -21,6 +23,7 @@ pub fn split(words: Vec<Token>) -> Vec<Statement> {
                 command: token.text.to_lowercase(),
                 words: Vec::new(),
                 folder: String::new(),
+                scale: 1.0,
             });
             continue;
         }
@@ -36,26 +39,39 @@ pub fn split(words: Vec<Token>) -> Vec<Statement> {
     placed(out)
 }
 
-/// Gives each its folder, which takes `$pushd` and `$popd` out.
+/// Gives each its folder and scale, which takes `$pushd` and `$popd` out.
 fn placed(mut all: Vec<Statement>) -> Vec<Statement> {
-    let mut folders: Vec<String> = Vec::new();
+    let (mut folders, mut scale) = (Vec::<String>::new(), 1.0);
     all.retain_mut(|s| {
-        s.folder = folders.last().cloned().unwrap_or_default();
+        (s.folder, s.scale) = (folders.last().cloned().unwrap_or_default(), scale);
+        let word = s.words.first().map_or("", |w| &w.text);
         match s.command.as_str() {
             "$pushd" => {
-                let word = s.words.first().map_or("", |w| &w.text);
-                // Deeper than any path, and it would grow with each.
-                if s.folder.len() < 4096 {
-                    folders.push(format!("{}/{word}", s.folder));
-                }
+                folders.extend(pushed(&s.folder, word));
                 false
             }
             "$popd" => {
                 folders.pop();
                 false
             }
+            "$scale" => {
+                let new = word.parse().ok();
+                scale = new.filter(|n| (1e-6..=1e6).contains(n)).unwrap_or(scale);
+                false
+            }
             _ => true,
         }
     });
     all
+}
+
+/// `word` inside `folder`; `None` when that is deeper than any path, as
+/// each would make the next longer.
+fn pushed(folder: &str, word: &str) -> Option<String> {
+    // At the start a `/` would be the root of the disk.
+    let path = match folder.is_empty() {
+        true => word.to_owned(),
+        false => format!("{folder}/{word}"),
+    };
+    (path.len() < 4096).then_some(path)
 }

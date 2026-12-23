@@ -1,6 +1,7 @@
 mod changes;
 mod groups;
 mod odd;
+mod words;
 
 use prybar_testkit::models::living;
 

@@ -11,6 +11,9 @@ use crate::Error;
 
 const SHARED: &str = "come from the models named by $includemodel and were left there";
 
+/// Over any real one; a hostile rate would only waste time.
+const MAX_RATE: f32 = 1000.0;
+
 /// One animation of the file, sampled at every Source frame.
 pub struct Clip {
     pub name: String,
@@ -65,8 +68,8 @@ fn one(
     rate: Option<f32>,
     report: &mut ImportReport,
 ) -> Result<Option<Clip>, Error> {
-    let rate = rate.filter(|r| (0.01..=240.0).contains(r));
-    let fps = rate.unwrap_or(DEFAULT_FPS);
+    let rate = rate.filter(|r| r.is_finite() && *r > 0.0);
+    let fps = rate.map_or(DEFAULT_FPS, |r| r.clamp(0.01, MAX_RATE));
     let fail = |e: Error| e.of(&format!("Animation {:?}", anim.name));
     let Some(moves) = channels::open(doc, anim, rig, report).map_err(fail)? else {
         return Ok(None);

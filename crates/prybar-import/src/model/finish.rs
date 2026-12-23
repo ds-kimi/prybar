@@ -1,3 +1,5 @@
+use prybar_export::qc::ident;
+use prybar_gltf::convention::Names;
 use prybar_mdl::ir::{FlexController, FlexOp, FlexRule, ModelIr};
 
 use crate::flex::flexed;
@@ -22,24 +24,30 @@ pub fn finish(ir: &mut ModelIr, known: usize, report: &mut ImportReport) {
         ));
         idle.truncate(room);
     }
-    for flex in idle {
-        let at = ir.flex_controllers.len() as i32;
-        let name = usize::try_from(flex)
-            .ok()
-            .and_then(|d| ir.flex_descs.get(d));
-        ir.flex_controllers.push(FlexController {
-            kind: "default".into(),
-            name: name.cloned().unwrap_or_default(),
-            min: 0.0,
-            max: 1.0,
-        });
-        let ops = vec![FlexOp::Fetch(at)];
-        ir.flex_rules.push(FlexRule { flex, ops });
-    }
+    let mut names = Names::default();
+    let known = ir.flex_controllers.iter();
+    known.for_each(|c| names.reserve(&ident(&c.name)));
+    idle.into_iter()
+        .for_each(|flex| slide(ir, flex, &mut names));
     let several = ir.body_parts.iter().filter(|p| p.models.len() > 1);
     for part in several.filter(|p| p.models.iter().any(flexed)) {
         report.warn(format!("Body group {:?} {LOST}", part.name));
     }
+}
+
+/// Gives `flex` a slider and the rule that follows it.
+fn slide(ir: &mut ModelIr, flex: i32, names: &mut Names) {
+    let at = ir.flex_controllers.len() as i32;
+    let name = usize::try_from(flex).ok();
+    let name = name.and_then(|d| ir.flex_descs.get(d));
+    ir.flex_controllers.push(FlexController {
+        kind: "default".into(),
+        name: names.unique(name.map_or("", |n| n), "shape"),
+        min: 0.0,
+        max: 1.0,
+    });
+    let ops = vec![FlexOp::Fetch(at)];
+    ir.flex_rules.push(FlexRule { flex, ops });
 }
 
 /// The flexes past the first `known` that move something and have no rule.

@@ -1,8 +1,10 @@
 use prybar_mdl::ir::ModelIr;
 
-/// Makes everything the QC's files hold `by` times its size, to undo a
-/// `$scale`.
+/// Makes everything the QC's files hold `by` times its size.
 pub fn scale(ir: &mut ModelIr, by: f32) {
+    if by == 1.0 {
+        return;
+    }
     let grow = |p: &mut [f32; 3]| p.iter_mut().for_each(|c| *c *= by);
     for bone in &mut ir.bones {
         grow(&mut bone.position);

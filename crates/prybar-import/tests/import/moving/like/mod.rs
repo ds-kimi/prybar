@@ -1,5 +1,6 @@
 mod edges;
 mod edits;
+mod holds;
 mod twins;
 
 use prybar_mdl::ir::{Eyeball, ModelIr};

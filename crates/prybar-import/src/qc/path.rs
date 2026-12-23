@@ -2,10 +2,14 @@
 /// `/` and without `.` parts. `None` when it leaves that folder: nothing
 /// is ever read or written outside.
 pub fn inside(folder: &str, path: &str) -> Option<String> {
-    let path = path.replace('\\', "/");
+    // Both are the QC's own words.
+    let (folder, path) = (folder.replace('\\', "/"), path.replace('\\', "/"));
     // Drives, macros (`$name$`) and what no file system takes.
     let odd = |c: char| c.is_control() || ":*?\"<>|$".contains(c);
-    if path.starts_with('/') || path.contains(odd) {
+    if [&folder, &path]
+        .iter()
+        .any(|p| p.starts_with('/') || p.contains(odd))
+    {
         return None;
     }
     let mut out: Vec<&str> = Vec::new();
@@ -48,6 +52,10 @@ mod tests {
         assert_eq!(at("./c.smd").as_deref(), Some("a/b/c.smd"));
         for bad in ["../../../c", "/etc/x", "C:\\x", "$name$.smd", "x.", ""] {
             assert!(at(bad).is_none() || bad.is_empty(), "{bad}");
+        }
+        assert_eq!(inside("a\\b", "c").as_deref(), Some("a/b/c"));
+        for bad in ["..\\..\\x", "C:\\x", "/x"] {
+            assert!(inside(bad, "c").is_none(), "{bad}");
         }
         assert_eq!(stem("x\\Body.v2.SMD"), "body.v2");
         assert_eq!(with_ending("a.b/walk".into(), "smd"), "a.b/walk.smd");

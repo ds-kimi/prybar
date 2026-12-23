@@ -10,7 +10,7 @@ mod turned;
 
 pub use header::header;
 pub use rates::rates;
-pub use turned::{scale, turned};
+pub use turned::turned;
 
 use std::collections::BTreeMap;
 
@@ -65,6 +65,8 @@ pub struct Ref {
     pub said: String,
     /// From the folder of the QC; `None` when it lies outside.
     pub path: Option<String>,
+    /// How much larger studiomdl makes it.
+    pub scale: f32,
     /// [`Token::at`].
     pub at: String,
 }
@@ -77,6 +79,7 @@ impl Ref {
             what,
             said: word.text.clone(),
             path: path.map(|p| with_ending(p, ending)),
+            scale: from.scale,
             at: word.at(),
         }
     }

@@ -11,7 +11,7 @@ mod shapes;
 mod summed;
 
 pub use folder::Folder;
-pub use scaled::scale;
+use scaled::scale;
 
 use prybar_export::smd::physics_smd;
 
@@ -43,13 +43,18 @@ pub fn all(
 ) {
     let mut used = left::Used::default();
     let (mut kept, mut made) = (Vec::new(), Vec::new());
+    let mut size = 1.0;
     for one in refs {
+        // The file must be as small as `$scale` makes it large.
+        scale(&mut import.ir, size / one.scale);
+        size = one.scale;
         match put(import, (one, refs), &mut used, warnings) {
             Put::Text(text) => out.write(one, text, warnings),
             Put::Spare(text) => made::keep((one, text), (out, files), &mut made, warnings),
             Put::Keep => kept.extend(out.keep(one, files, warnings)),
         }
     }
+    scale(&mut import.ir, size);
     made::tell(&made, warnings);
     if !kept.is_empty() {
         let note = format!("{} {KEPT} ({})", kept.len(), some(&kept));
