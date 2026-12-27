@@ -9,7 +9,11 @@ yanked = "deny"
 # only; unmaintained, not vulnerable, no maintained replacement upstream.
 # chrono: required by rmcp and schemars (the MCP server's SDK); unmaintained,
 # not vulnerable, prybar never calls it.
+# zbus 5: a real flaw, Linux desktop app only: a local program can cut it off
+# from D-Bus. No fixed 5.x exists and GPUI's dependencies need 5; zbus 6 is
+# at a fixed version. Remove with issue #2.
 ignore = [
+    { id = "RUSTSEC-2026-0724", reason = "zbus 5 via GPUI, no fixed 5.x, issue #2" },
     { id = "RUSTSEC-2024-0436", reason = "steamworks build-time macro" },
     { id = "RUSTSEC-2026-0543", reason = "chrono via rmcp/schemars, unmaintained only" },
 ]
