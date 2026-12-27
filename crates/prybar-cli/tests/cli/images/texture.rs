@@ -62,3 +62,13 @@ fn png_output_never_lands_on_another_kind_of_file() {
     json(cmd, 2);
     assert_eq!(std::fs::read(&mdl).unwrap(), before);
 }
+
+/// Not the texture, which is only missing because the model is.
+#[test]
+fn a_missing_model_is_named() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut cmd = prybar(tmp.path());
+    cmd.args(["texture", "gone.mdl", "--material", "a", "-o", "a.png"]);
+    let error = json(cmd, 3)["error"]["message"].to_string();
+    assert!(error.contains("gone.mdl"), "{error}");
+}
