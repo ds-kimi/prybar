@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use prybar_gltf::convention::Record;
+use prybar_mdl::ir::Bone;
 
 use crate::limits::MAX_BONES;
 use crate::read::{Doc, Node, Skin};
@@ -66,4 +67,20 @@ fn own(doc: &Doc, skin: &Skin) -> Result<HashSet<usize>, Error> {
         )));
     }
     Ok(own)
+}
+
+/// Refuses bones past what a model's numbers hold: they would be written
+/// as `inf`.
+pub fn in_range(bones: &[Bone]) -> Result<(), Error> {
+    let whole = |b: &Bone| {
+        let bind = b.pose_to_bone.as_flattened();
+        b.position.iter().chain(bind).all(|x| x.is_finite())
+    };
+    match bones.iter().find(|b| !whole(b)) {
+        Some(b) => Err(Error::Invalid(format!(
+            "Bone {:?} is too far away for Source",
+            b.name
+        ))),
+        None => Ok(()),
+    }
 }
