@@ -18,6 +18,7 @@ mod compare_tests;
 mod gltf;
 mod metrics;
 mod picture;
+mod placed;
 mod process;
 mod qc;
 mod report;

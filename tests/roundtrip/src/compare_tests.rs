@@ -15,6 +15,7 @@ fn small_vertex_drift_passes_but_renames_fail() {
         attachments: Vec::new(),
         solids: 1,
         bind: vec![[0.0; 3]],
+        points: Vec::new(),
     };
     assert!(diff(&m(&["root"], 1000), &m(&["root"], 1015)).is_empty());
     // Vertices and the triangles made from them.
@@ -37,6 +38,7 @@ fn shape_changes_are_named() {
         attachments: vec![("eyes".into(), "root".into())],
         solids: 1,
         bind: vec![[0.0, 0.0, 1.0]],
+        points: vec![("$eyeposition".into(), vec![1.0, 2.0, 3.0])],
     };
     let mut other = base.clone();
     other.bind[0][2] = 1.005;
@@ -49,6 +51,7 @@ fn shape_changes_are_named() {
     other.skins[0].pop();
     other.attachments.clear();
     other.solids = 0;
+    other.points[0].1 = vec![-2.0, 1.0, 3.0];
     let found = diff(&base, &other);
-    assert_eq!(found.len(), 6, "{found:?}");
+    assert_eq!(found.len(), 7, "{found:?}");
 }
