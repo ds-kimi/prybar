@@ -1,4 +1,5 @@
 use super::packed::{mdl_stem, packed, packed_root};
+use super::whole::whole_package;
 use super::{files, groups, ModelRef, Origin};
 use crate::package::Package;
 use crate::{Result, ServiceError};
@@ -48,31 +49,6 @@ fn disk(path: &Path, recursive: bool) -> Result<(Vec<String>, String)> {
     // As text, which decides who gets `crate` and who `crate_2`.
     stems.sort();
     Ok((stems, root.to_str().unwrap_or("").to_owned()))
-}
-
-/// A bare `addon.gma` or `pak_dir.vpk` names the whole package, so batch
-/// commands take an addon as it is. A VPK data archive (`pak01_000.vpk`,
-/// the `_NNN` name Valve's tools give only those) has no directory, so it
-/// stays a path and gets the usual "no .mdl matches", sibling or not.
-fn whole_package(parsed: ModelRef) -> ModelRef {
-    let ModelRef::Path(path) = parsed else {
-        return parsed;
-    };
-    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-    let is_package = ["vpk", "gma", "apk", "hfs"]
-        .iter()
-        .any(|p| ext.eq_ignore_ascii_case(p));
-    let file_stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-    let data_archive = ext.eq_ignore_ascii_case("vpk")
-        && (file_stem.rsplit_once('_'))
-            .is_some_and(|(_, n)| n.len() == 3 && n.bytes().all(|b| b.is_ascii_digit()));
-    match is_package && !data_archive && path.is_file() {
-        true => ModelRef::Packed {
-            package: path,
-            inner: String::new(),
-        },
-        false => ModelRef::Path(path),
-    }
 }
 
 fn stem(path: &Path) -> Option<String> {

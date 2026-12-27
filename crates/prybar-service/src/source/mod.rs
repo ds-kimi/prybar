@@ -7,6 +7,7 @@ mod groups;
 mod model_ref;
 mod origin;
 mod packed;
+mod whole;
 mod wildcard;
 
 pub use expand::{expand, Batch};

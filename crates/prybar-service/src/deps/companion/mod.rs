@@ -52,9 +52,7 @@ pub(super) fn companions(
     // GoldSrc keeps textures in `<name>t.mdl` and long animations in groups.
     let goldsrc: &[&str] = &["t.mdl"];
     let suffixes = if ir.version <= 14 { goldsrc } else { &SUFFIXES };
-    if ir.version <= 14 {
-        groups::groups(walk, sources, path, disk);
-    }
+    groups::groups(walk, sources, path, disk, ir);
     let mut found = Vec::new();
     for s in suffixes {
         if let Some(at) = own(sources, path, disk, s) {
