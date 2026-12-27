@@ -1,0 +1,34 @@
+name: downloads
+
+# Counts the downloads for the README badge. The result is the only file of
+# the `badges` branch, replaced each time so it gathers no history.
+on:
+  schedule:
+    - cron: "41 */3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: downloads
+
+permissions:
+  contents: write
+
+jobs:
+  badge:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir "$RUNNER_TEMP/out"
+          sh scripts/downloads/badge.sh "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/out/downloads.json"
+          cat "$RUNNER_TEMP/out/downloads.json"
+      - run: |
+          cd "$RUNNER_TEMP/out"
+          git init -q -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads.json
+          git commit -qm "chore: downloads badge"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" badges
