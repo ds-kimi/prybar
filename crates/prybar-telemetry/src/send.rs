@@ -17,6 +17,11 @@ pub fn flush(store: &Store, endpoint: &str, transport: Transport) -> usize {
     }
     let mut sent = 0;
     for (path, event) in store.pending() {
+        // Turning analytics off deletes the file: nothing leaves after that,
+        // even when this loop had already read it.
+        if !path.exists() {
+            continue;
+        }
         let Ok(body) = serde_json::to_vec(&event) else {
             continue;
         };
