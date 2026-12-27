@@ -1,3 +1,5 @@
+mod back;
+
 use gpui::{
     AppContext as _, Entity, ExternalPaths, FileDropEvent, Modifiers, TestAppContext,
     VisualTestContext,

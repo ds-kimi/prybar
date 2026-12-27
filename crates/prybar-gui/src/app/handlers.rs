@@ -58,10 +58,14 @@ impl Root {
     pub(super) fn navigation_actions(el: Stateful<Div>, cx: &mut Context<Self>) -> Stateful<Div> {
         el.on_action(cx.listener(|this, _: &Open, _, cx| this.prompt_open(cx)))
             .on_action(cx.listener(|this, _: &Back, window, cx| {
-                if this.state.read(cx).search.is_some() {
+                let searching = this.state.read(cx).search.is_some();
+                if searching {
                     this.close_search(window, cx);
                 }
-                this.state.update(cx, |s, cx| s.back(cx))
+                // With the search closed, `back` would leave the screen too.
+                if !searching || this.state.read(cx).palette {
+                    this.state.update(cx, |s, cx| s.back(cx))
+                }
             }))
             .on_action(cx.listener(|this, _: &Search, window, cx| {
                 if this.state.read(cx).search.is_some() {
