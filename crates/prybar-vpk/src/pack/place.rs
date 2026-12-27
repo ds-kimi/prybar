@@ -1,4 +1,5 @@
 use super::placer::Placer;
+use super::staged::Staged;
 use crate::{Entry, Error, Result};
 use std::path::{Path, PathBuf};
 
@@ -7,8 +8,9 @@ pub(crate) fn place(
     files: &[(String, PathBuf)],
     out: &Path,
     chunk: Option<u64>,
+    staged: &mut Staged,
 ) -> Result<(Vec<Entry>, Vec<u8>)> {
-    let mut p = Placer::new(out, chunk);
+    let mut p = Placer::new(out, chunk, staged);
     let mut entries = Vec::with_capacity(files.len());
     for (rel, path) in files {
         entries.push(place_one(&mut p, rel, path)?);
