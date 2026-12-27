@@ -1,11 +1,12 @@
 mod over;
+mod poses;
 
 use crate::qc;
-use glam::Quat;
 use over::over;
 pub use over::EXPECTED;
+use poses::moved;
 use prybar_import::{import, Import, NoFiles, Options};
-use prybar_mdl::ir::{ModelIr, Pose};
+use prybar_mdl::ir::ModelIr;
 use prybar_service::{model, source};
 use std::path::Path;
 use std::sync::Arc;
@@ -66,21 +67,4 @@ fn same(ir: &ModelIr, back: &Import) -> Vec<String> {
 /// The sequences as text: some hold NaN, which `==` never finds equal.
 fn text(m: &ModelIr) -> String {
     format!("{:?}", m.sequences)
-}
-
-/// The largest change of any stored pose.
-fn moved(a: &ModelIr, b: &ModelIr) -> f32 {
-    let far = |(p, q): (&Pose, &Pose)| {
-        let at = p.position.iter().zip(q.position);
-        let at = at.map(|(x, y)| (x - y).abs()).fold(0.0, f32::max);
-        let turn = Quat::from_array(p.quat).dot(Quat::from_array(q.quat));
-        at.max(1.0 - turn.abs())
-    };
-    if a.animations.len() != b.animations.len() {
-        return f32::INFINITY;
-    }
-    let pairs = a.animations.iter().zip(&b.animations);
-    let frames = pairs.flat_map(|(x, y)| x.frames.iter().zip(&y.frames));
-    let poses = frames.flat_map(|(x, y)| x.iter().zip(y));
-    poses.map(far).fold(0.0, f32::max)
 }

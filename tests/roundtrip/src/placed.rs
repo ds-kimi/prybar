@@ -9,6 +9,18 @@ use crate::metrics::Metrics;
 const TOLERANCE: f32 = 0.02;
 
 pub fn diff(out: &mut Vec<String>, a: &Metrics, b: &Metrics) {
+    let names = |m: &Metrics| -> Vec<String> { m.points.iter().map(|p| p.0.clone()).collect() };
+    let (old, new) = (names(a), names(b));
+    if old != new {
+        // Pairing the rest would compare one hitbox with another.
+        let gone = old.iter().find(|n| !new.contains(n));
+        out.push(format!(
+            "boxes and points: {} -> {} ({gone:?} gone)",
+            old.len(),
+            new.len()
+        ));
+        return;
+    }
     for ((what, x), (_, y)) in a.points.iter().zip(&b.points) {
         // An empty box in the original: studiomdl made its own for it.
         let made = ["$bbox", "$cbox"].contains(&what.as_str()) && x.iter().all(|v| *v == 0.0);

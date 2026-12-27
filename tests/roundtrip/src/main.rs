@@ -61,11 +61,17 @@ fn finish(args: &Args, results: &[report::CaseResult]) -> ExitCode {
         results.len(),
         args.out.display()
     );
-    let ok = match args.mode {
-        // The plan's bar: 90% of the sample must survive the rebuild.
-        Mode::Qc => pass * 10 >= results.len() * 9,
-        // A handful of picked models: each one counts.
-        Mode::Gltf => pass == results.len(),
-    };
+    let ok = good_enough(args.mode, pass, results.len());
     ExitCode::from(if ok { 0 } else { 1 })
+}
+
+/// A run that found no model checked nothing, so it is no pass.
+fn good_enough(mode: Mode, pass: usize, all: usize) -> bool {
+    all > 0
+        && match mode {
+            // The plan's bar: 90% of the sample must survive the rebuild.
+            Mode::Qc => pass * 10 >= all * 9,
+            // A handful of picked models: each one counts.
+            Mode::Gltf => pass == all,
+        }
 }
