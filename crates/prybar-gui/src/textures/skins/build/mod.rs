@@ -47,7 +47,7 @@ impl TextureView {
         let (dir, mode) = (w.dir.clone(), form.mode);
         self.skins.busy = Some("Building");
         let job = cx.background_spawn(async move { applied(&dir, out, mode) });
-        self.skins.task = Some(cx.spawn(async move |this, cx| {
+        self.skins.keep(cx.spawn(async move |this, cx| {
             let (note, out) = job.await;
             let _ = this.update(cx, |v, cx| {
                 (v.skins.busy, v.skins.note) = (None, Some(note));

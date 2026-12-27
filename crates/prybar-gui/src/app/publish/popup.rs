@@ -55,8 +55,7 @@ impl Root {
             format!("Edit {}", i.title)
         });
         self.editing = item;
-        self.state
-            .update(cx, |s, _| s.tools.publish = Default::default());
+        self.state.update(cx, |s, _| s.reset_publish());
         let start = self.forms.publish.form(cx);
         let inputs = self.forms.publish.clone();
         let (body, footer) = (popup(self, false, cx), popup(self, true, cx));

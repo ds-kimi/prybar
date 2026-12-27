@@ -53,6 +53,18 @@ fn rates_come_from_the_qc() {
         .rates();
     let of = |name: &str| rates[name];
     assert_eq!((of("walk"), of("run"), of("idle")), (12.0, 24.0, 30.0));
+    // A file may name its clip after the `$animation`.
+    assert_eq!(rates.get("a_walk"), Some(&12.0));
+    // The rate is the animation's: studiomdl keeps the last one said.
+    let shared = "$animation a a.smd fps 12
+$sequence one a
+$sequence two a fps 20
+";
+    let rates = Qc::read("x.qc", &mut folder(&[("x.qc", shared)]))
+        .unwrap()
+        .rates();
+    let all = ["a", "one", "two"].map(|name| rates[name]);
+    assert_eq!(all, [20.0; 3]);
     assert!(Qc::read("y.qc", &mut folder(&[])).is_err());
 }
 

@@ -1,6 +1,6 @@
 # GUI, CLI and MCP parity
 
-Everything the desktop app does can be done from the CLI (`prybar --json ...`) and the MCP server (`prybar-mcp`). All three call `prybar-service`, so the same input gives the same result. Writes that others see or that change the user's settings need `confirm: true` in MCP.
+Everything the desktop app does can be done from the CLI (`prybar --json ...`) and the MCP server (`prybar-mcp`). All three call `prybar-service`, so the same input gives the same result. Writes that others see, change the analytics choice or replace the user's files need `confirm: true` in MCP; `config_set` takes none.
 
 | Feature | GUI | CLI | MCP |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Everything the desktop app does can be done from the CLI (`prybar --json ...`) a
 
 Formats used everywhere:
 
-- Descriptions are Steam BBCode: `[h1] [h2] [h3] [b] [i] [u] [strike] [spoiler] [noparse] [hr] [url=…] [img] [list] [olist] [*] [quote=…] [code] [table] [tr] [th] [td]`, at most 7999 characters. Unknown or unclosed tags show as text.
-- Titles at most 128 characters, at most 32 tags of 255 characters. Garry's Mod tags: `Addon`, `gamemode`, `map`, `weapon`, `vehicle`, `npc`, `entity`, `tool`, `effects`, `model`, `servercontent`, `fun`, `roleplay`, `scenic`, `movie`, `realism`, `cartoon`, `water`, `comic`, `build`. TF2: `Maps`.
+- Descriptions are Steam BBCode: `[h1] [h2] [h3] [b] [i] [u] [strike] [spoiler] [noparse] [hr] [url=…] [img] [list] [olist] [*] [quote=…] [code] [table] [tr] [th] [td]`, at most 7999 bytes (an accented letter is two). Unknown or unclosed tags show as text.
+- Titles at most 128 bytes, at most 32 tags of 255 bytes. Garry's Mod tags: `Addon`, `gamemode`, `map`, `weapon`, `vehicle`, `npc`, `entity`, `tool`, `effects`, `model`, `servercontent`, `fun`, `roleplay`, `scenic`, `movie`, `realism`, `cartoon`, `water`, `comic`, `build`. TF2: `Maps`.
 - Visibility: `public`, `friendsonly`, `private` (default), `unlisted`.
 - Preview: PNG, JPEG or GIF under 32 MB; still images are center-cropped to 512x512; a GIF must be under 1 MB.

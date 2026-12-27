@@ -56,7 +56,7 @@ impl Apk {
 /// redundant and ignored so a forged one cannot create a loop.
 fn parse_entry(c: &mut Cursor) -> Result<Entry> {
     let name_size = c.read::<u32>()? as usize;
-    let path = c.cstr(name_size.saturating_add(1).min(MAX_NAME))?;
+    let path = c.text(name_size.saturating_add(1).min(MAX_NAME))?;
     let path = path.replace('\\', "/");
     let offset = c.read::<u32>()?;
     let size = c.read::<u32>()?;

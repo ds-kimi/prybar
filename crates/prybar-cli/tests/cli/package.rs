@@ -19,7 +19,8 @@ fn list_filters_and_truncates() {
     );
     assert_eq!(r["truncated"], true);
     let mut cmd = prybar(tmp.path());
-    cmd.args(["list", s(&pak), "--filter", "*.vvd"]);
+    // Windows users type the slash of their file system.
+    cmd.args(["list", s(&pak), "--filter", r"models\*.vvd"]);
     assert_eq!(json(cmd, 0)["entries"][0]["path"], "models/crate.vvd");
     let out = prybar(tmp.path())
         .args(["list", s(&pak)])

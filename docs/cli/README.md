@@ -22,7 +22,7 @@ prybar [--json] [--quiet] <command> [args]
 | `workshop items <game> [-s <text>] [--sort <key>] [--reverse] [--visibility <v>] [--tag <t>]` | Your items, searched and sorted like the app's list; sort keys `subscribed`, `rated`, `favorited`, `updated` (default), `newest`, `title`; visibility `public`, `friendsonly`, `private`, `unlisted` |
 | `workshop item <game> <id>` | One item: fields, stats, daily stats points, version history from the changelog page |
 | `workshop preview <image>` | Preview check: size, 512x512 crop, refusal reason |
-| `workshop bbcode <file\|->` | BBCode description check: length (max 7999), tags used, plain text |
+| `workshop bbcode <file\|->` | BBCode description check: length (max 7999 bytes), tags used, plain text |
 | `texture <file.vtf> -o <out.png> [--level <n>]` / `texture <model> --material <name> -o <out.png>` | Decode a VTF to PNG; with `--material` it is found like the engine does (model tree, package, configured games) |
 | `texture <image> -o <out.vtf> [--format auto\|lossless\|dxt1\|dxt5\|bgr888\|bgra8888] [--version 2-5] [--mips N\|--no-mips] [--normal] [--like <vtf>] [--flag <name>]... [--clear-flag <name>]... [--resize pot] [--overwrite]` | Encode a PNG, TGA, JPEG or BMP to VTF. `--like` copies version, format, flags and mip count of the original so a reskin behaves like it in game. Width and height must be powers of two (exit 4 names the nearest) unless `--resize pot`. Flags by name (`no_lod`, `clamp_s`, `0x200`); an unknown name is exit 2 listing them. An existing `-o` needs `--overwrite` |
 | `texture <a.vtf> -o <b.vtf> [--flag <name>]... [--clear-flag <name>]...` | Change flags only; the pixels are copied byte for byte (works on animated, cubemap and volume files too) |
@@ -133,7 +133,7 @@ failed model: exit 6 when none compiled, 7 when some did.
 ## Output
 
 `--json` prints exactly one JSON document on stdout; progress goes to
-stderr. Errors in JSON mode: `{"error": {"message": "...", "code": N}}`.
+stderr. Errors in JSON mode, bad arguments included: `{"error": {"message": "...", "code": N}}`.
 A batch never stops on a bad model: it lands in `failures` with its own
 code.
 

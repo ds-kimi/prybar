@@ -16,10 +16,14 @@ use walkdir::WalkDir;
 use wildcard::wildcard;
 
 /// Packs `src` (which must hold an `addon.json`) into `out`; returns the
-/// number of files. Fails listing every non-whitelisted file at once.
+/// number of files. An `out` inside `src` is left out: a second pack would
+/// otherwise find the first one's GMA there. Fails listing every non-whitelisted file at once.
 pub fn pack(src: &Path, out: &Path) -> Result<usize> {
     let json = AddonJson::load(&src.join("addon.json"))?;
-    let files = collect(src, &json.ignore)?;
+    let mut files = collect(src, &json.ignore)?;
+    if let Ok(old) = std::fs::canonicalize(out) {
+        files.retain(|(_, path)| *path != old);
+    }
     let bad = scan_files(&files).filter(|f| f.1.is_some()).map(|f| f.0);
     let bad: Vec<String> = bad.collect();
     if !bad.is_empty() {

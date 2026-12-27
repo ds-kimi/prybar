@@ -9,7 +9,8 @@ use crate::{Result, ServiceError};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct BbcodeReport {
-    /// Characters, counted the way Steam's limit counts them.
+    /// Counted the way Steam's limit counts them: in bytes of UTF-8, so an
+    /// accented letter is two.
     pub chars: usize,
     pub max_chars: usize,
     pub too_long: bool,
@@ -23,7 +24,7 @@ pub struct BbcodeReport {
 /// and so does `plain`.
 pub fn check_bbcode(text: &str) -> BbcodeReport {
     let (plain, tags) = prybar_workshop::bbcode::plain(&prybar_workshop::bbcode::parse(text));
-    let chars = text.chars().count();
+    let chars = text.len();
     BbcodeReport {
         chars,
         max_chars: DESCRIPTION_MAX,

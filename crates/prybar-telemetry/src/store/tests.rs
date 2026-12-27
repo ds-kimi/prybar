@@ -52,3 +52,14 @@ fn flush_sends_logs_and_keeps_on_failure() {
         ("sent", "https://c.invalid/e")
     );
 }
+
+#[test]
+fn one_damaged_line_does_not_hide_the_log() {
+    let (_d, s) = store();
+    s.queue(&Event::app_start("0.1.0")).expect("queued");
+    let mut bytes = std::fs::read(s.log_path()).expect("read");
+    bytes.extend(b"\xff\xfe cut\n");
+    std::fs::write(s.log_path(), bytes).expect("write");
+    s.queue(&Event::app_start("0.1.0")).expect("queued");
+    assert_eq!(s.entries().len(), 2);
+}

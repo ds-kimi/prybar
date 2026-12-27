@@ -3,6 +3,7 @@
 use gpui::Context;
 use prybar_service::tools::WorkshopGames;
 use prybar_workshop::games::{Content, WorkshopGame};
+use prybar_workshop::ListedItem;
 
 use super::ask::Answer;
 use super::SteamView;
@@ -50,12 +51,24 @@ impl AppState {
         (steam.games, steam.game, steam.status) = (Some(games), game, Some(status));
         steam.avatar = steam.avatar.take().or(face);
         steam.items_read = Some(std::time::SystemTime::now());
+        let before = std::mem::take(&mut steam.items);
         (steam.items, steam.items_error) = match list {
             Ok(items) => (items, None),
             Err(why) => (Vec::new(), Some(why)),
         };
+        // A replaced picture has a new address; the old file is stale.
+        let same = |old: &ListedItem| {
+            let new = steam.items.iter().find(|n| n.item_id == old.item_id);
+            new.is_none_or(|n| n.preview_url == old.preview_url)
+        };
+        for old in before.iter().filter(|o| !same(o)) {
+            steam.catalog.thumbs.remove(&old.item_id);
+        }
         let items = steam.items.clone();
         self.record_stats(&items, cx);
+        if std::mem::take(&mut self.tools.steam.ask_again) {
+            self.refresh_steam(cx);
+        }
         cx.notify();
     }
 }

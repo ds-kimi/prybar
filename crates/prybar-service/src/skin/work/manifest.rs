@@ -81,6 +81,7 @@ pub struct BuiltFile {
 }
 
 /// Reads `dir/skin.json`; a folder without one was never extracted.
+/// Notepad and Windows PowerShell may have saved it with a byte order mark.
 pub fn read(dir: &Path) -> Result<Manifest> {
     let path = dir.join(MANIFEST);
     let text = std::fs::read_to_string(&path).map_err(|e| match e.kind() {
@@ -89,8 +90,9 @@ pub fn read(dir: &Path) -> Result<Manifest> {
         }
         _ => ServiceError::io(&path, e),
     })?;
+    let text = text.trim_start_matches('\u{feff}');
     let m: Manifest =
-        serde_json::from_str(&text).map_err(|e| ServiceError::invalid(path.display(), e))?;
+        serde_json::from_str(text).map_err(|e| ServiceError::invalid(path.display(), e))?;
     if m.format != FORMAT {
         let why = format!("skin.json format {} (this build reads {FORMAT})", m.format);
         return Err(ServiceError::invalid(path.display(), why));

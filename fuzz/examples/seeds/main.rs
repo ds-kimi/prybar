@@ -4,6 +4,7 @@
 
 #[path = "../../../crates/prybar-mdl/tests/anim/fixture/mod.rs"]
 mod anim_fixture;
+mod ansi;
 #[path = "../../../crates/prybar-mdl/tests/flex/fixture.rs"]
 mod flex_fixture;
 mod gltf;
@@ -30,6 +31,7 @@ fn main() {
         save("vpk", &name, &data);
     }
     save("gma", "addon.gma", &packs::gma());
+    save("gma", "ansi.gma", &ansi::gma());
     save("apk", "one.apk", &packs::apk());
     let hfs = hfs_support::build(&[("a.txt", b"hello"), ("d/b.bin", b"\x01\x02")]);
     save("hfs", "two.hfs", &hfs);

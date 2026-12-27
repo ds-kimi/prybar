@@ -24,8 +24,11 @@ for f in $(find "$root/crates" "$root/services" "$root/tests" "$root/fuzz/fuzz_t
             if (!infn) { infn = 1; start = NR; depth = 0; opened = 0 }
         }
         infn {
+            # Braces and quotes in chars, strings and comments are no blocks.
             line = $0
+            gsub(/\047(\\?["\047]|[{}])\047/, "", line)
             gsub(/"([^"\\]|\\.)*"/, "", line)
+            sub(/\/\/.*/, "", line)
             n = gsub(/\{/, "{", line); depth += n; if (n) opened = 1
             depth -= gsub(/\}/, "}", line)
             if (opened && depth <= 0) {

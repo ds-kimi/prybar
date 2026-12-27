@@ -12,6 +12,9 @@ pub struct Ledge {
     pub next: usize,
     /// Start of the point array this ledge indexes into.
     pub points: usize,
+    /// It has children in the ledge tree: not a piece, but the hull around
+    /// all of them that IVP adds to test against first.
+    pub parent: bool,
 }
 
 /// `IVP_Compact_Ledge` at `at`, its triangles right after it.
@@ -41,7 +44,16 @@ pub fn ledge(r: &Source, at: usize, end: usize) -> Result<Ledge> {
         },
         next,
         points,
+        parent: has_children(r, at)?,
     })
+}
+
+/// `has_chilren_flag`, the first two bits of the word at 8. Compilers for
+/// big-endian consoles fill bit fields from the top.
+fn has_children(r: &Source, at: usize) -> Result<bool> {
+    let first: u8 = r.read(at + 8)?;
+    let shift = if r.is_big_endian() { 6 } else { 0 };
+    Ok((first >> shift) & 3 != 0)
 }
 
 /// Each of the three edges starts with the index of its first point.

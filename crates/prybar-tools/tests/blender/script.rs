@@ -65,7 +65,8 @@ fn python_in_the_file_does_not_run() {
          text = bpy.data.texts.new('evil.py')\n\
          text.write('open({:?}, \"w\").close()')\n\
          text.use_module = True",
-        mark.display().to_string()
+        // A \ of a Windows path would be an escape in the script.
+        mark.display().to_string().replace('\\', "/")
     );
     let Some(file) = blend(dir.path(), &python) else {
         return;

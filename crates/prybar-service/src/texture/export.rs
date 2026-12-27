@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 
 use super::{texture, Sources, Texture};
+use crate::source::ModelRef;
 use crate::{Result, ServiceError};
 
 #[derive(Debug, Clone, Serialize)]
@@ -52,7 +53,14 @@ pub fn export_material(
     let games: Vec<PathBuf> = crate::tools::config_get()
         .map(|c| c.games.into_iter().map(|g| g.game_dir).collect())
         .unwrap_or_default();
-    let tex = texture(&Sources::for_model(model, &games), material, level)?;
+    let found = texture(&Sources::for_model(model, &games), material, level);
+    let tex = found.map_err(|e| match e {
+        // The texture is only missing because its model is.
+        ServiceError::NotFound(_) if !ModelRef::parse(model).exists() => {
+            ServiceError::NotFound(model.to_owned())
+        }
+        e => e,
+    })?;
     write(tex, out)
 }
 

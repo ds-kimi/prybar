@@ -50,7 +50,8 @@ fn surface_start(r: &Source, body: usize) -> Result<usize> {
 
 /// Ledges sit back to back after the surface header and end where the
 /// first point array begins, which bounds the walk without trusting the
-/// ledge tree.
+/// ledge tree. The hull IVP adds around two or more pieces is left out:
+/// written back as a piece it would fill every hole of the collision.
 fn ledges(r: &Source, surface: usize, end: usize) -> Result<Vec<crate::ir::ConvexPiece>> {
     let mut at = surface + SURFACE_HEADER;
     let mut points = end;
@@ -58,7 +59,9 @@ fn ledges(r: &Source, surface: usize, end: usize) -> Result<Vec<crate::ir::Conve
     while at + 16 <= points {
         let l = ledge(r, at, end)?;
         points = points.min(l.points);
-        pieces.push(l.piece);
+        if !l.parent {
+            pieces.push(l.piece);
+        }
         at = l.next;
     }
     Ok(pieces)

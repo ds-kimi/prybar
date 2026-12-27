@@ -8,6 +8,8 @@ mod colors;
 mod fixtures;
 mod layers;
 mod options;
+mod overdraw;
+mod sampling;
 mod snapshot;
 
 use prybar_render::{Image, Options};

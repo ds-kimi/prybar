@@ -25,8 +25,12 @@ with the release link instead of an automatic install.
 
 ## How the install works
 
+- A download has no total time limit, so slow links work; it fails when the
+  server stays silent for 20 s.
 - A binary in a writable folder is replaced in place (`self_replace` for the
-  running executable, which also handles Windows).
+  running executable, which also handles Windows). A `prybar-mcp` that an
+  agent keeps open is renamed to `prybar-mcp.exe.old-update0` on Windows; the
+  next update deletes that file.
 - On macOS `Prybar.app` is swapped as a whole bundle, so its signature and
   notarization stay intact.
 - Installs owned by a package manager are left alone and the user gets the

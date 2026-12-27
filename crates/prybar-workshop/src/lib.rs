@@ -18,6 +18,7 @@ pub mod item;
 pub mod preview;
 mod publish;
 mod report;
+mod save;
 pub mod spec;
 mod stage;
 pub mod thumb;

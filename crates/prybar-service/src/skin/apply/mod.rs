@@ -2,6 +2,7 @@
 //! folder, encoded like the textures they replace.
 
 mod guard;
+mod plain;
 mod usage;
 mod variant;
 

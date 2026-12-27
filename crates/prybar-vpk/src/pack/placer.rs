@@ -1,3 +1,4 @@
+use super::staged::Staged;
 use crate::format::archive_path;
 use crate::{Error, Result, EMBEDDED};
 use std::fs::File;
@@ -12,17 +13,19 @@ pub(crate) struct Placer<'a> {
     next_index: u16,
     current: Option<BufWriter<File>>,
     current_len: u64,
+    staged: &'a mut Staged,
     pub embedded: Vec<u8>,
 }
 
 impl<'a> Placer<'a> {
-    pub fn new(out: &'a Path, chunk: Option<u64>) -> Self {
+    pub fn new(out: &'a Path, chunk: Option<u64>, staged: &'a mut Staged) -> Self {
         Self {
             out,
             chunk,
             next_index: 0,
             current: None,
             current_len: 0,
+            staged,
             embedded: Vec::new(),
         }
     }
@@ -49,7 +52,7 @@ impl<'a> Placer<'a> {
     fn roll(&mut self) -> Result<()> {
         self.finish()?;
         let path = archive_path(self.out, self.next_index).ok_or(Error::TooLarge)?;
-        self.current = Some(BufWriter::new(File::create(path)?));
+        self.current = Some(BufWriter::new(self.staged.create(&path)?));
         self.current_len = 0;
         self.next_index += 1;
         Ok(())

@@ -14,17 +14,18 @@ mod model;
 pub(crate) mod params;
 mod sound;
 mod stage;
+mod stock;
 #[cfg(test)]
 mod tests;
 mod walk;
 
 pub use bundle::{bundle, BundleFormat, BundleReport, BundleRequest, Skipped};
 
-use crate::texture::{tree_root, Sources};
+use crate::texture::Sources;
 use crate::Result;
 use serde::Serialize;
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use walk::Walk;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -157,10 +158,7 @@ fn input(run: &mut Run, batch: &crate::source::Batch) {
     };
     for stem in &batch.stems {
         let arg = model_arg(stem);
-        let key = match &batch.package {
-            Some(p) => p.path().display().to_string(),
-            None => tree_root(Path::new(&arg)).map_or(String::new(), |r| r.display().to_string()),
-        };
+        let key = model::tree_key(batch, &arg);
         run.walk.tree.clone_from(&key);
         let sources = run.sources.entry(key).or_insert_with(|| {
             let sources = Sources::with_model(&arg, &run.games).with_override(run.with.as_deref());

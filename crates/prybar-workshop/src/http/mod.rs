@@ -2,12 +2,12 @@
 //! agent, a few requests at a time, and "busy" answers kept apart from
 //! other failures so callers can back off instead of hammering.
 
+mod agent;
 mod gate;
 
 pub use gate::Gate;
 
 use std::io::Read as _;
-use std::time::Duration;
 
 /// A failed GET. `status` is set when the server answered.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,17 +40,7 @@ pub fn get(url: &str, max: u64, gate: &Gate) -> Result<Vec<u8>, Failure> {
         retry_after,
         message,
     };
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(20)))
-        .http_status_as_error(false)
-        .user_agent(concat!(
-            "Mozilla/5.0 (compatible; prybar/",
-            env!("CARGO_PKG_VERSION"),
-            ")"
-        ))
-        .build()
-        .into();
-    let resp = agent
+    let resp = agent::agent(url)
         .get(url)
         .call()
         .map_err(|e| fail(None, None, e.to_string()))?;

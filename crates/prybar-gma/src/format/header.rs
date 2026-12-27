@@ -39,9 +39,9 @@ pub(crate) fn parse_header(c: &mut Cursor) -> Result<Header> {
         steam_id,
         timestamp,
         required,
-        name: c.cstr(MAX_NAME)?.to_owned(),
-        description: c.cstr(MAX_TEXT)?.to_owned(),
-        author: c.cstr(MAX_NAME)?.to_owned(),
+        name: c.text(MAX_NAME)?,
+        description: c.text(MAX_TEXT)?,
+        author: c.text(MAX_NAME)?,
         addon_version: c.read::<i32>()?,
     })
 }
@@ -49,10 +49,10 @@ pub(crate) fn parse_header(c: &mut Cursor) -> Result<Header> {
 fn parse_required(c: &mut Cursor) -> Result<Vec<String>> {
     let mut out = Vec::new();
     loop {
-        let s = c.cstr(MAX_NAME)?;
+        let s = c.text(MAX_NAME)?;
         if s.is_empty() {
             return Ok(out);
         }
-        out.push(s.to_owned());
+        out.push(s);
     }
 }

@@ -5,6 +5,8 @@ mod bench;
 mod frame;
 mod gpu;
 #[cfg(test)]
+mod recover;
+#[cfg(test)]
 mod tests;
 mod worker;
 
@@ -84,15 +86,16 @@ impl Renderer {
         let mut enc = self.gpu.device.create_command_encoder(&Default::default());
         let binds = (&self.gpu.bind, &self.materials);
         frame::encode::pass(&mut enc, t, &self.pipes, b, &req, binds);
-        let bgra = frame::readback::read(&self.gpu, t, enc)?;
+        // After a failed read the buffer may still wait to be mapped, which
+        // would fail every later one too.
+        let bgra = frame::readback::read(&self.gpu, t, enc).inspect_err(|_| self.targets = None)?;
         if let Some(e) = self.gpu.errors.lock().ok().and_then(|mut e| e.take()) {
             return Err(format!("GPU error: {e}"));
         }
         let ms = start.elapsed().as_secs_f32() * 1000.0;
-        let (width, height) = (req.width, req.height);
         Ok(Frame {
-            width,
-            height,
+            width: req.width,
+            height: req.height,
             bgra,
             ms,
         })

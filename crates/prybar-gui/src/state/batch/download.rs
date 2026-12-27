@@ -71,7 +71,10 @@ fn downloaded(
 ) {
     let report = match result {
         Ok(r) => r,
-        Err(e) => return s.toast(ToastKind::Error, e, cx),
+        Err(e) => {
+            s.batch.download.fail(&e);
+            return s.toast(ToastKind::Error, e, cx);
+        }
     };
     for item in &report.items {
         let state = match (item.status, item) {
@@ -79,17 +82,14 @@ fn downloaded(
             (ItemStatus::Cancelled, _) => ItemState::Cancelled,
             (_, ItemOutcome { error, .. }) => ItemState::Failed(error.clone().unwrap_or_default()),
         };
-        s.batch
-            .download
-            .mark(&key(item.item_id, &item.title), state);
+        let key = key(item.item_id, &item.title);
+        s.batch.download.mark(&key, state);
     }
     let kind = match report.failed {
         0 => ToastKind::Info,
         _ => ToastKind::Error,
     };
-    let msg = format!(
-        "Downloaded {} item(s), {} failed",
-        report.downloaded, report.failed
-    );
+    let (done, failed) = (report.downloaded, report.failed);
+    let msg = format!("Downloaded {done} item(s), {failed} failed");
     s.toast(kind, msg, cx);
 }

@@ -43,4 +43,11 @@ impl ModelRef {
             }
         }
     }
+
+    /// Whether the file, or the package it names, is on disk.
+    pub fn exists(&self) -> bool {
+        match self {
+            Self::Path(file) | Self::Packed { package: file, .. } => file.exists(),
+        }
+    }
 }

@@ -49,3 +49,21 @@ async fn encode_texture_checks_size_overwrite_format_and_paths() {
         assert!((err, kind(&v)) == (true, "usage"), "{v}");
     }
 }
+
+#[tokio::test]
+async fn png_tools_refuse_to_write_over_their_input() {
+    let tmp = tempfile::tempdir().unwrap();
+    let c = connect().await;
+    let vtf = tmp.path().join("wood.vtf");
+    let pixels = crate::vtf_support::dxt1_red_blue();
+    let bytes = crate::vtf_support::vtf(5, 13, (4, 4), 1, &pixels);
+    std::fs::write(&vtf, &bytes).unwrap();
+    let args = json!({ "input": vtf, "out": vtf });
+    let (err, v) = call(&c, "decode_texture", args).await;
+    assert!(err && v["kind"] == "usage", "{v}");
+    assert_eq!(std::fs::read(&vtf).unwrap(), bytes);
+    let mdl = crate::model::model(tmp.path(), "a");
+    let args = json!({ "model": mdl, "out": mdl, "size": 16 });
+    let (err, v) = call(&c, "render_model", args).await;
+    assert!(err && v["kind"] == "usage", "{v}");
+}

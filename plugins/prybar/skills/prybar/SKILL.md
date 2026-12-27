@@ -72,7 +72,7 @@ Single textures: `texture <image> -o <out.vtf> --like <original.vtf> [--resize p
 - A bad model in a batch lands in `failures`; the batch continues.
 - `compile_model` failing is `success: false` with the log, not a tool error. On success `outputs` lists the written files. Batch: `inputs` (files, folders, `*.qc`) + `recursive`, items with `status` and `errors`, no logs.
 - MCP `config_set` cannot set `studiomdl` or `hlmv` paths on purpose; use `games --detect --save` or edit the config file.
-- Descriptions are Steam BBCode, at most 7999 characters; run `check_bbcode` first. Visibility: `public`, `friendsonly`, `private`, `unlisted`.
+- Descriptions are Steam BBCode, at most 7999 bytes; run `check_bbcode` first. Visibility: `public`, `friendsonly`, `private`, `unlisted`.
 - Writes need `confirm: true` in MCP (`publish_workshop` without `dry_run`, `privacy` changes, `import_model` with `overwrite`): ask the user first.
 - Never commit or redistribute game assets you decompile.
 

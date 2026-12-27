@@ -3,7 +3,7 @@ use std::sync::Arc;
 use gpui::{point, px, size, Bounds, Context, Pixels, RenderImage, Task};
 
 use super::Viewport;
-use crate::viewport::render::Frame;
+use crate::viewport::render::{Cmd, Frame, Worker};
 
 /// Frames are drawn at device size, so they map 1:1 to pixels. A frame
 /// from before a resize keeps its own size, centered, until the new one
@@ -24,7 +24,24 @@ pub fn image(f: Frame) -> Option<Arc<RenderImage>> {
     Some(Arc::new(RenderImage::new(vec![image::Frame::new(buf)])))
 }
 
-/// Moves render thread answers onto the UI thread as they arrive.
+/// Starts the render thread when none runs, with the textures the last
+/// one had; live edits are sent again by the texture screen.
+pub fn worker(v: &mut Viewport, cx: &mut Context<Viewport>) {
+    if v.worker.is_some() {
+        return;
+    }
+    let worker = Worker::spawn();
+    // The pump lives as long as the worker: first in `tasks`.
+    v.tasks.insert(0, pump(worker.rx.clone(), cx));
+    if let Some(set) = &v.textures {
+        worker.send(Cmd::Materials(set.gpu.clone()));
+    }
+    v.live.clear();
+    v.worker = Some(worker);
+}
+
+/// Moves render thread answers onto the UI thread as they arrive. When
+/// the thread ends (no GPU, or a lost one) the next model starts another.
 pub fn pump(
     rx: async_channel::Receiver<crate::viewport::render::Output>,
     cx: &mut Context<Viewport>,
@@ -32,8 +49,9 @@ pub fn pump(
     cx.spawn(async move |this, cx| {
         while let Ok(msg) = rx.recv().await {
             if this.update(cx, |v, cx| v.accept(msg, cx)).is_err() {
-                break;
+                return;
             }
         }
+        let _ = this.update(cx, |v, _| v.worker = None);
     })
 }

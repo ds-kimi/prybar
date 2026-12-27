@@ -46,6 +46,8 @@ fn v2531_parses() {
 #[test]
 fn v31_parses_without_attachments() {
     let ir = check(31);
+    // The file has euler angles only; an unturned bone is the identity.
+    assert_eq!(ir.bones[0].quat, [0.0, 0.0, 0.0, 1.0]);
     assert!(ir.attachments.is_empty());
     assert!(ir.notes.iter().any(|n| n.starts_with("attachments")));
     let json = serde_json::to_string(&ir).unwrap();

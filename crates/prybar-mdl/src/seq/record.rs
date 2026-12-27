@@ -28,8 +28,9 @@ pub fn sequence(r: &Source, at: usize, bone_count: usize, version: i32) -> Resul
         ..Sequence::default()
     };
     blending(&w, &mut s);
-    // Activity modifiers only exist from v49; earlier files keep unused ints there.
-    if version >= 49 {
+    // Activity modifiers came during v48 (GMod and TF2 compile them into it);
+    // files from before keep zeros there.
+    if version >= 48 {
         s.activity_modifiers = lists::activity_modifiers(r, at, (w.i(47), w.i(46)), version)?;
     }
     Ok(s)

@@ -1,6 +1,8 @@
 mod apply;
 mod edit;
 mod fixtures;
+mod names;
+mod plain;
 mod report;
 mod tree;
 mod watch;

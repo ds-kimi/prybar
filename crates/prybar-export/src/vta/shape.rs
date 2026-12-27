@@ -1,4 +1,5 @@
 use super::Frame;
+use crate::fixed::row;
 use prybar_mdl::ir::{SubModel, Vec3};
 use std::fmt::Write;
 
@@ -15,6 +16,9 @@ pub fn frame(s: &mut String, model: &SubModel, f: &Frame<'_>, facing: fn(Vec3) -
     }
 }
 
-pub fn line(s: &mut String, i: usize, [px, py, pz]: Vec3, [nx, ny, nz]: Vec3) {
-    let _ = writeln!(s, "  {i} {px:.6} {py:.6} {pz:.6} {nx:.6} {ny:.6} {nz:.6}");
+pub fn line(s: &mut String, i: usize, position: Vec3, normal: Vec3) {
+    let _ = write!(s, "  {i}");
+    row(s, &position);
+    row(s, &normal);
+    s.push('\n');
 }

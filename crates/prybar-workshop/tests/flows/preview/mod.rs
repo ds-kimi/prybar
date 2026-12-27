@@ -1,3 +1,5 @@
+mod odd;
+
 use prybar_workshop::preview::{prepare_preview, PREVIEW_MAX};
 
 use super::fixture::png;

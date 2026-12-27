@@ -5,6 +5,7 @@ use prybar_service::Result;
 use std::fmt::Write;
 
 pub fn render(a: &RenderArgs, out: &Output) -> Result<u8> {
+    super::png_out(&a.out)?;
     let opts = RenderOptions {
         with: a.with.clone(),
         size: a.size,

@@ -6,18 +6,19 @@ use std::path::Path;
 use std::process::{Child, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use super::{compile_command, parse_log, CompileReport, LogLine};
+use super::kept::Kept;
+use super::{compile_command, CompileReport};
 use crate::runner::Runner;
-use crate::ToolError;
+use crate::{process, ToolError};
 
-/// Same cap as the buffered compile: the log kept for the report.
-const MAX_LOG: usize = 4 << 20;
 /// A line with no newline in sight is cut here so one never fills memory.
 const MAX_LINE: u64 = 64 << 10;
 /// How often a quiet compile looks at the cancel flag.
 const POLL: Duration = Duration::from_millis(50);
+/// How long the last lines of a stopped compile are waited for.
+const DRAIN: Duration = Duration::from_secs(1);
 
 /// Runs studiomdl, calling `on_line` for each output line (stdout and
 /// stderr, in arrival order). Setting `cancel` kills the compile; the
@@ -28,6 +29,7 @@ pub fn compile_streamed(
     on_line: &mut dyn FnMut(&str),
     cancel: &AtomicBool,
 ) -> Result<CompileReport, ToolError> {
+    let kept = Kept::new(game_dir);
     let mut child = compile_command(runner, studiomdl, game_dir, qc)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -44,7 +46,7 @@ pub fn compile_streamed(
     if let Some(err) = child.stderr.take() {
         pipe(err, tx);
     }
-    pump(&mut child, &rx, on_line, cancel)
+    pump(&mut child, kept, &rx, on_line, cancel)
 }
 
 /// Reads one pipe on its own thread so neither stream blocks the other.
@@ -69,54 +71,33 @@ fn pipe(src: impl Read + Send + 'static, tx: Sender<String>) {
     });
 }
 
-/// Errors and warnings are taken per line as they arrive, so a late
-/// ERROR still fails the report even past the kept log.
+/// Keeps what arrives until the pipes close. After a cancel they get
+/// `DRAIN` at most: a process that outlived the kill may hold them open.
 fn pump(
     child: &mut Child,
+    mut kept: Kept,
     rx: &mpsc::Receiver<String>,
     on_line: &mut dyn FnMut(&str),
     cancel: &AtomicBool,
 ) -> Result<CompileReport, ToolError> {
-    let (mut log, mut errors, mut warnings, mut n) = (String::new(), vec![], vec![], 0);
-    loop {
-        if cancel.load(Ordering::Relaxed) {
-            let _ = child.kill();
+    let mut killed: Option<Instant> = None;
+    while killed.is_none_or(|at| at.elapsed() < DRAIN) {
+        if killed.is_none() && cancel.load(Ordering::Relaxed) {
+            process::kill_tree(child);
+            killed = Some(Instant::now());
         }
-        let line = match rx.recv_timeout(POLL) {
-            Ok(line) => line,
-            Err(RecvTimeoutError::Timeout) => continue,
+        match rx.recv_timeout(POLL) {
+            Ok(line) => {
+                on_line(&line);
+                kept.add(&line);
+            }
+            Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => break,
-        };
-        n += 1;
-        on_line(&line);
-        let (e, w) = parse_log(&line);
-        let at = |v: Vec<LogLine>| v.into_iter().map(move |l| LogLine { line: n, ..l });
-        errors.extend(at(e));
-        warnings.extend(at(w));
-        if log.len() + line.len() < MAX_LOG {
-            log.push_str(&line);
-            log.push('\n');
         }
     }
-    finish(child, log, errors, warnings)
-}
-
-fn finish(
-    child: &mut Child,
-    log: String,
-    errors: Vec<LogLine>,
-    warnings: Vec<LogLine>,
-) -> Result<CompileReport, ToolError> {
     let status = child.wait().map_err(|source| ToolError::Io {
         path: "studiomdl".into(),
         source,
     })?;
-    Ok(CompileReport {
-        success: status.success() && errors.is_empty(),
-        exit_code: status.code(),
-        errors,
-        warnings,
-        outputs: super::written_files(&log),
-        log,
-    })
+    Ok(kept.report(status))
 }

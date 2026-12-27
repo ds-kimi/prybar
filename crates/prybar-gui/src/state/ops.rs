@@ -15,6 +15,8 @@ impl AppState {
         }
         let label = format!("Open {}", path.display());
         let read = path.clone();
+        self.next_id += 1;
+        let asked = self.next_id;
         self.run_job(
             label,
             move || Document::load(&read),
@@ -26,9 +28,7 @@ impl AppState {
                 };
                 let title = doc.title();
                 state.remember(path);
-                state.documents.push(doc);
-                state.selected = Some(state.documents.len() - 1);
-                if screen != state.screen {
+                if state.add_document(doc, asked) && screen != state.screen {
                     state.history.push(state.screen);
                     state.screen = screen;
                 }

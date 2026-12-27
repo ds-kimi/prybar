@@ -6,9 +6,11 @@
 mod bar;
 mod build;
 mod decode;
+mod extract;
 mod grid;
 mod levels;
 mod live;
+mod opener;
 mod slot_ops;
 mod sync;
 #[cfg(test)]
@@ -66,7 +68,10 @@ pub struct Skins {
     /// it at a temporary one.
     pub home: Option<PathBuf>,
     pub(crate) poll: Option<Task<()>>,
-    pub(crate) task: Option<Task<()>>,
+    /// Work running; one started later must not cancel an earlier one.
+    pub(crate) tasks: Vec<Task<()>>,
+    /// Edits asked for while the work folder is still being extracted.
+    pub(crate) waiting: Vec<work::Then>,
 }
 
 impl Skins {

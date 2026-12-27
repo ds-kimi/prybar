@@ -60,6 +60,7 @@ impl AppState {
                 }
             }
         }
+        self.hook_crashes();
         self.save_prefs(cx);
         self.reload_sent_log();
         cx.notify();

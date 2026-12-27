@@ -63,6 +63,9 @@ pub struct AppState {
     /// Where the theme choice is saved; `None` keeps it in memory.
     pub prefs: Option<PathBuf>,
     next_id: u64,
+    /// The newest open request shown so far; an older one that finishes
+    /// later must not take the screen back.
+    shown_open: u64,
 }
 
 impl AppState {
@@ -86,6 +89,18 @@ impl AppState {
         self.recent.retain(|p| p != &path);
         self.recent.insert(0, path);
         self.recent.truncate(MAX_RECENT);
+    }
+
+    /// Adds a file just read and selects it, unless a file asked for later
+    /// is already showing.
+    fn add_document(&mut self, doc: Document, asked: u64) -> bool {
+        self.documents.push(doc);
+        let newest = asked > self.shown_open;
+        if newest {
+            self.shown_open = asked;
+            self.selected = Some(self.documents.len() - 1);
+        }
+        newest
     }
 
     /// Back closes the palette or search first, then walks screen

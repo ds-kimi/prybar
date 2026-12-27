@@ -41,3 +41,34 @@ fn like_copies_the_template_and_decode_reads_it_back() {
     cmd.args(["texture", s(&like), "-o", s(&back)]);
     assert_eq!(json(cmd, 0)["width"], 8);
 }
+
+#[test]
+fn png_output_never_lands_on_another_kind_of_file() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (src, vtf) = (tmp.path().join("a.png"), tmp.path().join("a.vtf"));
+    png(&src, [10, 20, 30], 8);
+    let mut cmd = prybar(tmp.path());
+    cmd.args(["texture", s(&src), "-o", s(&vtf)]);
+    json(cmd, 0);
+    let tga = tmp.path().join("a.tga");
+    let mut cmd = prybar(tmp.path());
+    cmd.args(["texture", s(&vtf), "-o", s(&tga)]);
+    json(cmd, 2);
+    assert!(!tga.exists());
+    let mdl = crate::fixture::model(tmp.path(), "a");
+    let before = std::fs::read(&mdl).unwrap();
+    let mut cmd = prybar(tmp.path());
+    cmd.args(["render", s(&mdl), "-o", s(&mdl), "--size", "16"]);
+    json(cmd, 2);
+    assert_eq!(std::fs::read(&mdl).unwrap(), before);
+}
+
+/// Not the texture, which is only missing because the model is.
+#[test]
+fn a_missing_model_is_named() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut cmd = prybar(tmp.path());
+    cmd.args(["texture", "gone.mdl", "--material", "a", "-o", "a.png"]);
+    let error = json(cmd, 3)["error"]["message"].to_string();
+    assert!(error.contains("gone.mdl"), "{error}");
+}

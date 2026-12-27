@@ -4,6 +4,9 @@ use prybar_vtf::Vtf;
 /// each would cost up to 64 MB decoded for detail only the largest
 /// renders could show; bilinear sampling covers the rest.
 const MAX_SIDE: u32 = 2048;
+/// `TEXTUREFLAGS_POINTSAMPLE`, `_CLAMPS` and `_CLAMPT` of a VTF header.
+const POINT_SAMPLE: u32 = 0x1;
+const CLAMP: [u32; 2] = [0x4, 0x8];
 /// Squares of the missing checker across one UV unit.
 const CHECKS: f32 = 8.0;
 
@@ -12,6 +15,7 @@ const CHECKS: f32 = 8.0;
 pub struct Texture {
     w: u32,
     h: u32,
+    flags: u32,
     rgba: Vec<u8>,
 }
 
@@ -33,7 +37,8 @@ impl Texture {
             return Err("decoded to the wrong size".into());
         }
         let (w, h, rgba) = (img.width, img.height, img.rgba);
-        Ok(Texture { w, h, rgba })
+        let flags = vtf.header.flags;
+        Ok(Texture { w, h, flags, rgba })
     }
 
     /// Size of the decoded pixels in memory.
@@ -41,18 +46,26 @@ impl Texture {
         self.rgba.len()
     }
 
-    /// Bilinear sample at `uv`, repeating as Source tiles every texture;
-    /// channels 0 to 1. A non-finite coordinate reads the corner texel.
+    /// Sample at `uv`, channels 0 to 1: bilinear and repeating, unless the
+    /// texture's flags ask for the nearest texel or for its edge to go on.
+    /// A non-finite coordinate reads the corner texel.
     pub fn sample(&self, uv: [f32; 2]) -> [f32; 4] {
-        let axis = |c: f32, n: u32| {
-            let x = c * n as f32 - 0.5;
+        let axis = |c: f32, n: u32, clamp: u32| {
+            let point = self.flags & POINT_SAMPLE != 0;
+            let x = c * n as f32 - if point { 0.0 } else { 0.5 };
             let x = if x.is_finite() { x } else { 0.0 };
             let f = x.floor();
+            let k = if point { 0.0 } else { x - f };
+            if self.flags & clamp != 0 {
+                let last = n as f32 - 1.0;
+                let at = |i: f32| i.clamp(0.0, last) as usize;
+                return (at(f), at(f + 1.0), k);
+            }
             let i = (f as i64).rem_euclid(i64::from(n)) as usize;
-            (i, (i + 1) % n as usize, x - f)
+            (i, (i + 1) % n as usize, k)
         };
-        let (x0, x1, fx) = axis(uv[0], self.w);
-        let (y0, y1, fy) = axis(uv[1], self.h);
+        let (x0, x1, fx) = axis(uv[0], self.w, CLAMP[0]);
+        let (y0, y1, fy) = axis(uv[1], self.h, CLAMP[1]);
         let at =
             |x: usize, y: usize, c: usize| f32::from(self.rgba[(y * self.w as usize + x) * 4 + c]);
         std::array::from_fn(|c| {

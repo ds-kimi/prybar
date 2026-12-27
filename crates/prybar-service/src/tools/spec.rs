@@ -12,7 +12,9 @@ pub fn load_spec(path: &Path) -> Result<ItemSpec> {
         return Err(ServiceError::invalid(path.display(), "larger than 1 MiB"));
     }
     let text = std::fs::read_to_string(path).map_err(|e| read_error(path, e))?;
-    serde_json::from_str(&text).map_err(|e| ServiceError::invalid(path.display(), e))
+    // Notepad and Windows PowerShell save a byte order mark first.
+    let text = text.trim_start_matches('\u{feff}');
+    serde_json::from_str(text).map_err(|e| ServiceError::invalid(path.display(), e))
 }
 
 fn read_error(path: &Path, e: std::io::Error) -> ServiceError {

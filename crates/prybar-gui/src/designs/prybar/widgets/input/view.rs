@@ -18,6 +18,7 @@ impl Render for TextInput {
         let t = tokens(cx.try_global::<Light>().is_some_and(|l| l.0));
         let focused = self.focus.is_focused(window);
         let error = self.error().filter(|_| self.touched);
+        self.keep_blinking(focused, cx);
         self.follow_caret(window);
         let rows = self.rows(window);
         let shown = self.spec.multiline.then(|| self.follow_rows(&rows));
@@ -89,7 +90,7 @@ impl TextInput {
                 .h(LINE)
                 .flex()
                 .items_center()
-                .when(focused, |el| el.child(caret(t)))
+                .when(focused, |el| el.child(caret(t, self.lit)))
                 .child(hint);
         }
         let at = row_of(rows, self.buf.head);
@@ -98,6 +99,7 @@ impl TextInput {
                 sel: self.buf.range(),
                 marked: self.marked.clone(),
                 head: (focused && i == at).then_some(self.buf.head),
+                lit: self.lit,
             };
             row(text, r.clone(), &marks, t)
         });

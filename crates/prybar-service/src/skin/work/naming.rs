@@ -51,7 +51,7 @@ pub fn template(
     index: usize,
     w: &WorkTexture,
 ) -> Result<String> {
-    let file = format!("{}_uv.png", w.file.trim_end_matches(".png"));
+    let file = format!("{}_uv.png", w.file.strip_suffix(".png").unwrap_or(&w.file));
     let (width, height) = (w.original.width, w.original.height);
     let img = uv::template(ir, families, index, width, height);
     save(out.dir, &file, &png::encode(&img)?)?;

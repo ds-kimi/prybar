@@ -1,6 +1,7 @@
 //! Header, geometry and skin commands.
 
 pub(crate) mod body;
+mod contents;
 mod header;
 mod lod;
 mod skins;

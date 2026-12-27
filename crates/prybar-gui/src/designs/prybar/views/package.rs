@@ -21,20 +21,15 @@ pub fn view(
     cx: &Context<Root>,
 ) -> AnyElement {
     let query = search.unwrap_or("").to_ascii_lowercase();
-    let hits: Vec<(&str, u64)> = r
-        .entries
-        .iter()
-        .filter(|e| e.path.to_ascii_lowercase().contains(&query))
-        .map(|e| (e.path.as_str(), e.size))
-        .collect();
-    let more = hits.len().saturating_sub(MAX_ROWS);
+    let (hits, all) = super::filter::hits(r, &query, MAX_ROWS);
+    let more = all - hits.len();
     let tail = (more > 0).then(|| div().text_color(t.muted).child(format!("and {more} more")));
     div()
         .flex()
         .flex_col()
         .gap_3()
         .child(header(r, t, cx))
-        .child(search_bar(f, hits.len(), search.is_some(), t))
+        .child(search_bar(f, all, search.is_some(), t))
         .child(tree(&hits, t))
         .children(tail)
         .into_any_element()
@@ -99,7 +94,7 @@ fn search_bar(f: &Forms, hits: usize, open: bool, t: Tokens) -> AnyElement {
 fn tree(hits: &[(&str, u64)], t: Tokens) -> AnyElement {
     let mut rows = Vec::new();
     let mut last_dir = None;
-    for (ix, (path, size)) in hits.iter().take(MAX_ROWS).enumerate() {
+    for (ix, (path, size)) in hits.iter().enumerate() {
         let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
         if last_dir != Some(dir) {
             rows.push(

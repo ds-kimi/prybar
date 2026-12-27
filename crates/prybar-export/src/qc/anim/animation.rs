@@ -1,5 +1,6 @@
 use crate::qc::fmt::{num, quote};
 use prybar_mdl::ir::Animation;
+use prybar_mdl::ModelIr;
 use std::fmt::Write;
 
 const STUDIO_LOOPING: i32 = 0x1;
@@ -21,7 +22,12 @@ const MOTION: [(i32, &str); 12] = [
 
 /// Anims whose frames sit in a missing `.ani` get a comment instead, so
 /// the gap is visible rather than silently dropped.
-pub fn write(s: &mut String, anim: &Animation, label: &str, file: Option<&str>) {
+pub fn write(
+    s: &mut String,
+    ir: &ModelIr,
+    (anim, label, weights): (&Animation, &str, Option<&str>),
+    file: Option<&str>,
+) {
     let Some(file) = file else {
         let _ = writeln!(s, "// {label}: no decoded frames (missing .ani?)");
         return;
@@ -38,6 +44,15 @@ pub fn write(s: &mut String, anim: &Animation, label: &str, file: Option<&str>) 
     if let Some("delta") = super::seq_opts::delta_option(anim.flags) {
         s.push_str("  delta\n");
     }
+    walkframes(s, anim);
+    if let Some(w) = weights {
+        let _ = writeln!(s, "  weightlist {}", quote(w));
+    }
+    super::ik_rules::write(s, ir, anim);
+    s.push_str("}\n");
+}
+
+fn walkframes(s: &mut String, anim: &Animation) {
     for m in &anim.movements {
         let _ = write!(s, "  walkframe {}", m.end_frame);
         for (bit, name) in MOTION {
@@ -47,5 +62,4 @@ pub fn write(s: &mut String, anim: &Animation, label: &str, file: Option<&str>) 
         }
         s.push('\n');
     }
-    s.push_str("}\n");
 }

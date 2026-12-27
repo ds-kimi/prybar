@@ -50,7 +50,8 @@ fn shape(out: &mut Vec<String>, a: &Metrics, b: &Metrics) {
     list(out, "skins", &a.skins, &b.skins);
     list(out, "attachments", &a.attachments, &b.attachments);
     if a.solids != b.solids {
-        out.push(format!("collision solids: {} -> {}", a.solids, b.solids));
+        let (a, b) = (&a.solids, &b.solids);
+        out.push(format!("pieces per collision solid: {a:?} -> {b:?}"));
     }
     placed::diff(out, a, b);
 }

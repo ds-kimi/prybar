@@ -20,6 +20,11 @@ pub struct Corner {
 
 pub type Job<'a> = ([Corner; 3], &'a Surface);
 
+/// Times over the picture the triangles' boxes may add up to. Large real
+/// models reach about 2; a small file listing the same large triangle a
+/// million times would keep every core busy without end.
+const MAX_OVERDRAW: f32 = 4096.0;
+
 /// What a material the lookup never saw is drawn with: the checker.
 static BLANK: Surface = Surface {
     texture: None,
@@ -55,6 +60,24 @@ pub fn queue<'a>(
     let first_late = solid.len();
     solid.extend(late.into_iter().map(|(_, job)| job));
     (solid, first_late)
+}
+
+/// Refuses triangles that would take too long to fill.
+pub fn check(jobs: &[Job], side: u32) -> Result<(), String> {
+    let size = |v: [f32; 3]| {
+        let v = v.map(|c| c.clamp(0.0, side as f32));
+        v[0].max(v[1]).max(v[2]) - v[0].min(v[1]).min(v[2]) + 1.0
+    };
+    let boxes = jobs
+        .iter()
+        .map(|(c, _)| size(c.map(|k| k.x)) * size(c.map(|k| k.y)));
+    let times = boxes.map(f64::from).sum::<f64>() / f64::from(side).powi(2).max(1.0);
+    if times > f64::from(MAX_OVERDRAW) {
+        return Err(format!(
+            "The model's triangles cover the picture {times:.0} times over; at most {MAX_OVERDRAW} are drawn"
+        ));
+    }
+    Ok(())
 }
 
 /// The part's index triples, clipped to the index buffer.

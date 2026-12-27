@@ -1,4 +1,5 @@
 use crate::facing;
+use crate::fixed::row;
 use prybar_mdl::ir::{SubModel, Vec3, Vertex};
 use prybar_mdl::ModelIr;
 use std::fmt::Write;
@@ -41,16 +42,14 @@ pub(crate) fn material_name(ir: &ModelIr, slot: i32) -> String {
 /// SMD v grows upwards, Source v downwards.
 fn vertex_line(s: &mut String, v: &Vertex, facing: fn(Vec3) -> Vec3) {
     let parent = v.weights.first().map_or(0, |w| w.0);
-    let [px, py, pz] = facing(v.position);
-    let [nx, ny, nz] = facing(v.normal);
-    let (u, vv) = (v.uv[0], 1.0 - v.uv[1]);
-    let _ = write!(
-        s,
-        "  {parent} {px:.6} {py:.6} {pz:.6} {nx:.6} {ny:.6} {nz:.6} {u:.6} {vv:.6} {}",
-        v.weights.len()
-    );
+    let _ = write!(s, "  {parent}");
+    row(s, &facing(v.position));
+    row(s, &facing(v.normal));
+    row(s, &[v.uv[0], 1.0 - v.uv[1]]);
+    let _ = write!(s, " {}", v.weights.len());
     for (bone, w) in &v.weights {
-        let _ = write!(s, " {bone} {w:.6}");
+        let _ = write!(s, " {bone}");
+        row(s, &[*w]);
     }
     s.push('\n');
 }

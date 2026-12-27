@@ -7,6 +7,7 @@ mod import;
 mod input;
 mod layout;
 mod publish;
+mod select;
 mod shell;
 mod tips;
 mod tools;

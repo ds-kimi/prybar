@@ -1,7 +1,7 @@
 use glam::{DMat4, DQuat, DVec3};
 use prybar_mdl::ir::Pose;
 
-use super::part::{posed, Tracks};
+use super::part::{Own, Rest, Tracks};
 use crate::read::Doc;
 use crate::skeleton::{under, Skeleton};
 use crate::space::rigid;
@@ -9,12 +9,13 @@ use crate::tree::Tree;
 
 /// The nodes that place the bones, ready to be posed frame by frame.
 pub struct Rig<'a> {
-    doc: &'a Doc,
+    /// Every node as the file shows it.
+    rest: Vec<Rest>,
     tree: &'a Tree,
     space: DMat4,
     pub skeleton: &'a Skeleton,
     /// The joints and everything above them, parents first.
-    nodes: Vec<usize>,
+    pub nodes: Vec<usize>,
     /// Which nodes those are.
     wanted: Vec<bool>,
     /// The joint of each bone.
@@ -34,7 +35,7 @@ impl<'a> Rig<'a> {
         let mut joints: Vec<usize> = skeleton.of_node.keys().copied().collect();
         joints.sort_by_key(|j| skeleton.of_node[j]);
         Rig {
-            doc,
+            rest: doc.gltf.nodes.iter().map(Rest::of).collect(),
             tree,
             space,
             skeleton,
@@ -45,22 +46,22 @@ impl<'a> Rig<'a> {
         }
     }
 
-    /// Nodes posed for each frame, for counting the work.
-    pub fn size(&self) -> usize {
-        self.nodes.len()
-    }
-
     /// Whether moving `node` moves a bone.
     pub fn holds(&self, node: usize) -> bool {
         self.wanted[node]
     }
 
+    /// The channels of each node [`Rig::at`] poses.
+    pub fn channels<'t, 'd>(&self, tracks: &'t Tracks<'d>) -> Vec<Option<&'t Own<'d>>> {
+        self.nodes.iter().map(|i| tracks.get(i)).collect()
+    }
+
     /// Every bone relative to its parent at `t` seconds, roots in model
-    /// space.
-    pub fn at(&mut self, tracks: &Tracks<'_>, t: f64) -> Vec<Pose> {
-        for &i in &self.nodes {
+    /// space. `own` is what [`Rig::channels`] gave.
+    pub fn at(&mut self, own: &[Option<&Own<'_>>], t: f64) -> Vec<Pose> {
+        for (&i, own) in self.nodes.iter().zip(own) {
             let above = self.tree.parent[i].map_or(self.space, |p| self.world[p]);
-            self.world[i] = above * posed(self.doc, i, tracks, t);
+            self.world[i] = above * self.rest[i].posed(*own, t);
         }
         let bones = &self.skeleton.bones;
         let mut placed: Vec<(DQuat, DVec3)> = Vec::with_capacity(bones.len());

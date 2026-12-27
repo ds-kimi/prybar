@@ -11,6 +11,9 @@ pub const MAX_LODS: usize = 8;
 // `MAXSTUDIOSEQUENCES`, `MAXSTUDIOFLEXDESC` and `MAXSTUDIOFLEXCTRL`.
 pub const MAX_SEQUENCES: usize = 1524;
 pub const MAX_FLEXES: usize = 1024;
+/// Shapes studiomdl reads for one model (`MAXSTUDIOFLEXKEYS`), counted by
+/// [`crate::flex::frames`]; it stops with "Too many flexes, max 512".
+pub(crate) const MAX_FLEX_FRAMES: usize = 512;
 pub const MAX_CONTROLLERS: usize = 96;
 /// Node poses sampled from one file: frames times nodes. A few bytes of a
 /// hostile file can ask for hours; the largest player models with every

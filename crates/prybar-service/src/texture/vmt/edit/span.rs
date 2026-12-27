@@ -3,6 +3,7 @@
 
 use super::super::pairs::{pairs, Block, Pair};
 use super::super::tokens::{tokens, Tok};
+use super::quotes::quoted;
 use std::ops::Range;
 
 /// Where `part` (a slice of `text`) starts in `text`.
@@ -15,9 +16,10 @@ pub fn offset(text: &str, part: &str) -> usize {
 /// a key leaves no blank line.
 pub fn pair(text: &str, p: &Pair<'_>) -> Range<usize> {
     let mut start = offset(text, p.key);
-    start -= usize::from(text[..start].ends_with('"'));
-    let mut end = offset(text, p.value) + p.value.len();
-    end += usize::from(text[end..].starts_with('"'));
+    start -= usize::from(quoted(text, start));
+    let value = offset(text, p.value);
+    let mut end = value + p.value.len();
+    end += usize::from(quoted(text, value) && text[end..].starts_with('"'));
     let rest = &text[end..];
     let line_end = end + rest.find('\n').unwrap_or(rest.len());
     let tail = &text[end..line_end];

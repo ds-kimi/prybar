@@ -1,5 +1,5 @@
 use crate::qc::fmt::{num, quote};
-use crate::qc::sanitize::balanced;
+use crate::qc::keyvalues;
 use crate::qc::skeleton::ik::lock_args;
 use prybar_mdl::ir::Sequence;
 use prybar_mdl::ModelIr;
@@ -57,10 +57,7 @@ fn extras(s: &mut String, ir: &ModelIr, seq: &Sequence) {
             let _ = writeln!(s, "  iklock {args}");
         }
     }
-    let kv = seq
-        .key_values
-        .trim_matches(|c: char| c.is_whitespace() || c == '\0');
-    if !kv.is_empty() && balanced(kv) {
+    if let Some(kv) = keyvalues::body(&seq.key_values) {
         let _ = writeln!(s, "  keyvalues\n  {{\n{kv}\n  }}");
     }
 }

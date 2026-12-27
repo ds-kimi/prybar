@@ -14,8 +14,7 @@ type DataKey = (i32, i32);
 /// an `.ani` file that was not supplied. `delta` anims default missing
 /// bones to the identity instead of the bind pose.
 pub fn frames(d: &AnimData, l: &Layout, bones: &[Bone], delta: bool) -> Result<Vec<Vec<Pose>>> {
-    d.charge(l.frame_count.saturating_mul(bones.len().max(1)))?;
-    let mut out = Vec::with_capacity(l.frame_count);
+    let mut out = Vec::new();
     let mut cached: Option<(DataKey, Vec<Option<usize>>)> = None;
     let mut step = Step::default();
     for frame in 0..l.frame_count {
@@ -23,9 +22,12 @@ pub fn frames(d: &AnimData, l: &Layout, bones: &[Bone], delta: bool) -> Result<V
         let Some((r, start)) = d.locate(block, index, l.at)? else {
             return Ok(Vec::new());
         };
+        // Charged frame by frame: the frames of a missing `.ani` cost
+        // nothing and must not use up the budget of a small MDL.
+        d.charge(bones.len().max(1))?;
         if cached.as_ref().map(|c| c.0) != Some((block, index)) {
             cached = Some(((block, index), records(&r.reader, start, bones.len())?));
-            step.reset();
+            step.reset(bones.len());
         }
         step.frame = local;
         let chain = cached.as_ref().map(|c| &c.1[..]).unwrap_or_default();
@@ -44,8 +46,12 @@ fn frame_poses(
     bones
         .iter()
         .zip(chain)
-        .map(|(bone, rec)| match rec {
-            Some(at) => bone_pose(r, *at, bone, step),
+        .enumerate()
+        .map(|(i, (bone, rec))| match rec {
+            Some(at) => {
+                step.bone = i;
+                bone_pose(r, *at, bone, step)
+            }
             None if delta => Ok(Pose {
                 position: [0.0; 3],
                 quat: IDENTITY,

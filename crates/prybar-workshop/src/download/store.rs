@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use prybar_gma::Entry;
 
 use super::locate::{self, addon_error, Install};
-use super::naming::{case_collisions, unique};
+use super::naming::{case_collisions, claim};
 use super::outcome::outcome;
 use super::{DownloadOptions, ItemOutcome, ItemStatus};
 use crate::backend::fetch::WorkshopNode;
@@ -44,10 +44,13 @@ pub fn store(
     keep_gma: bool,
 ) -> Result<Stored, WorkshopError> {
     let base = format!("{}_{id}", prybar_io::safe_name(title, "addon"));
-    let dir = unique(out, &base, "");
-    let gma = keep_gma.then(|| unique(out, &base, ".gma"));
+    let dir = claim(out, &base, "", |p| std::fs::create_dir(p))?;
+    let mut gma = None;
     let written = extract(install, &dir).and_then(|entries| {
-        gma.as_deref().map_or(Ok(()), |path| keep(install, path))?;
+        if keep_gma {
+            let new = |p: &Path| std::fs::File::create_new(p).map(drop);
+            keep(install, gma.insert(claim(out, &base, ".gma", new)?))?;
+        }
         Ok(entries)
     });
     let entries = written.inspect_err(|_| {
@@ -63,7 +66,6 @@ pub fn store(
 }
 
 fn extract(install: &Install, dir: &Path) -> Result<Vec<Entry>, WorkshopError> {
-    std::fs::create_dir_all(dir).map_err(|e| WorkshopError::io(dir, e))?;
     match install {
         Install::Plain(file) => {
             prybar_gma::extract_file(file, dir).map_err(|e| addon_error(file, e))

@@ -19,6 +19,14 @@ fn spelled(name: &str) -> String {
     }
 }
 
+/// What [`settle`] did and counted.
+pub struct Settled {
+    /// The shape keys that got a number.
+    pub numbered: Vec<String>,
+    /// See [`super::frames`].
+    pub frames: usize,
+}
+
 /// Which of `theirs` each of `own` is. The same name comes first; what is
 /// left may match as [`settle`] spelled it in an earlier import.
 pub fn matched(own: &[String], theirs: &[String]) -> Vec<Option<usize>> {
@@ -41,8 +49,8 @@ pub fn matched(own: &[String], theirs: &[String]) -> Vec<Option<usize>> {
 }
 
 /// Spells the flexes past the first `known`, which are new, so that rules
-/// can hold them. Gives those that got a number.
-pub fn settle(ir: &mut ModelIr, known: usize) -> Vec<String> {
+/// can hold them.
+pub fn settle(ir: &mut ModelIr, known: usize) -> Settled {
     let mut names = Names::default();
     let known = known.min(ir.flex_descs.len());
     let (theirs, new) = ir.flex_descs.split_at_mut(known);
@@ -56,5 +64,8 @@ pub fn settle(ir: &mut ModelIr, known: usize) -> Vec<String> {
         }
         *name = own;
     }
-    numbered
+    Settled {
+        numbered,
+        frames: super::frames(ir),
+    }
 }

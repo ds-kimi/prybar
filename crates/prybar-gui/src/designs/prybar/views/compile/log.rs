@@ -1,21 +1,17 @@
 //! The compile log: what studiomdl prints, as it prints it, with the
 //! result on top and errors in the danger color.
 
-use gpui::{div, prelude::*, AnyElement, ClipboardItem, Context, Rgba};
+use gpui::{div, prelude::*, AnyElement, ClipboardItem, Context};
 
 use super::super::super::widgets::Tipped as _;
 use super::super::super::widgets::{self, Kind};
+use super::rows::Rows;
 use crate::app::{Forms, Root};
 use crate::state::tools::CompileOutcome;
 use crate::state::AppState;
 use crate::theme::prybar::Tokens;
 
 pub fn view(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElement {
-    let run = &s.tools.compile;
-    if run.running {
-        // Follow the tail while lines still arrive.
-        f.compile_log.scroll_to_bottom();
-    }
     div()
         .flex_1()
         .min_h_48()
@@ -23,27 +19,27 @@ pub fn view(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElemen
         .flex_col()
         .gap_2()
         .child(header(s, t, cx))
-        .child(lines(s, f, t))
+        .child(lines(s, f, t, cx))
         .into_any_element()
 }
 
 /// One row per line, colored by what studiomdl meant by it.
-fn lines(s: &AppState, f: &Forms, t: Tokens) -> impl IntoElement {
+fn lines(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> impl IntoElement {
     let run = &s.tools.compile;
-    let rows = run.lines.iter().enumerate().map(|(ix, l)| {
-        let color: Rgba = [t.text, t.rust, t.danger][l.kind as usize];
-        div()
-            .id(("pb-log-line", ix))
-            .text_color(color)
-            .child(l.text.clone())
-    });
     let empty = run.lines.is_empty() && !run.running;
     let hint = "The studiomdl log shows here while a compile runs.";
+    let rows = Rows {
+        root: cx.entity(),
+        count: run.lines.len(),
+        first: run.lines.first().map_or(0, |l| l.text.as_ptr() as usize),
+        running: run.running,
+        t,
+    };
     div()
         .id("pb-log")
         .debug_selector(|| "pb-log".into())
         .track_scroll(&f.compile_log)
-        .overflow_y_scroll()
+        .overflow_hidden()
         .flex_1()
         .min_h_48()
         .p_3()
@@ -53,8 +49,10 @@ fn lines(s: &AppState, f: &Forms, t: Tokens) -> impl IntoElement {
         .bg(t.surface)
         .font_family("Menlo")
         .text_xs()
-        .when(empty, |el| el.text_color(t.muted).child(hint))
-        .children(rows)
+        .map(|el| match empty {
+            true => el.text_color(t.muted).child(hint),
+            false => el.child(rows),
+        })
 }
 
 /// The result in one line, and Copy once there is a log to copy.

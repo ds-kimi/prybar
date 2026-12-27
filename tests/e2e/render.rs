@@ -23,7 +23,9 @@ fn real_models_render_with_their_textures() {
     std::fs::create_dir_all(&out).unwrap();
     let game = Path::new(&game);
     let mut problems = Vec::new();
-    for r in models::refs(game) {
+    let refs = models::refs(game);
+    assert!(!refs.is_empty(), "no known package under {game:?}");
+    for r in refs {
         if let Err(e) = check(&r, game, &out) {
             problems.push(format!("{r}: {e}"));
         }

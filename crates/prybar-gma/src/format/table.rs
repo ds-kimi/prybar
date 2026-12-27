@@ -17,7 +17,7 @@ pub(crate) fn parse_table(c: &mut Cursor) -> Result<Vec<Entry>> {
     let mut out = Vec::new();
     let mut offset = 0u64;
     while c.read::<u32>()? != 0 {
-        let path = c.cstr(MAX_NAME)?.to_owned();
+        let path = c.text(MAX_NAME)?;
         let size = u64::try_from(c.read::<i64>()?).map_err(|_| Error::BadSize(path.clone()))?;
         let crc = c.read::<u32>()?;
         let next = offset.checked_add(size);

@@ -1,11 +1,11 @@
 mod extract;
 mod find;
 mod plan;
+mod swap;
 
 pub use plan::{install_plan, Plan};
 
 use crate::{Kind, UpdateError, Verified};
-use std::path::Path;
 
 /// What an install did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,22 +34,7 @@ pub fn apply(verified: &Verified, kind: Kind, plan: &Plan) -> Result<Applied, Up
     let new = find::find(stage.path(), kind.file_name())?;
     match plan {
         Plan::Bundle(app) => find::swap_dir(&new, app)?,
-        _ => replace_binary(&new, target)?,
+        _ => swap::replace_binary(&new, target)?,
     }
     Ok(Applied::Installed(verified.release.version.to_string()))
-}
-
-/// The running executable goes through `self_replace` (Windows cannot
-/// overwrite a running file); any other path is a plain rename.
-fn replace_binary(new: &Path, target: &Path) -> Result<(), UpdateError> {
-    let current = std::env::current_exe()
-        .ok()
-        .and_then(|p| p.canonicalize().ok());
-    let is_self = current.is_some() && current == target.canonicalize().ok();
-    if is_self {
-        self_replace::self_replace(new)?;
-    } else {
-        std::fs::rename(new, target)?;
-    }
-    Ok(())
 }

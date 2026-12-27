@@ -5,6 +5,7 @@
 mod content;
 mod history;
 mod load;
+mod wait;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

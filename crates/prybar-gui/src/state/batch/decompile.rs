@@ -5,7 +5,7 @@ use gpui::Context;
 use prybar_service::model::{self, DecompileOptions, DecompileReport, CANCELLED};
 
 use super::{BatchRun, ItemState, Msg};
-use crate::state::{AppState, ToastKind};
+use crate::state::{AppState, Screen, ToastKind};
 
 impl AppState {
     /// Decompiles `arg` (a folder, a model or `package:`) with the
@@ -33,13 +33,18 @@ impl AppState {
         self.stream_batch(work, |b| &mut b.decompile, decompiled, cx);
     }
 
-    /// Models not started yet are skipped; the ones writing finish.
+    /// Models not started yet are skipped; the ones writing finish. Only
+    /// the run of the screen Cancel was pressed on stops: another screen
+    /// may be hours into its own.
     pub fn cancel_batch(&mut self) {
-        for run in [
-            &self.batch.decompile,
-            &self.batch.compile,
-            &self.batch.export,
-        ] {
+        let b = &self.batch;
+        let runs = match self.screen {
+            Screen::Decompile => vec![&b.decompile],
+            Screen::Compile => vec![&b.compile],
+            Screen::Export => vec![&b.export],
+            _ => vec![&b.decompile, &b.compile, &b.export],
+        };
+        for run in runs {
             run.cancel.store(true, Ordering::Relaxed);
         }
     }
@@ -55,7 +60,10 @@ fn decompiled(
 ) {
     let report = match result {
         Ok(r) => r,
-        Err(e) => return s.toast(ToastKind::Error, e, cx),
+        Err(e) => {
+            s.batch.decompile.fail(&e);
+            return s.toast(ToastKind::Error, e, cx);
+        }
     };
     settle(&mut s.batch.decompile, &report);
     let mut msg = format!(

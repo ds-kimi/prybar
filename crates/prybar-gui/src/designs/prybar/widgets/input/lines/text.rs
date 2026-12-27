@@ -4,11 +4,10 @@
 use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::{
-    canvas, div, prelude::*, px, Animation, AnimationExt as _, AnyElement, Bounds, Canvas, Context,
-    Div, ElementInputHandler, Entity, FocusHandle, Pixels, Rgba, Window,
+    canvas, div, prelude::*, px, AnyElement, Bounds, Canvas, Context, Div, ElementInputHandler,
+    Entity, FocusHandle, Pixels, Rgba, Window,
 };
 
 use super::super::buffer::Op;
@@ -21,6 +20,7 @@ pub struct Marks {
     pub sel: Range<usize>,
     pub marked: Option<Range<usize>>,
     pub head: Option<usize>,
+    pub lit: bool,
 }
 
 /// Cuts the line where the selection, the composition and the caret
@@ -38,7 +38,7 @@ pub fn row(text: &str, line: Range<usize>, m: &Marks, t: Tokens) -> Div {
     let mut el = div().h(LINE).flex().items_center().whitespace_nowrap();
     for w in cuts.windows(2) {
         if head == Some(w[0]) {
-            el = el.child(caret(t));
+            el = el.child(caret(t, m.lit));
         }
         let inside = |r: &Range<usize>| r.start <= w[0] && w[1] <= r.end && !r.is_empty();
         let run = div()
@@ -48,14 +48,14 @@ pub fn row(text: &str, line: Range<usize>, m: &Marks, t: Tokens) -> Div {
         el = el.child(run);
     }
     if head == Some(line.end) {
-        el = el.child(caret(t));
+        el = el.child(caret(t, m.lit));
     }
     el
 }
 
 /// A rust bar that takes no width, so text never shifts around it; it
 /// blinks slowly so a still caret is easy to find.
-pub fn caret(t: Tokens) -> AnyElement {
+pub fn caret(t: Tokens, lit: bool) -> AnyElement {
     let bar = div()
         .absolute()
         .left(px(-0.75))
@@ -68,11 +68,7 @@ pub fn caret(t: Tokens) -> AnyElement {
         .w(px(0.))
         .h(LINE)
         .child(bar)
-        .with_animation(
-            "caret",
-            Animation::new(Duration::from_millis(1000)).repeat(),
-            |el, x| el.opacity(if x < 0.6 { 1. } else { 0.2 }),
-        )
+        .opacity(if lit { 1. } else { 0.2 })
         .into_any_element()
 }
 

@@ -66,7 +66,7 @@ impl Target {
 
 /// Draws every triangle and returns how many covered a pixel.
 /// Fails, rather than return a half-drawn picture, when a helper
-/// thread stopped.
+/// thread stopped or the triangles would take too long.
 pub fn draw(
     t: &mut Target,
     cam: &Camera,
@@ -74,6 +74,7 @@ pub fn draw(
     surfaces: &Surfaces,
 ) -> Result<usize, String> {
     let (jobs, late) = queue::queue(cam, mesh, surfaces, t.side);
+    queue::check(&jobs, t.side)?;
     let mut hit = vec![false; jobs.len()];
     for band in bands(t, cam, (&jobs, late))? {
         hit.iter_mut().zip(band).for_each(|(a, b)| *a |= b);

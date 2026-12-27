@@ -26,15 +26,29 @@ pub fn triangle(
                     Some(n) => n,
                     None => *flat.insert(normal(source, place, at)?),
                 };
-                let v = source.vertex(cx, i, (place, flat))?;
-                let moves = source.moves(i, &v, place)?;
-                let v = to.add(v, moves);
-                seen.insert(i, v);
-                v
+                corner(cx, (source, place), (i, flat), (to, seen))?
             }
         };
     }
     Some(out)
+}
+
+/// Vertex `i` added to `to`, with the normal `flat` when it has none.
+fn corner(
+    cx: &mut Context<'_>,
+    (source, place): (&Source<'_>, &Placement<'_>),
+    (i, flat): (usize, DVec3),
+    (to, seen): (&mut Welder, &mut HashMap<usize, u32>),
+) -> Option<u32> {
+    let counted = (cx.trimmed, cx.loose);
+    let v = source.vertex(cx, i, (place, flat))?;
+    let moves = source.moves(i, &v, place)?;
+    let v = to.add(v, moves);
+    if seen.insert(i, v).is_some() {
+        // Read again for another face, it is still one vertex to report.
+        (cx.trimmed, cx.loose) = counted;
+    }
+    Some(v)
 }
 
 /// The face's own normal; up for a face without area.

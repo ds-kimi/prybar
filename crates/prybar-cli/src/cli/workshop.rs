@@ -18,7 +18,7 @@ pub enum WorkshopCommand {
     /// Check a preview image: size, whether Steam gets a 512x512 crop,
     /// and why it would be refused (over 32 MB, GIF of 1 MB or more).
     Preview(PreviewArgs),
-    /// Check a Steam BBCode description: length against the 7999-char
+    /// Check a Steam BBCode description: length against the 7999-byte
     /// limit, tags used, and the plain text a reader sees.
     Bbcode(BbcodeArgs),
     /// Download items or whole collections (nested ones included) into a

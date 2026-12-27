@@ -47,3 +47,19 @@ fn apply(run: &mut BatchRun, msg: Msg) {
         Msg::Settled(key, state) => run.mark(&key, state),
     }
 }
+
+impl BatchRun {
+    /// The whole run stopped with `why`: items without an outcome will not
+    /// get one, so none stays "Queued", and with nothing written there is
+    /// no output to open.
+    pub(crate) fn fail(&mut self, why: &str) {
+        for item in &mut self.items {
+            if matches!(item.state, ItemState::Queued | ItemState::Running) {
+                item.state = ItemState::Failed(why.to_owned());
+            }
+        }
+        if self.items.iter().all(|i| i.state != ItemState::Done) {
+            self.out = None;
+        }
+    }
+}

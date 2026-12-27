@@ -21,4 +21,22 @@ run "five fns fail" 1 "$five"
 run "marker lifts fns" 0 "// limits: allow fns -- trait impl\n$five"
 run "marker needs a reason" 1 "// limits: allow fns\n$five"
 run "marker lifts only its limit" 1 "// limits: allow lines -- long match\n$five"
+
+# Braces outside code must not hide a long fn, nor make a short one long.
+calls=$(printf '    b();\n%.0s' $(seq 31))
+run "long fn with a brace char fails" 1 "fn a() {
+    x('{');
+$calls}
+"
+run "long fn with a brace comment fails" 1 "fn a() {
+    // {
+$calls}
+"
+run "short fns after a quote char pass" 0 "fn a() {
+    x('\"', '{');
+}
+fn b() {
+    x('\"', '}');
+}
+"
 exit $fail

@@ -21,7 +21,7 @@ impl Prybar {
     }
 
     #[tool(
-        description = "Check a Workshop description written in Steam BBCode: `chars` against `max_chars` (7999), `too_long`, the `tags` that parse (unknown or unclosed tags show as text on Steam, as here) and `plain`, the text a reader sees with list bullets and link targets kept.",
+        description = "Check a Workshop description written in Steam BBCode: `chars` (bytes of UTF-8, as Steam counts) against `max_chars` (7999), `too_long`, the `tags` that parse (unknown or unclosed tags show as text on Steam, as here) and `plain`, the text a reader sees with list bullets and link targets kept.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn check_bbcode(&self, Parameters(a): Parameters<BbcodeArgs>) -> CallToolResult {
@@ -37,7 +37,7 @@ impl Prybar {
         )
     )]
     async fn decode_texture(&self, Parameters(a): Parameters<TextureArgs>) -> CallToolResult {
-        let out = match guard::absolute("out", &a.out) {
+        let out = match guard::png("out", &a.out) {
             Ok(o) => o,
             Err(e) => return failure(&e),
         };

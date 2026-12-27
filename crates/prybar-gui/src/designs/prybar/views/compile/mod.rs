@@ -3,6 +3,7 @@
 
 mod input;
 mod log;
+mod rows;
 
 use gpui::{div, prelude::*, px, AnyElement, Context};
 

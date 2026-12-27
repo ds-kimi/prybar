@@ -1,5 +1,8 @@
 //! Decodes a base texture into the mip chain the 3D view uploads.
 
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
 use prybar_service::texture::{MaterialReport, Sources};
 use prybar_vtf::{Image, Vtf};
 
@@ -8,6 +11,17 @@ use super::{Info, Slot};
 /// Largest side sent to the GPU: the preview never fills more than a few
 /// hundred pixels with one texture, and 4096 maps would cost 64 MB each.
 pub const GPU_SIDE: u32 = 1024;
+
+/// What a loaded set depends on besides its subject: the game folders
+/// searched, and the model file as it was.
+pub type Stamp = (Vec<PathBuf>, Option<(SystemTime, u64)>);
+
+/// A model inside a package has no file of its own to look at.
+pub fn stamp(model: &Path, games: &[PathBuf]) -> Stamp {
+    let file = std::fs::metadata(model).ok();
+    let file = file.and_then(|m| Some((m.modified().ok()?, m.len())));
+    (games.to_vec(), file)
+}
 
 pub fn slot(report: MaterialReport, sources: &Sources) -> (Slot, Vec<Image>) {
     let mut slot = Slot {

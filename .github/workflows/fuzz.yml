@@ -14,6 +14,8 @@ on:
       - "crates/prybar-scene/**"
       - "crates/prybar-gltf/**"
       - "crates/prybar-import/**"
+      - "crates/prybar-render/**"
+      - "crates/prybar-vtf/**"
       - "fuzz/**"
   schedule:
     - cron: "17 3 * * *"

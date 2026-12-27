@@ -34,14 +34,19 @@ impl AppState {
 
     fn on_checked(&mut self, status: Status, manual: bool, cx: &mut Context<Self>) {
         self.updates.checked_at = Some(SystemTime::now());
+        if let (Status::Unknown(why), true) = (&status, manual) {
+            self.toast(ToastKind::Error, format!("Update check: {why}"), cx);
+        }
+        let newer = |staged: &Arc<Verified>| matches!(&status, Status::Available(r) if r.version != staged.release.version);
+        if self.updates.staged.as_ref().is_some_and(|v| !newer(v)) {
+            // What is downloaded is still the one to install: a failed or
+            // repeated check must not take the restart button away.
+            self.updates.phase = Phase::Ready;
+            return cx.notify();
+        }
         self.updates.phase = match status {
             Status::UpToDate => Phase::UpToDate,
-            Status::Unknown(why) => {
-                if manual {
-                    self.toast(ToastKind::Error, format!("Update check: {why}"), cx);
-                }
-                Phase::Unknown(why)
-            }
+            Status::Unknown(why) => Phase::Unknown(why),
             Status::Available(r) => {
                 self.updates.release = Some(r);
                 Phase::Available

@@ -51,31 +51,32 @@ impl TextureView {
         );
     }
 
-    /// Runs `edit` on the selected slot's work file off the UI thread,
-    /// then loads the result at once instead of waiting for the poll.
+    /// Runs `edit` on the work file of the slot selected now, whatever is
+    /// selected once the folder is extracted, off the UI thread, then
+    /// loads the result at once instead of waiting for the poll.
     fn edit_slot(&mut self, edit: Edit, cx: &mut Context<Self>) {
+        let slot = self.selected;
         self.with_work(
             Box::new(move |v, cx| {
                 let (Some(set), Some(w)) = (v.set.clone(), v.skins.work.as_ref()) else {
                     return;
                 };
-                let Some(file) = v.skins.file_of(&set, v.selected).map(|t| t.file.clone()) else {
+                let Some(file) = v.skins.file_of(&set, slot).map(|t| t.file.clone()) else {
                     v.skins.note =
                         Some(("This material has no base texture to change".into(), true));
                     return cx.notify();
                 };
                 let (dir, rel) = (w.dir.clone(), file.clone());
                 let job = cx.background_spawn(async move { edit(dir, file) });
-                v.skins.task = Some(cx.spawn(async move |this, cx| {
+                v.skins.keep(cx.spawn(async move |this, cx| {
                     let done = job.await;
                     let _ = this.update(cx, |v, cx| {
-                        let ok = done.is_ok();
-                        v.skins.note = Some(match &done {
+                        let files = if done.is_ok() { vec![rel] } else { Vec::new() };
+                        v.skins.note = Some(match done {
                             Ok(r) if r.original => ("Back to the original".into(), false),
                             Ok(r) => (format!("Replaced, {}x{}", r.width, r.height), false),
                             Err(e) => (e.to_string(), true),
                         });
-                        let files = if ok { vec![rel] } else { Vec::new() };
                         v.reload(files, false, cx);
                     });
                 }));

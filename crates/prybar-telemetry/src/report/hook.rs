@@ -10,7 +10,11 @@ use crate::{Event, Store};
 pub fn install(store: Store, version: &'static str) {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        let _ = store.queue(&report(info, version));
+        // A crash under a kill switch must not go out on a later launch
+        // that happens to run without it.
+        if crate::blocked().is_none() {
+            let _ = store.queue(&report(info, version));
+        }
         previous(info);
     }));
 }

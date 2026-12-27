@@ -1,7 +1,9 @@
 //! The closed button and the open list, drawn above everything else so
 //! no panel clips it.
 
-use gpui::{anchored, deferred, div, prelude::*, px, AnyElement, Context, FontWeight, Window};
+use gpui::{
+    anchored, deferred, div, prelude::*, px, AnyElement, Context, FontWeight, MouseButton, Window,
+};
 
 use super::super::ring;
 use super::super::tip::Tipped as _;
@@ -13,6 +15,10 @@ impl Render for Select {
         let t = tokens(cx.try_global::<Light>().is_some_and(|l| l.0));
         div()
             .relative()
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, _, _| this.skip = this.shut),
+            )
             .child(self.button(t, cx))
             .when(self.open, |el| el.child(self.list(t, cx)))
     }
@@ -61,7 +67,7 @@ impl Select {
             .border_1()
             .border_color(t.border)
             .shadow_md()
-            .on_mouse_down_out(cx.listener(|this, _, _, cx| (this.open = false, cx.notify()).1))
+            .on_mouse_down_out(cx.listener(|this, _, _, cx| this.press_out(cx)))
             .children(rows.map(|(i, c)| self.option(i, c, t, cx)));
         deferred(anchored().child(list))
             .with_priority(1)

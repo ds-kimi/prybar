@@ -20,10 +20,20 @@ pub fn frames(
         return Err(Error::Limit(why));
     }
     let count = count + 1;
-    let left = room.checked_sub(count.saturating_mul(rig.size()));
+    let left = room.checked_sub(count.saturating_mul(rig.nodes.len()));
     *room = left.ok_or_else(|| {
         Error::Limit("the animations hold too much data. Import fewer at once".into())
     })?;
-    let at = |f: usize| rig.at(&moves.tracks, start + f as f64 / fps);
-    Ok((0..count).map(at).collect())
+    let own = rig.channels(&moves.tracks);
+    let at = |f: usize| rig.at(&own, start + f as f64 / fps);
+    (0..count).map(at).map(in_range).collect()
+}
+
+/// Refuses a pose past what a model's numbers hold: it would be written as
+/// `inf`.
+fn in_range(frame: Vec<Pose>) -> Result<Vec<Pose>, Error> {
+    if frame.iter().flat_map(|p| p.position).all(f32::is_finite) {
+        return Ok(frame);
+    }
+    Err(Error::invalid("it moves a bone too far away for Source"))
 }
