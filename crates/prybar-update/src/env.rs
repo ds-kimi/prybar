@@ -34,5 +34,7 @@ pub fn fresh_status(cfg: &Config, max_age: Duration) -> Option<Status> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    (now.saturating_sub(at) < max_age.as_secs()).then_some(status)
+    // A time ahead of now was written under a wrong clock: it says nothing.
+    let age = now.checked_sub(at)?;
+    (age < max_age.as_secs()).then_some(status)
 }

@@ -28,9 +28,11 @@ const MANAGED: &[(&str, &str)] = &[
 /// Decides how to update the program at `exe`; `page` is the release link
 /// used when it cannot be replaced in place.
 pub fn install_plan(exe: &Path, page: &str) -> Plan {
-    let shown = exe.to_string_lossy().replace('\\', "/");
-    if let Some((_, cmd)) = MANAGED.iter().find(|(p, _)| shown.contains(p)) {
-        return Plan::Manual((*cmd).to_string());
+    // Homebrew on Intel Macs links /usr/local/bin into its Cellar, so only
+    // the real path tells who owns the file.
+    let real = exe.canonicalize().ok();
+    if let Some(cmd) = manager(exe).or_else(|| manager(real.as_deref()?)) {
+        return Plan::Manual(cmd.to_string());
     }
     let target = bundle_of(exe)
         .map(Plan::Bundle)
@@ -43,6 +45,13 @@ pub fn install_plan(exe: &Path, page: &str) -> Plan {
         Some(d) if writable(&d) => target,
         _ => Plan::Manual(format!("download the update from {page}")),
     }
+}
+
+/// The update command of the package manager that owns `exe`, if one does.
+fn manager(exe: &Path) -> Option<&'static str> {
+    let shown = exe.to_string_lossy().replace('\\', "/");
+    let owner = MANAGED.iter().find(|(p, _)| shown.contains(p));
+    owner.map(|(_, cmd)| *cmd)
 }
 
 /// `X.app/Contents/MacOS/bin` -> `X.app`.
