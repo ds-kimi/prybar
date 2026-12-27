@@ -1,4 +1,5 @@
 mod compat;
+mod crafted;
 mod face;
 mod fixture;
 mod fixture_anim;
@@ -7,6 +8,7 @@ mod gmod;
 mod hostile;
 mod ik;
 mod parts;
+mod ragdoll;
 mod turn;
 mod vtmb;
 

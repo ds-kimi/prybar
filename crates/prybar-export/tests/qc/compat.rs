@@ -16,7 +16,8 @@ fn game_paths_use_forward_slashes() {
         .text;
     assert!(text.contains("$modelname \"props/crate.mdl\""));
     assert!(text.contains("$cdmaterials \"models/props/\""));
-    assert!(text.contains("$includemodel \"models/anims/shared.mdl\""));
+    // studiomdl adds `models/` itself.
+    assert!(text.contains("$includemodel \"anims/shared.mdl\""));
     assert!(!text.contains('\\'), "{text}");
 }
 

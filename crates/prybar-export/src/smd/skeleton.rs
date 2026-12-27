@@ -1,3 +1,4 @@
+use crate::fixed::row;
 use prybar_mdl::ir::Bone;
 use std::fmt::Write;
 
@@ -30,6 +31,8 @@ pub fn nodes(s: &mut String, bones: &[Bone]) {
 /// float noise often give `-0.000000`, which makes diffs noisy.
 pub fn bone_line(s: &mut String, i: usize, pos: [f32; 3], rot: [f32; 3]) {
     let tidy = |v: [f32; 3]| v.map(|x| if x.abs() < 5e-7 { 0.0 } else { x });
-    let ([px, py, pz], [rx, ry, rz]) = (tidy(pos), tidy(rot));
-    let _ = writeln!(s, "  {i} {px:.6} {py:.6} {pz:.6} {rx:.6} {ry:.6} {rz:.6}");
+    let _ = write!(s, "  {i}");
+    row(s, &tidy(pos));
+    row(s, &tidy(rot));
+    s.push('\n');
 }

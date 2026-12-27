@@ -64,8 +64,10 @@ pub const RIGID: &[Key] = &[
     angle("angle_constraint", &[8], ANGLE),
     angle("yaw_constraint", &[9, 10], YAW),
     key("yaw_friction", &[11], YAW),
+    key("yaw_bounce", &[12], YAW),
     angle("pitch_constraint", &[13, 14], PITCH),
     key("pitch_friction", &[15], PITCH),
+    key("pitch_bounce", &[16], PITCH),
 ];
 
 pub const BASE: &[Key] = &[

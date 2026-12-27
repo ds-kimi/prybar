@@ -1,3 +1,6 @@
+mod lost;
+mod rules;
+
 use prybar_export::qc::{qc_files, Names, QcOptions};
 use prybar_mdl::ir::{IkChain, IkLock};
 use prybar_mdl::ModelIr;

@@ -3,6 +3,8 @@
 
 mod chains;
 mod joints;
+mod rules;
+mod text;
 
 use super::fmt::{quote, text_num};
 use super::Names;
@@ -25,10 +27,12 @@ pub fn write(ir: &ModelIr, names: &Names) -> String {
     edit_params(&mut s, phy);
     if ragdoll {
         joints::write(&mut s, phy);
+        rules::write(&mut s, phy);
     } else {
         joints::single(&mut s, phy);
     }
     s.push_str("}\n");
+    text::write(&mut s, phy);
     s
 }
 
@@ -38,6 +42,7 @@ fn edit_params(s: &mut String, phy: &Physics) {
     if let Some(mass) = get("totalmass") {
         let _ = writeln!(s, "  $mass {}", text_num(mass));
     }
+    rules::whole(s, phy);
     let concave = phy.solids.iter().any(|x| x.pieces.len() > 1);
     if concave || get("concave") == Some("1") {
         s.push_str("  $concave\n");

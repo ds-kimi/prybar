@@ -28,7 +28,7 @@ fn walk() -> Sequence {
     }];
     seq.bone_weights = vec![1.0, 0.5, 0.0];
     (seq.entry_node, seq.exit_node) = (1, 2);
-    seq.key_values = "\"faceposer\" { }".into();
+    seq.key_values = "mdlkeyvalue\n{\n\"faceposer\" { }\n}\n".into();
     seq
 }
 

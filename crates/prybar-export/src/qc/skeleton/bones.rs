@@ -32,10 +32,19 @@ pub fn write(s: &mut String, ir: &ModelIr) {
             let _ = writeln!(s, "// $vtmbbonerotation {} \"model\"", quote(&bone.name));
         }
         let prop = &bone.surface_prop;
-        if !prop.is_empty() && *prop != ir.surface_prop {
+        if !prop.is_empty() && prop != inherited_prop(ir, bone) {
             let _ = writeln!(s, "$jointsurfaceprop {} {}", quote(&bone.name), quote(prop));
         }
     }
+}
+
+/// studiomdl gives a bone the surface prop of its parent unless it is told
+/// another, `$surfaceprop` only counts from the root down.
+fn inherited_prop<'a>(ir: &'a ModelIr, bone: &Bone) -> &'a String {
+    let parent = usize::try_from(bone.parent).ok();
+    let parent = parent.and_then(|p| ir.bones.get(p));
+    let prop = parent.map(|p| &p.surface_prop);
+    prop.filter(|p| !p.is_empty()).unwrap_or(&ir.surface_prop)
 }
 
 fn parent_name(ir: &ModelIr, bone: &Bone) -> String {

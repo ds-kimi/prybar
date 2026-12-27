@@ -1,7 +1,9 @@
+use super::contents;
 use crate::facing;
 use crate::qc::fmt::{num, quote, vec3};
+use crate::qc::keyvalues;
 use crate::qc::model_name;
-use crate::qc::sanitize::{balanced, game_path};
+use crate::qc::sanitize::{game_path, in_models};
 use prybar_mdl::ModelIr;
 use std::fmt::Write;
 
@@ -27,6 +29,7 @@ pub fn write(s: &mut String, ir: &ModelIr) {
     if !ir.surface_prop.is_empty() {
         let _ = writeln!(s, "$surfaceprop {}", quote(&ir.surface_prop));
     }
+    contents::model(s, ir);
     flags(s, ir);
     let (illum, eye) = (
         facing::back(ir.illum_position),
@@ -41,9 +44,11 @@ pub fn write(s: &mut String, ir: &ModelIr) {
         let _ = writeln!(s, "$phonemefilter {} {}", num(min), num(max));
     }
     for m in &ir.include_models {
-        let _ = writeln!(s, "$includemodel {}", game_path(&m.path));
+        let _ = writeln!(s, "$includemodel {}", game_path(in_models(&m.path)));
     }
-    key_values(s, &ir.key_values);
+    if let Some(text) = keyvalues::body(&ir.key_values) {
+        let _ = writeln!(s, "$keyvalues\n{{\n{text}\n}}");
+    }
 }
 
 /// GoldSrc files (versions up to 14) have other flags under these bits.
@@ -65,13 +70,4 @@ fn boxes(s: &mut String, ir: &ModelIr) {
             let _ = writeln!(s, "{cmd} {} {}", vec3(min), vec3(max));
         }
     }
-}
-
-/// The MDL stores the block body as text, copied back verbatim.
-fn key_values(s: &mut String, text: &str) {
-    let text = text.trim_matches(|c: char| c.is_whitespace() || c == '\0');
-    if text.is_empty() || !balanced(text) {
-        return;
-    }
-    let _ = writeln!(s, "$keyvalues\n{{\n{text}\n}}");
 }

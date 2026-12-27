@@ -87,6 +87,7 @@ $animation "a_walk" "walk.smd" {
   fps 30
   loop
   walkframe 10 LX LY
+  weightlist "weights_0"
 }
 // a_gesture: no decoded frames (missing .ani?)
 $sequence "walk" {
@@ -124,7 +125,7 @@ $collisionjoints "test_physics.smd" {
   $jointdamping "root" 0.1
   $jointrotdamping "root" 0
   $jointinertia "head" 2
-  $jointconstrain "head" x limit -30 30 0.5
+  $jointconstrain "head" x limit -30 30 2.5
   $jointconstrain "head" y limit 0 0 0
   $jointconstrain "head" z limit 0 0 0
 }
