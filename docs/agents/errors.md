@@ -107,7 +107,7 @@ Entries in `case_collisions` differ only in letter case: on Windows the last one
 
 ### not_found (3)
 
-`not found: no .glb, .gltf or .blend matches <arg>` (`import`): the folder or wildcard holds none (`-r` for subfolders). `not found: <path>`: the model, package, QC, spec or the inner entry of `pkg:inner` does not exist. Use `list --filter` to see the real entry names. Also `not found: materials/<name>.vtf` (`texture --material`: no search root holds it; configure the game with `games --detect --save`) `not found: <file> is not a work file of <dir>` (`skin replace`, `skin revert`, `edit_skin_file`: name a PNG listed in `skin.json`, such as `skin0/body.png`, not a `_uv.png` template or another file) and `not found: Workshop item N among your items` (`workshop item`: wrong id or game, or not your item).
+`not found: no .glb, .gltf or .blend matches <arg>` (`import`): the folder or wildcard holds none (`-r` for subfolders). `not found: <path>`: the model, package, QC, spec or the inner entry of `pkg:inner` does not exist. Use `list --filter` to see the real entry names. Also `not found: materials/<name>.vtf` (`texture --material`: no search root holds it; configure the game with `games --detect --save`), `not found: <file> is not a work file of <dir>` (`skin replace`, `skin revert`, `edit_skin_file`: name a PNG listed in `skin.json`, such as `skin0/body.png`, not a `_uv.png` template or another file) and `not found: Workshop item N among your items` (`workshop item`: wrong id or game, or not your item).
 
 ### invalid_input (4)
 

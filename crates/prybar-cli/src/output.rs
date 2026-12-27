@@ -13,10 +13,7 @@ impl Output {
     pub fn emit<T: Serialize>(&self, value: &T, text: impl FnOnce(&T) -> String) {
         if self.json {
             match serde_json::to_string_pretty(value) {
-                Ok(s) => stdout(
-                    &(s + "
-"),
-                ),
+                Ok(s) => stdout(&format!("{s}\n")),
                 Err(e) => eprintln!("error: cannot encode output: {e}"),
             }
         } else if !self.quiet {
@@ -36,10 +33,7 @@ impl Output {
         let code = e.exit_code() as u8;
         if self.json {
             let doc = serde_json::json!({ "error": { "message": e.to_string(), "code": code } });
-            stdout(&format!(
-                "{doc}
-"
-            ));
+            stdout(&format!("{doc}\n"));
         } else {
             eprintln!("error: {e}");
         }
