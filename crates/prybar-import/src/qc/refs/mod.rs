@@ -97,7 +97,7 @@ pub fn all(all: &[Statement]) -> Vec<Ref> {
         let what = match s.command.as_str() {
             "$collisionmodel" => What::Collision(Hulls::of(s)),
             "$collisionjoints" => What::Joints,
-            "$proceduralbones" | "$collisiontext" => What::Other,
+            "$proceduralbones" => What::Other,
             _ => continue,
         };
         let ending = if what == What::Other { "vrd" } else { "smd" };

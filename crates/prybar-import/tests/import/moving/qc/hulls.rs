@@ -34,3 +34,15 @@ fn too_many_pieces_for_the_qc() {
     assert!(said.contains("add $maxconvexpieces 41"), "{said}");
     assert!(warned("$concave $maxconvexpieces 41", 41).is_none());
 }
+
+/// studiomdl reads `$collisiontext` from the QC itself, never from a file.
+#[test]
+fn collision_text_names_no_file() {
+    let qc = "$collisionmodel hull.smd { $concave }\n$collisiontext\n{\nbreak {\n  \"model\" \"gibs/a\"\n}\n}\n";
+    let (import, _) = over(&living(), "x.qc", &mut folder(&[("x.qc", qc)]));
+    let said = &import.report.warnings;
+    assert!(
+        !said.iter().any(|w| w.contains("nothing in the file")),
+        "{said:?}"
+    );
+}
