@@ -9,6 +9,7 @@ mod model;
 mod package;
 mod packed;
 mod scene;
+mod stdout;
 mod tools;
 mod update;
 mod workshop;
