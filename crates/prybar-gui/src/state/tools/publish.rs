@@ -19,7 +19,7 @@ pub struct PublishRun {
     pub outcome: Option<Result<PublishReport, String>>,
     /// The addon folder sent, linked to the item once it is published.
     pub folder: Option<PathBuf>,
-    /// Its popup was closed or opened on another item, so the outcome
+    /// Another popup opened since, maybe on another item, so the outcome
     /// goes to the toast only.
     pub detached: bool,
 }
@@ -77,7 +77,11 @@ impl AppState {
         cx.notify();
     }
 
-    fn published(&mut self, result: Result<PublishReport, String>, cx: &mut Context<Self>) {
+    pub(crate) fn published(
+        &mut self,
+        result: Result<PublishReport, String>,
+        cx: &mut Context<Self>,
+    ) {
         let run = &mut self.tools.publish;
         run.running = false;
         let toast = match &result {
@@ -89,13 +93,14 @@ impl AppState {
             (Ok(r), false) => r.item_id.map(|id| (id, run.folder.take())),
             _ => None,
         };
-        run.outcome = Some(result).filter(|_| !run.detached);
+        run.outcome = (!run.detached).then_some(result);
         self.toast(toast.0, toast.1, cx);
         if let Some((id, folder)) = sent {
             if let Some(dir) = folder {
                 self.link_folder(id, dir, cx);
             }
             // The list and its numbers changed on Steam.
+            self.tools.steam.ask_again = self.tools.steam.status.is_none();
             self.refresh_steam(cx);
         }
     }

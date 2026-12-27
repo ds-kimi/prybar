@@ -25,6 +25,9 @@ pub struct SteamView {
     pub addon: Option<(PathBuf, Checked)>,
     /// The folder whose check is still out; any other answer is stale.
     checking: Option<PathBuf>,
+    /// An item was published while Steam was being asked, so that answer
+    /// may be from before it: ask once more.
+    pub(super) ask_again: bool,
     /// The account picture, read once and kept: it rarely changes and
     /// each read wakes the Steam API.
     pub avatar: Option<Arc<RenderImage>>,

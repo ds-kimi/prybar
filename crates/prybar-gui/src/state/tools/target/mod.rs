@@ -66,6 +66,9 @@ impl AppState {
         }
         let items = steam.items.clone();
         self.record_stats(&items, cx);
+        if std::mem::take(&mut self.tools.steam.ask_again) {
+            self.refresh_steam(cx);
+        }
         cx.notify();
     }
 }
