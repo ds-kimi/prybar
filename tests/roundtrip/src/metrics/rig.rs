@@ -23,13 +23,17 @@ pub fn skins(ir: &ModelIr) -> Vec<Vec<String>> {
     out
 }
 
+/// studiomdl keeps one of two that are the same (vortigaunt).
 pub fn attachments(ir: &ModelIr) -> Vec<(String, String)> {
     let bone = |i: i32| usize::try_from(i).ok().and_then(|i| ir.bones.get(i));
     let named = |a: &prybar_mdl::ir::Attachment| {
         let on = bone(a.bone).map_or("", |b| &b.name);
         (a.name.to_ascii_lowercase(), on.to_ascii_lowercase())
     };
-    ir.attachments.iter().map(named).collect()
+    let all: Vec<_> = ir.attachments.iter().map(named).collect();
+    let first = |(i, a): &(usize, &(String, String))| !all[..*i].contains(a);
+    let kept = all.iter().enumerate().filter(first);
+    kept.map(|(_, a)| a.clone()).collect()
 }
 
 pub fn bind(ir: &ModelIr) -> Vec<[f32; 3]> {

@@ -1,4 +1,6 @@
 mod body;
+mod flex;
+mod points;
 mod rig;
 
 use prybar_mdl::ModelIr;
@@ -13,8 +15,11 @@ pub struct Metrics {
     pub vertices: usize,
     /// `(name, frames of the first animation)` per sequence.
     pub sequences: Vec<(String, usize)>,
+    /// Flex descs that a shape, a rule or an eyelid uses.
     pub flexes: usize,
     pub materials: Vec<String>,
+    /// Paths of the `$includemodel` files.
+    pub includes: Vec<String>,
     /// `(name, choices)` per body part.
     pub body_parts: Vec<(String, usize)>,
     /// Triangles over every choice, per LOD.
@@ -26,6 +31,8 @@ pub struct Metrics {
     pub solids: usize,
     /// Model-space position of every bone in the bind pose.
     pub bind: Vec<[f32; 3]>,
+    /// Named places and boxes, which studiomdl turns or not.
+    pub points: Vec<(String, Vec<f32>)>,
 }
 
 impl Metrics {
@@ -45,14 +52,16 @@ impl Metrics {
                 .collect(),
             vertices,
             sequences: rig::sequences(ir),
-            flexes: ir.flex_descs.len(),
+            flexes: flex::flexes(ir),
             materials,
+            includes: points::includes(ir),
             body_parts: body::parts(ir),
             lod_triangles: body::lod_triangles(ir),
             skins: rig::skins(ir),
             attachments: rig::attachments(ir),
             solids: ir.physics.as_ref().map_or(0, |p| p.solids.len()),
             bind: rig::bind(ir),
+            points: points::points(ir),
         }
     }
 }

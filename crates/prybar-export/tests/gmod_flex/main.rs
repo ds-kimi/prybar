@@ -1,7 +1,9 @@
 mod checks;
+mod hull;
 mod load;
 
 use checks::{flex_count, inside, mesh_box, vta_frames};
+use hull::authored_hull;
 use load::{model, stems};
 use prybar_testkit::gmod_dir_vpk;
 use prybar_vpk::Vpk;
@@ -57,7 +59,7 @@ fn parses_real_physics() {
         let smd = prybar_export::smd::physics_smd(&ir).unwrap();
         if phy.solids.len() == 1 {
             props += 1;
-            fit += usize::from(inside((ir.hull_min, ir.hull_max), &smd) > 0.99);
+            fit += usize::from(inside(authored_hull(&ir), &smd) > 0.99);
         } else {
             ragdolls += 1;
             rag_fit += usize::from(inside(mesh_box(&ir), &smd) > 0.95);

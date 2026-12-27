@@ -1,3 +1,4 @@
+use crate::facing;
 use crate::qc::fmt::{num, quote, vec3};
 use prybar_mdl::ir::Mat3x4;
 use prybar_mdl::ModelIr;
@@ -8,13 +9,14 @@ const ATTACHMENT_FLAG_WORLD_ALIGN: i32 = 0x10000;
 pub fn write(s: &mut String, ir: &ModelIr) {
     for a in &ir.attachments {
         let bone = usize::try_from(a.bone).ok().and_then(|b| ir.bones.get(b));
-        let [p, y, r] = angles(&a.local);
+        let local = facing::of_local(ir, &a.local);
+        let [p, y, r] = angles(&local);
         let _ = write!(
             s,
             "$attachment {} {} {} rotate {} {} {}",
             quote(&a.name),
             quote(bone.map_or("", |b| b.name.as_str())),
-            vec3([a.local[0][3], a.local[1][3], a.local[2][3]]),
+            vec3([local[0][3], local[1][3], local[2][3]]),
             num(p),
             num(y),
             num(r),

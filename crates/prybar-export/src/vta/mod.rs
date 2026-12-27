@@ -6,6 +6,7 @@ mod shape;
 
 pub use frames::Frame;
 
+use crate::facing;
 use crate::smd::{mesh_entries, skeleton::nodes, SmdFile};
 use prybar_mdl::ir::SubModel;
 use prybar_mdl::ModelIr;
@@ -40,12 +41,13 @@ pub fn vta_of(ir: &ModelIr, model: &SubModel, frames: &[Frame<'_>]) -> String {
         let _ = writeln!(s, "time {} # {}", i + 1, f.label);
     }
     s.push_str("end\nvertexanimation\ntime 0 # basis shape key\n");
+    let facing = facing::of_mesh(ir);
     for (i, v) in model.vertices.iter().enumerate() {
-        line(&mut s, i, v.position, v.normal);
+        line(&mut s, i, facing(v.position), facing(v.normal));
     }
     for (i, f) in frames.iter().enumerate() {
         let _ = writeln!(s, "time {} # {}", i + 1, f.label);
-        frame(&mut s, model, f);
+        frame(&mut s, model, f, facing);
     }
     s.push_str("end\n");
     s

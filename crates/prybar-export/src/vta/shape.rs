@@ -3,8 +3,8 @@ use prybar_mdl::ir::{SubModel, Vec3};
 use std::fmt::Write;
 
 /// Only moved vertices are listed, as absolute positions.
-pub fn frame(s: &mut String, model: &SubModel, f: &Frame<'_>) {
-    let add = |a: Vec3, b: Vec3| [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+pub fn frame(s: &mut String, model: &SubModel, f: &Frame<'_>, facing: fn(Vec3) -> Vec3) {
+    let add = |a: Vec3, b: Vec3| facing([a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
     for &(base, flex) in &f.parts {
         for d in &flex.deltas {
             let at = base + usize::from(d.index);

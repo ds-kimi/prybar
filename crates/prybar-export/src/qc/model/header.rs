@@ -1,5 +1,6 @@
+use crate::facing;
 use crate::qc::fmt::{num, quote, vec3};
-use crate::qc::model_name;
+use crate::qc::model_name::{inside_models, model_name};
 use crate::qc::sanitize::{balanced, game_path};
 use prybar_mdl::ModelIr;
 use std::fmt::Write;
@@ -26,13 +27,13 @@ pub fn write(s: &mut String, ir: &ModelIr) {
     if !ir.surface_prop.is_empty() {
         let _ = writeln!(s, "$surfaceprop {}", quote(&ir.surface_prop));
     }
-    for (bit, cmd) in FLAG_COMMANDS {
-        if ir.flags & bit != 0 {
-            let _ = writeln!(s, "{cmd}");
-        }
-    }
-    let _ = writeln!(s, "$illumposition {}", vec3(ir.illum_position));
-    let _ = writeln!(s, "$eyeposition {}", vec3(ir.eye_position));
+    flags(s, ir);
+    let (illum, eye) = (
+        facing::back(ir.illum_position),
+        facing::back(ir.eye_position),
+    );
+    let _ = writeln!(s, "$illumposition {}", vec3(illum));
+    let _ = writeln!(s, "$eyeposition {}", vec3(eye));
     boxes(s, ir);
     // Only MDL 2531 stores the speech crossfade window.
     if ir.phoneme_filter != [0.0; 2] {
@@ -40,16 +41,24 @@ pub fn write(s: &mut String, ir: &ModelIr) {
         let _ = writeln!(s, "$phonemefilter {} {}", num(min), num(max));
     }
     for m in &ir.include_models {
-        let _ = writeln!(s, "$includemodel {}", game_path(&m.path));
+        let _ = writeln!(s, "$includemodel {}", game_path(inside_models(&m.path)));
     }
     key_values(s, &ir.key_values);
+}
+
+/// GoldSrc files (versions up to 14) have other flags under these bits.
+fn flags(s: &mut String, ir: &ModelIr) {
+    let set = |bit: i32| ir.version > 14 && ir.flags & bit != 0;
+    for (_, cmd) in FLAG_COMMANDS.iter().filter(|(bit, _)| set(*bit)) {
+        let _ = writeln!(s, "{cmd}");
+    }
 }
 
 /// Zero boxes mean "let studiomdl compute it", so they are not written.
 fn boxes(s: &mut String, ir: &ModelIr) {
     let pairs = [
-        ("$bbox", ir.view_min, ir.view_max),
-        ("$cbox", ir.hull_min, ir.hull_max),
+        ("$bbox", ir.hull_min, ir.hull_max),
+        ("$cbox", ir.view_min, ir.view_max),
     ];
     for (cmd, min, max) in pairs {
         if min != [0.0; 3] || max != [0.0; 3] {

@@ -1,4 +1,5 @@
-use prybar_mdl::ir::{SubModel, Vertex};
+use crate::facing;
+use prybar_mdl::ir::{SubModel, Vec3, Vertex};
 use prybar_mdl::ModelIr;
 use std::fmt::Write;
 
@@ -8,13 +9,14 @@ pub fn write(s: &mut String, ir: &ModelIr, model: &SubModel, lod: usize) {
         s.push_str("end\n");
         return;
     };
+    let facing = facing::of_mesh(ir);
     for (mesh, geo) in model.meshes.iter().zip(&lod.meshes) {
         let material = material_name(ir, mesh.material);
         for tri in &geo.triangles {
             let _ = writeln!(s, "{material}");
             for &i in tri {
                 if let Some(v) = model.vertices.get(i as usize) {
-                    vertex_line(s, v);
+                    vertex_line(s, v, facing);
                 }
             }
         }
@@ -37,10 +39,10 @@ pub(crate) fn material_name(ir: &ModelIr, slot: i32) -> String {
 }
 
 /// SMD v grows upwards, Source v downwards.
-fn vertex_line(s: &mut String, v: &Vertex) {
+fn vertex_line(s: &mut String, v: &Vertex, facing: fn(Vec3) -> Vec3) {
     let parent = v.weights.first().map_or(0, |w| w.0);
-    let [px, py, pz] = v.position;
-    let [nx, ny, nz] = v.normal;
+    let [px, py, pz] = facing(v.position);
+    let [nx, ny, nz] = facing(v.normal);
     let (u, vv) = (v.uv[0], 1.0 - v.uv[1]);
     let _ = write!(
         s,

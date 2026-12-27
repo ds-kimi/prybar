@@ -9,12 +9,14 @@ fn small_vertex_drift_passes_but_renames_fail() {
         sequences: vec![("idle".into(), 1)],
         flexes: 0,
         materials: vec!["a".into()],
+        includes: Vec::new(),
         body_parts: vec![("body".into(), 1)],
         lod_triangles: vec![vertices / 3],
         skins: vec![vec!["a".into()]],
         attachments: Vec::new(),
         solids: 1,
         bind: vec![[0.0; 3]],
+        points: Vec::new(),
     };
     assert!(diff(&m(&["root"], 1000), &m(&["root"], 1015)).is_empty());
     // Vertices and the triangles made from them.
@@ -31,24 +33,26 @@ fn shape_changes_are_named() {
         sequences: Vec::new(),
         flexes: 0,
         materials: Vec::new(),
+        includes: Vec::new(),
         body_parts: vec![("body".into(), 2)],
         lod_triangles: vec![100, 50],
         skins: vec![vec!["a".into(), "b".into()]],
         attachments: vec![("eyes".into(), "root".into())],
         solids: 1,
         bind: vec![[0.0, 0.0, 1.0]],
+        points: vec![("$eyeposition".into(), vec![1.0, 2.0, 3.0])],
     };
     let mut other = base.clone();
     other.bind[0][2] = 1.005;
     assert!(diff(&base, &other).is_empty());
     other.bind[0][2] = f32::NAN;
     assert_eq!(diff(&base, &other).len(), 1);
-    other.bind[0][2] = 1.5;
     other.body_parts[0].1 = 1;
     other.lod_triangles.pop();
     other.skins[0].pop();
     other.attachments.clear();
     other.solids = 0;
+    other.points[0].1 = vec![-2.0, 1.0, 3.0];
     let found = diff(&base, &other);
-    assert_eq!(found.len(), 6, "{found:?}");
+    assert_eq!(found.len(), 7, "{found:?}");
 }

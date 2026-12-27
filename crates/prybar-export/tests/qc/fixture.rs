@@ -30,6 +30,7 @@ fn markers(ir: &mut ModelIr) {
 fn header(ir: &mut ModelIr) {
     ir.name = "prybar/test.mdl".into();
     ir.flags = 0x10;
+    ir.version = 48;
     ir.surface_prop = "metal".into();
     ir.eye_position = [0.0, 0.0, 64.0];
     (ir.hull_min, ir.hull_max) = ([-1.0; 3], [1.0; 3]);
