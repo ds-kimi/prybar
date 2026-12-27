@@ -6,7 +6,7 @@ use crate::{Error, Result};
 /// `mstudioanim_t` per bone: six u16 offsets (x y z, then roll pitch
 /// yaw), each relative to the struct; 0 means the channel never moves.
 pub fn frames(r: &Source, at: usize, bones: &[Bone], count: usize) -> Result<Vec<Vec<Pose>>> {
-    r.charge(count.saturating_mul(bones.len().max(1)).saturating_mul(24))?;
+    r.charge_poses(count.saturating_mul(bones.len().max(1)))?;
     let mut out = vec![Vec::with_capacity(bones.len()); count];
     for (i, bone) in bones.iter().enumerate() {
         for (frame, c) in out
