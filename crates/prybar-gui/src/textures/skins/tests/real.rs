@@ -49,13 +49,14 @@ fn live_edit_on_a_real_model(cx: &mut TestAppContext) {
     super::real_pack::build_and_pack(&mut o, &out);
 }
 
-/// Repaints until the 3D view shows a frame other than `old`.
-fn settle(
+/// Repaints until the 3D view shows a frame other than `old`. The render
+/// thread is a real one: its first frame can take seconds on a busy GPU.
+pub fn settle(
     cx: &mut VisualTestContext,
     dock: &gpui::Entity<Viewport>,
     old: Option<std::sync::Arc<gpui::RenderImage>>,
 ) {
-    for _ in 0..200 {
+    for _ in 0..1200 {
         cx.update(|w, _| w.refresh());
         cx.run_until_parked();
         std::thread::sleep(Duration::from_millis(25));

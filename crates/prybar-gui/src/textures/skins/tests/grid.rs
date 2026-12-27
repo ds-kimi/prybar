@@ -1,5 +1,6 @@
 use gpui::TestAppContext;
 
+use super::real::settle;
 use super::{click, open};
 
 /// Tabs per family, a thumbnail per slot, and the family follows the
@@ -7,8 +8,8 @@ use super::{click, open};
 #[gpui::test]
 fn grid_and_skin_stay_in_step_with_the_3d_view(cx: &mut TestAppContext) {
     let mut o = open(cx);
-    o.cx.update(|w, _| w.refresh());
-    o.cx.run_until_parked();
+    // The skin chip is drawn with the first frame.
+    settle(&mut o.cx, &o.dock, None);
     for id in [
         "pb-skin-grid",
         "pb-skin-tab-0",
