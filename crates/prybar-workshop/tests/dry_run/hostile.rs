@@ -21,6 +21,8 @@ fn hostile_inputs_are_rejected_by_field() {
     );
     assert_eq!(with(&|s| s.tags = vec!["a,b".into()]), "tags");
     assert_eq!(with(&|s| s.tags = vec!["t".into(); 33]), "tags");
+    // Each tag fits, the comma-joined list Steam stores does not.
+    assert_eq!(with(&|s| s.tags = vec!["t".repeat(200); 6]), "tags");
     assert_eq!(
         with(&|s| s.preview = Some(tmp.path().join("p.bmp"))),
         "preview"
