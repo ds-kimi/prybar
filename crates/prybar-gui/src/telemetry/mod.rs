@@ -31,7 +31,12 @@ pub struct Privacy {
     /// Log row whose full JSON is expanded.
     pub open: Option<usize>,
     pub transport: Transport,
+    /// Catches crashes for the next launch's report; set on a real launch.
+    pub hook: Hook,
+    hooked: bool,
 }
+
+pub type Hook = fn(Store, &'static str);
 
 /// Tests start with the notice answered so it only shows where a test
 /// asks for it; a real launch reads the saved answer instead.
@@ -46,6 +51,8 @@ impl Default for Privacy {
             log: Vec::new(),
             open: None,
             transport: prybar_telemetry::http,
+            hook: |_, _| {},
+            hooked: false,
         }
     }
 }
