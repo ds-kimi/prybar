@@ -26,5 +26,14 @@ pub fn frames(
     })?;
     let own = rig.channels(&moves.tracks);
     let at = |f: usize| rig.at(&own, start + f as f64 / fps);
-    Ok((0..count).map(at).collect())
+    (0..count).map(at).map(in_range).collect()
+}
+
+/// Refuses a pose past what a model's numbers hold: it would be written as
+/// `inf`.
+fn in_range(frame: Vec<Pose>) -> Result<Vec<Pose>, Error> {
+    if frame.iter().flat_map(|p| p.position).all(f32::is_finite) {
+        return Ok(frame);
+    }
+    Err(Error::invalid("it moves a bone too far away for Source"))
 }

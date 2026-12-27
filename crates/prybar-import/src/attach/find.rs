@@ -11,6 +11,7 @@ use crate::mesh::Context;
 use crate::read::Node;
 use crate::report::{some, ImportReport};
 use crate::space::rigid;
+use crate::Error;
 
 const LOST: &str = "do not say which bone they follow; the first one is used. Give the empty a \
      custom property \"bone\" with the bone's name, or parent it to the bone";
@@ -27,8 +28,9 @@ pub struct Found {
 }
 
 /// The attachments of the shown scene, the recorded ones first and in
-/// their order: the engine knows them by number.
-pub fn all(cx: &Context<'_>, record: Option<&Record>) -> Vec<Found> {
+/// their order: the engine knows them by number. One past what a model's
+/// numbers hold is refused: it would be written as `inf`.
+pub fn all(cx: &Context<'_>, record: Option<&Record>) -> Result<Vec<Found>, Error> {
     let gltf = &cx.doc.gltf;
     let recorded = record.map_or(&[][..], |r| &r.attachments);
     let name = |a: &RecordedAttachment| format!("{ATTACHMENT}{}", a.name);
@@ -41,11 +43,16 @@ pub fn all(cx: &Context<'_>, record: Option<&Record>) -> Vec<Found> {
         let name = &plain.name(&gltf.nodes[i].name)[ATTACHMENT.len()..];
         let place = known.get(name).copied();
         let mut found = one(cx, i, place.map(|p| &recorded[p]));
+        let mut placed = found.item.local.iter().flatten();
+        if !placed.all(|x| x.is_finite()) {
+            let why = format!("Attachment {name:?} is too far away for Source");
+            return Err(Error::Invalid(why));
+        }
         found.item.name = names.unique(name, "attachment");
         out.push((place.unwrap_or(usize::MAX), found));
     }
     out.sort_by_key(|f| f.0);
-    out.into_iter().map(|f| f.1).collect()
+    Ok(out.into_iter().map(|f| f.1).collect())
 }
 
 /// The attachments themselves, with a warning for those that follow a

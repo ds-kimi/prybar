@@ -64,7 +64,7 @@ fn shapes(
     let like = opts.like.as_ref().filter(|_| known.is_none());
     let like = like.map(|l| like::layout(l));
     let body_parts = parts::parts(cx, known.or(like.as_ref()))?;
-    let attachments = attach::all(cx, known);
+    let attachments = attach::all(cx, known)?;
     let pieces = physics::all(cx)?;
     Ok((
         body_parts,
