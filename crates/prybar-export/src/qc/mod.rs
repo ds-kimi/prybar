@@ -4,6 +4,7 @@
 mod anim;
 mod flex;
 mod fmt;
+mod keyvalues;
 mod model;
 mod model_name;
 mod names;

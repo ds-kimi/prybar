@@ -12,6 +12,22 @@ const FRICTION: [&str; 5] = [
     "animfrictiontimeout",
 ];
 
+/// Past this many convex pieces studiomdl gives up on a concave model and
+/// wraps it whole, unless `$maxconvexpieces` allows more.
+const MAX_PIECES: usize = 40;
+
+/// What holds for every solid: studiomdl repeats `$drag` in each.
+pub fn whole(s: &mut String, phy: &Physics) {
+    let mut solids = phy.blocks.iter().filter(|b| b.name == "solid");
+    if let Some(drag) = solids.find_map(|b| b.get("drag")) {
+        let _ = writeln!(s, "  $drag {}", text_num(drag));
+    }
+    let pieces = phy.solids.iter().map(|x| x.pieces.len()).max();
+    if let Some(pieces) = pieces.filter(|&n| n > MAX_PIECES) {
+        let _ = writeln!(s, "  $maxconvexpieces {pieces}");
+    }
+}
+
 /// What a ragdoll says beside its solids and joints: which solids collide
 /// with each other, merged joints and the friction of a dying animation.
 pub fn write(s: &mut String, phy: &Physics) {

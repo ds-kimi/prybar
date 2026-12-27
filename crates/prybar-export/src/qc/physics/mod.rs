@@ -42,11 +42,7 @@ fn edit_params(s: &mut String, phy: &Physics) {
     if let Some(mass) = get("totalmass") {
         let _ = writeln!(s, "  $mass {}", text_num(mass));
     }
-    // One command for the whole file: studiomdl repeats it in each solid.
-    let solids = phy.blocks.iter().filter(|b| b.name == "solid");
-    if let Some(drag) = solids.filter_map(|b| b.get("drag")).next() {
-        let _ = writeln!(s, "  $drag {}", text_num(drag));
-    }
+    rules::whole(s, phy);
     let concave = phy.solids.iter().any(|x| x.pieces.len() > 1);
     if concave || get("concave") == Some("1") {
         s.push_str("  $concave\n");
