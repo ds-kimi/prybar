@@ -9,7 +9,7 @@ use serde_json::json;
 
 pub fn reply<T: Serialize>(result: prybar_service::Result<T>) -> CallToolResult {
     match result.map(|v| serde_json::to_value(v)) {
-        Ok(Ok(value)) => CallToolResult::structured(value),
+        Ok(Ok(value)) => CallToolResult::structured(crate::object::object(value)),
         Ok(Err(e)) => failure(&ServiceError::Tool(format!("encoding the result: {e}"))),
         Err(e) => failure(&e),
     }

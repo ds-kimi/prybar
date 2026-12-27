@@ -72,14 +72,18 @@ The agent guides are compiled into the server and served as Markdown resources (
   instructions say so. The server never replaces itself. Off with
   `PRYBAR_NO_UPDATE_CHECK=1` or `CI`.
 
-- Every path is absolute. Windows UNC and device paths (`\host\share`,
-  `\?\UNC\...`, `\.\pipe\...`) are refused: opening one leaks NTLM
+- Every path is absolute. Windows UNC and device paths (`\\host\share`,
+  `\\?\UNC\...`, `\\.\pipe\...`) are refused: opening one leaks NTLM
   credentials.
 - Workshop spec `preview` and `content` paths must be absolute too.
 - Write tools that change what others see or the user's settings
   (`publish_workshop` without `dry_run`, `privacy` with `set` or
-  `clear_log`) need `confirm: true`, and so does `import_model` with
-  `overwrite`, which loses hand edits.
+  `clear_log`) need `confirm: true`, and so do `edit_skin_file` and
+  every `overwrite` or `force`, which replace files. `config_set` and
+  `games_list` with `save` write the config file and take no `confirm`.
+- `decode_texture` and `render_model` write only a `.png` `out`; an
+  existing one is replaced.
+- A result that is a list comes as `{ "items": [...] }`.
 - `config_set` cannot set `studiomdl` or `hlmv` (unknown fields are
   refused). `compile_model`/`view_model` run those paths and
   `unpack_package` can write files anywhere, so a prompt-injected agent

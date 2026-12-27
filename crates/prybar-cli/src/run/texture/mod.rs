@@ -5,7 +5,7 @@ mod skin;
 
 pub use skin::skin;
 
-use super::pretty;
+use super::{png_out, pretty};
 use crate::cli::TextureArgs;
 use crate::output::Output;
 use prybar_service::texture;
@@ -25,6 +25,9 @@ pub fn texture(a: &TextureArgs, out: &Output) -> Result<u8> {
         return Ok(0);
     }
     let dest = a.out.as_deref().unwrap_or(input);
+    if !is_vtf(dest) {
+        png_out(dest)?;
+    }
     match (&a.material, is_vtf(dest)) {
         (Some(m), false) => out.emit(
             &texture::export_material(&a.input, m, a.level, dest)?,

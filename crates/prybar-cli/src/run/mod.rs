@@ -48,6 +48,17 @@ fn pretty<T: serde::Serialize>(value: &T) -> String {
     serde_json::to_string_pretty(value).map_or_else(|e| format!("{e}\n"), |s| s + "\n")
 }
 
+/// PNG bytes under another extension are a broken file, and `-o` naming
+/// the model or texture itself would destroy it.
+fn png_out(out: &std::path::Path) -> Result<()> {
+    match out.extension() {
+        Some(e) if !e.eq_ignore_ascii_case("png") => Err(prybar_service::ServiceError::Usage(
+            format!("--out: `{}` must end in .png", out.display()),
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// Nothing done: the failures' shared code (not found, invalid...) or 4
 /// when they differ. Some done: 7, so scripts can tell "some output is
 /// usable" from "none is".

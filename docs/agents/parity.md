@@ -1,6 +1,6 @@
 # GUI, CLI and MCP parity
 
-Everything the desktop app does can be done from the CLI (`prybar --json ...`) and the MCP server (`prybar-mcp`). All three call `prybar-service`, so the same input gives the same result. Writes that others see or that change the user's settings need `confirm: true` in MCP.
+Everything the desktop app does can be done from the CLI (`prybar --json ...`) and the MCP server (`prybar-mcp`). All three call `prybar-service`, so the same input gives the same result. Writes that others see, change the analytics choice or replace the user's files need `confirm: true` in MCP; `config_set` takes none.
 
 | Feature | GUI | CLI | MCP |
 |---|---|---|---|
