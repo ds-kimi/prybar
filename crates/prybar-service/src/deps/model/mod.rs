@@ -1,10 +1,14 @@
+mod place;
+
+pub(super) use place::tree_key;
+
 use super::walk::{located, Walk};
 use super::{companion, material, sound, Dep, Kind};
 use crate::source::{Batch, Origin};
-use crate::texture::{normalize, tree_root, Sources};
+use crate::texture::Sources;
 use crate::Result;
+use place::{game_path, read};
 use prybar_mdl::ModelIr;
-use std::path::Path;
 
 /// `$includemodel` chains deeper than this are cut; real ones are 2 or 3.
 const MAX_DEPTH: usize = 16;
@@ -13,7 +17,7 @@ const MAX_DEPTH: usize = 16;
 /// companions win over a game copy of the same path), then walked.
 pub(super) fn root(walk: &mut Walk, sources: &Sources, batch: &Batch, stem: &str) -> Result<()> {
     let origin = batch.package.as_ref().map_or(Origin::Disk, Origin::Package);
-    let ir = crate::model::load(origin, stem)?;
+    let ir = read(origin, stem)?;
     let path = game_path(batch, stem, &ir);
     let disk = batch.package.is_none().then_some(stem);
     if walk.models.contains(&path) {
@@ -29,31 +33,6 @@ pub(super) fn root(walk: &mut Walk, sources: &Sources, batch: &Batch, stem: &str
         body(walk, sources, &ir, &path, 0);
     }
     Ok(())
-}
-
-/// The path the game loads the model by: below the folder that holds
-/// `models/`, the package entry, or (for a model outside any tree) the
-/// name the model stores for itself.
-fn game_path(batch: &Batch, stem: &str, ir: &ModelIr) -> String {
-    let file = format!("{stem}.mdl");
-    if batch.package.is_some() {
-        return normalize(&file);
-    }
-    let disk = Path::new(&file);
-    let rel = tree_root(disk).and_then(|r| disk.strip_prefix(r).ok().map(Path::to_path_buf));
-    if let Some(rel) = rel {
-        return normalize(&rel.to_string_lossy());
-    }
-    let own = Path::new(&file).file_name().map(|n| n.to_string_lossy());
-    let name = match normalize(&ir.name) {
-        n if n.is_empty() => normalize(&own.unwrap_or_default()),
-        n => n,
-    };
-    let name = name.strip_prefix("models/").unwrap_or(&name).to_owned();
-    match name.ends_with(".mdl") {
-        true => format!("models/{name}"),
-        false => format!("models/{name}.mdl"),
-    }
 }
 
 fn body(walk: &mut Walk, sources: &Sources, ir: &ModelIr, path: &str, depth: usize) {

@@ -1,4 +1,4 @@
-use super::{stage, Dep, DepFailure, DepOrigin, DepsOptions};
+use super::{stage, stock, Dep, DepFailure, DepOrigin, DepsOptions};
 use crate::package::Format;
 use crate::{Result, ServiceError};
 use serde::Serialize;
@@ -59,7 +59,8 @@ pub fn bundle(req: &BundleRequest) -> Result<BundleReport> {
         )));
     }
     let report = super::deps(&req.models, &req.deps)?;
-    let (keep, skipped) = select(&report.files, format, req.skip_game);
+    let games = req.skip_game.then(|| stock::folders(&req.deps));
+    let (keep, skipped) = select(&report.files, format, games.as_deref());
     // The first model's name titles a GMA, as a modder would name it.
     let title = report.models.first().and_then(|m| Path::new(m).file_stem());
     let title = title.map_or("bundle".into(), |t| t.to_string_lossy());
@@ -92,12 +93,18 @@ fn format_of(out: &Path) -> Result<BundleFormat> {
 
 /// The files that go in, and why the others found do not. Missing files
 /// and sound script names have nothing to copy.
-fn select(files: &[Dep], format: BundleFormat, skip_game: bool) -> (Vec<&Dep>, Vec<Skipped>) {
+///
+/// `games` are the folders whose content stays out, if it is to.
+fn select<'a>(
+    files: &'a [Dep],
+    format: BundleFormat,
+    games: Option<&[PathBuf]>,
+) -> (Vec<&'a Dep>, Vec<Skipped>) {
     let (mut keep, mut skipped) = (Vec::new(), Vec::new());
     for d in files {
         let reason = match d.origin {
             DepOrigin::Missing | DepOrigin::NotAFile => continue,
-            DepOrigin::GameFolder | DepOrigin::GameVpk if skip_game => Some("stock game content"),
+            _ if games.is_some_and(|g| stock::is_stock(d, g)) => Some("stock game content"),
             _ if format == BundleFormat::Gma => prybar_gma::rejection(&d.path),
             _ => None,
         };

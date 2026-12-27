@@ -3,6 +3,7 @@
 
 mod expand;
 mod files;
+mod groups;
 mod model_ref;
 mod origin;
 mod packed;
@@ -10,6 +11,7 @@ mod wildcard;
 
 pub use expand::{expand, Batch};
 pub(crate) use files::files;
+pub(crate) use groups::is_group;
 pub use model_ref::ModelRef;
 pub use origin::Origin;
 pub use packed::mdl_stem;

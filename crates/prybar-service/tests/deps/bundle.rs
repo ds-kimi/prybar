@@ -4,7 +4,7 @@ use prybar_service::deps::{bundle, deps, BundleFormat, BundleRequest};
 use prybar_service::ExitCode;
 use std::path::Path;
 
-fn request(src: &Path, game: &Path, out: &Path) -> BundleRequest {
+pub fn request(src: &Path, game: &Path, out: &Path) -> BundleRequest {
     BundleRequest {
         models: vec![src.join("models/test/box.mdl").to_string_lossy().into()],
         out: out.to_path_buf(),

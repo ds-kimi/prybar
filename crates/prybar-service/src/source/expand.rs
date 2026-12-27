@@ -1,5 +1,5 @@
 use super::packed::{mdl_stem, packed, packed_root};
-use super::{files, ModelRef};
+use super::{files, groups, ModelRef, Origin};
 use crate::package::Package;
 use crate::{Result, ServiceError};
 use std::path::Path;
@@ -30,6 +30,8 @@ pub fn expand(arg: &str, recursive: bool) -> Result<Batch> {
             (Some(package), stems, packed_root(&inner))
         }
     };
+    let origin = package.as_ref().map_or(Origin::Disk, Origin::Package);
+    let stems = groups::without_groups(origin, stems);
     if stems.is_empty() {
         return Err(ServiceError::NotFound(format!("no .mdl matches {arg}")));
     }

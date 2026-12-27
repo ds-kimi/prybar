@@ -74,7 +74,8 @@ fn unique(taken: &mut HashSet<String>, base: PathBuf) -> PathBuf {
 pub fn key(origin: Origin, stem: &str) -> String {
     let real = match origin {
         Origin::Disk => std::fs::canonicalize(format!("{stem}.mdl")).ok(),
-        Origin::Package(p) => Some(p.path().join(stem)),
+        // `./a.vpk` and `a.vpk` are one package.
+        Origin::Package(p) => std::path::absolute(p.path()).ok().map(|p| p.join(stem)),
     };
     let real = real.as_ref().and_then(|p| p.to_str()).unwrap_or(stem);
     real.replace('\\', "/").to_lowercase()

@@ -1,3 +1,5 @@
+mod groups;
+
 use super::walk::Walk;
 use super::{Dep, Kind};
 use crate::texture::{Located, Place, Sources};
@@ -47,9 +49,12 @@ pub(super) fn companions(
     ir: &ModelIr,
 ) {
     let stem = path.strip_suffix(".mdl").unwrap_or(path);
-    // GoldSrc keeps textures in `<name>t.mdl` and has no other companions.
+    // GoldSrc keeps textures in `<name>t.mdl` and long animations in groups.
     let goldsrc: &[&str] = &["t.mdl"];
     let suffixes = if ir.version <= 14 { goldsrc } else { &SUFFIXES };
+    if ir.version <= 14 {
+        groups::groups(walk, sources, path, disk);
+    }
     let mut found = Vec::new();
     for s in suffixes {
         if let Some(at) = own(sources, path, disk, s) {
