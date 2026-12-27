@@ -15,14 +15,15 @@ pub struct ListReport {
     pub truncated: bool,
 }
 
-/// Entries sorted by path, optionally filtered by a wildcard and capped:
-/// a game VPK holds tens of thousands of files.
+/// Entries sorted by path, optionally filtered by a wildcard (with either
+/// slash) and capped: a game VPK holds tens of thousands of files.
 pub fn list(path: &Path, filter: Option<&str>, limit: Option<usize>) -> Result<ListReport> {
     let pkg = Package::open(path)?;
+    let filter = filter.map(|f| f.replace('\\', "/"));
     let mut entries: Vec<EntryInfo> = pkg
         .entries()
         .into_iter()
-        .filter(|e| filter.is_none_or(|f| matches(f, &e.path)))
+        .filter(|e| filter.as_ref().is_none_or(|f| matches(f, &e.path)))
         .collect();
     entries.sort_by(|a, b| a.path.cmp(&b.path));
     let total = entries.len();
