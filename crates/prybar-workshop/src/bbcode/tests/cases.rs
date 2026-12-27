@@ -45,3 +45,13 @@ fn values_and_broken_tags() {
     assert_eq!(parse("[*]no list"), vec![text("[*]no list")]);
     assert_eq!(parse("[code]open"), vec![text("[code]open")]);
 }
+
+/// Steam's help writes a rule with a closing tag; one with no rule
+/// before it is text like any other.
+#[test]
+fn a_rule_may_be_closed() {
+    let want = vec![text("a"), Node::Rule, text("b")];
+    assert_eq!(parse("a[hr][/hr]b"), want);
+    assert_eq!(parse("a[hr]b"), want);
+    assert_eq!(parse("a[/hr]"), vec![text("a[/hr]")]);
+}

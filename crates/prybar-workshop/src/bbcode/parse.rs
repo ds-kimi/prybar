@@ -51,6 +51,11 @@ impl Tree {
     /// and left open turn back into text. A closing tag with nothing to
     /// close is text.
     fn close(&mut self, tag: Tag, raw: &str) {
+        // Steam's own help writes a rule as `[hr][/hr]`.
+        let last = self.stack.last().and_then(|f| f.kids.last());
+        if tag == Tag::Rule && last == Some(&Node::Rule) {
+            return;
+        }
         let Some(at) = self.stack.iter().rposition(|f| f.tag == Some(tag)) else {
             return self.push(Node::Text(raw.to_owned()));
         };
