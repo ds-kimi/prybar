@@ -62,9 +62,10 @@ async fn decompile_model_writes_files_and_caps_inputs() {
 async fn unc_and_device_paths_are_refused() {
     let c = connect().await;
     for model in [
-        r"\host\share\a.mdl",
-        r"\?\UNC\host\share\a.mdl",
-        r"\.\pipe\x",
+        "//host/share/a.mdl",
+        r"\\host\share\a.mdl",
+        r"\\?\UNC\host\share\a.mdl",
+        r"\\.\pipe\x",
     ] {
         let (err, v) = call(&c, "inspect_model", json!({ "model": model })).await;
         assert!(err && v["kind"] == "usage", "{model} -> {v}");
