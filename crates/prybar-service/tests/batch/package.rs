@@ -3,10 +3,10 @@ use prybar_service::model::{decompile, DecompileOptions};
 use prybar_service::ops::{pack, PackRequest};
 use std::path::Path;
 
-/// `<dir>/<name>` with one model in it.
+/// `<dir>/<name>` with two models in it.
 fn addon(dir: &Path, name: &str) -> String {
     let (src, out) = (dir.join("src"), dir.join(name));
-    tree::write(&src, "models/box.mdl", &tree::model(None));
+    tree::tree(&src);
     let req = PackRequest {
         src,
         out: out.clone(),
@@ -28,5 +28,5 @@ fn one_package_named_in_two_ways_is_decompiled_once() {
     };
     // Its number does not make it one of the data archives of a VPK.
     let r = decompile(&[addon, again], &opts, &|_| {}).unwrap();
-    assert_eq!((r.models.len(), r.warnings.len()), (1, 1), "{r:#?}");
+    assert_eq!((r.models.len(), r.warnings.len()), (2, 2), "{r:#?}");
 }
