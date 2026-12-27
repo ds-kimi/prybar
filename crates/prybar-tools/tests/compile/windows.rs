@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use prybar_tools::compile::{compile_streamed, CompileReport};
 use prybar_tools::runner::Runner;
@@ -45,4 +45,20 @@ fn outputs_past_the_kept_log_are_reported() {
     let report = run(tmp.path(), body, false);
     assert!(report.success);
     assert_eq!(report.outputs, ["C:/g/models/x.mdl"]);
+}
+
+/// studiomdl does not say that it wrote the collision; one of an earlier
+/// compile is not its work.
+#[test]
+fn collision_of_this_compile_is_an_output() {
+    let tmp = tempfile::tempdir().unwrap();
+    let old = std::fs::File::create(tmp.path().join("old.phy")).unwrap();
+    let hour = Duration::from_secs(3600);
+    old.set_modified(SystemTime::now() - hour).unwrap();
+    let body =
+        "@echo x>new.phy\r\n@echo writing %cd%\\new.mdl:\r\n@echo writing %cd%\\old.mdl:\r\n";
+    let report = run(tmp.path(), body, false);
+    let phy = report.outputs.iter().filter(|o| o.ends_with(".phy"));
+    let names: Vec<_> = phy.map(|p| Path::new(p).file_name().unwrap()).collect();
+    assert_eq!(names, ["new.phy"], "{}", report.log);
 }

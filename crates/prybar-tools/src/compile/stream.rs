@@ -29,6 +29,7 @@ pub fn compile_streamed(
     on_line: &mut dyn FnMut(&str),
     cancel: &AtomicBool,
 ) -> Result<CompileReport, ToolError> {
+    let kept = Kept::new(game_dir);
     let mut child = compile_command(runner, studiomdl, game_dir, qc)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -45,7 +46,7 @@ pub fn compile_streamed(
     if let Some(err) = child.stderr.take() {
         pipe(err, tx);
     }
-    pump(&mut child, Kept::new(game_dir), &rx, on_line, cancel)
+    pump(&mut child, kept, &rx, on_line, cancel)
 }
 
 /// Reads one pipe on its own thread so neither stream blocks the other.

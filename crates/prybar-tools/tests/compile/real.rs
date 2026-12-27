@@ -11,6 +11,11 @@ const SMD: &str = "version 1\nnodes\n0 \"root\" -1\nend\nskeleton\ntime 0\n\
 0 0 0 0 0 0 1 0 0\n0 10 0 0 0 0 1 1 0\n0 0 10 0 0 0 1 0 1\nend\n";
 const QC: &str = "$modelname \"prybar_test/tri.mdl\"\n$cdmaterials \"models/prybar_test\"\n\
 $body \"body\" \"tri.smd\"\n$sequence \"idle\" \"tri.smd\"\n";
+/// The other sides of a corner: a flat triangle has no hull.
+const SIDES: &str = "prybar_tri\n\
+0 0 0 0 0 -1 0 0 0\n0 10 0 0 0 -1 0 1 0\n0 0 10 0 0 -1 0 0 1\n\
+prybar_tri\n0 0 0 0 0 -1 0 0 0\n0 0 10 0 0 -1 0 1 0\n0 10 0 0 0 -1 0 0 1\n\
+prybar_tri\n0 10 0 0 1 1 1 0 0\n0 0 0 10 1 1 1 1 0\n0 0 10 0 1 1 1 0 1\nend\n";
 
 fn write_sources(dir: &Path) {
     std::fs::write(dir.join("tri.smd"), SMD).unwrap();
@@ -41,7 +46,7 @@ fn compiles_one_triangle_with_gmod_studiomdl() {
 }
 
 /// Every file on disk is an output, by its real path: studiomdl has its
-/// own line for the `.vtx`, names the `.ani` from the game folder and
+/// own line for the `.vtx`, none for the `.phy`, names the `.ani` from the game folder and
 /// prints accents in the code page of the PC, not as UTF-8.
 #[test]
 fn outputs_are_the_files_on_disk() {
@@ -55,7 +60,9 @@ fn outputs_are_the_files_on_disk() {
     std::fs::create_dir(&dir).unwrap();
     write_sources(&dir);
     let qc = dir.join("tri.qc");
-    let more = "$animblocksize 1\n$sequence \"b\" \"tri.smd\" loop\n";
+    let hull = SMD.strip_suffix("end\n").unwrap();
+    std::fs::write(dir.join("hull.smd"), format!("{hull}{SIDES}")).unwrap();
+    let more = "$animblocksize 1\n$sequence \"b\" \"tri.smd\" loop\n$collisionmodel \"hull.smd\"\n";
     std::fs::write(&qc, format!("{QC}{more}")).unwrap();
     let game = dir.join("game");
     let report = compile(&Runner::Native, &studiomdl, &game, &qc).unwrap();

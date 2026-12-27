@@ -1,6 +1,8 @@
 use std::path::Path;
 use std::process::Stdio;
+use std::time::SystemTime;
 
+use super::collision::with_collision;
 use super::{compile_command, parse_log, CompileReport};
 use crate::runner::Runner;
 use crate::ToolError;
@@ -15,6 +17,7 @@ pub fn compile(
     game_dir: &Path,
     qc: &Path,
 ) -> Result<CompileReport, ToolError> {
+    let since = SystemTime::now();
     let output = compile_command(runner, studiomdl, game_dir, qc)
         .stdin(Stdio::null())
         .output()
@@ -26,7 +29,7 @@ pub fn compile(
     log.push_str(&String::from_utf8_lossy(&output.stderr));
     // Parse before truncating so a late ERROR still fails the report.
     let (errors, warnings) = parse_log(&log);
-    let outputs = super::log::outputs(&log, game_dir);
+    let outputs = with_collision(super::log::outputs(&log, game_dir), since);
     truncate(&mut log);
     Ok(CompileReport {
         success: output.status.success() && errors.is_empty(),

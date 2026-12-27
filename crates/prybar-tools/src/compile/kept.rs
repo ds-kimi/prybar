@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitStatus;
+use std::time::SystemTime;
 
+use super::collision::with_collision;
 use super::log::outputs;
 use super::{parse_log, CompileReport, LogLine};
 
@@ -13,6 +15,8 @@ const MAX_LOG: usize = 4 << 20;
 #[derive(Default)]
 pub struct Kept {
     game_dir: PathBuf,
+    /// When the compile began.
+    since: Option<SystemTime>,
     lines: usize,
     log: String,
     errors: Vec<LogLine>,
@@ -25,6 +29,7 @@ impl Kept {
     pub fn new(game_dir: &Path) -> Self {
         Kept {
             game_dir: game_dir.to_path_buf(),
+            since: Some(SystemTime::now()),
             ..Default::default()
         }
     }
@@ -49,7 +54,7 @@ impl Kept {
             exit_code: status.code(),
             errors: self.errors,
             warnings: self.warnings,
-            outputs: self.outputs,
+            outputs: with_collision(self.outputs, self.since.unwrap_or(SystemTime::UNIX_EPOCH)),
             log: self.log,
         }
     }
