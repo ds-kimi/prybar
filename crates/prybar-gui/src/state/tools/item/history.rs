@@ -20,8 +20,9 @@ impl AppState {
         let h = &mut self.tools.item.history;
         match h.get(&id) {
             None | Some(History::Failed(_)) => drop(h.insert(id, History::Waiting(0))),
-            Some(History::Waiting(_) | History::Busy { .. }) => {}
-            Some(History::Loading(_) | History::Ready(_)) => return,
+            Some(History::Waiting(_)) => {}
+            // Its own timer is running; a new click must not cut it short.
+            Some(History::Busy { .. } | History::Loading(_) | History::Ready(_)) => return,
         }
         let timer = cx.background_executor().timer(delay);
         cx.spawn(async move |this, cx| {
@@ -46,12 +47,10 @@ impl AppState {
         cx.notify();
     }
 
-    fn fetch_history(&mut self, id: u64, cx: &mut Context<Self>) {
+    pub(super) fn fetch_history(&mut self, id: u64, cx: &mut Context<Self>) {
         let v = &mut self.tools.item;
-        let attempt = match v.history.get(&id) {
-            Some(History::Waiting(a)) => *a,
-            Some(History::Busy { attempt, .. }) => *attempt,
-            _ => return,
+        let Some(&History::Waiting(attempt)) = v.history.get(&id) else {
+            return;
         };
         // Another request is out: this one waits for it (see `got`).
         if v.selected != Some(id) || v.fetching {
@@ -87,7 +86,7 @@ impl AppState {
         v.fetching = false;
         v.history.insert(id, next);
         if let Some(w) = wait {
-            self.plan_history(id, w, cx);
+            self.ask_after(id, attempt + 1, w, cx);
         }
         let v = &self.tools.item;
         // The selection moved while this one was out: its turn now.

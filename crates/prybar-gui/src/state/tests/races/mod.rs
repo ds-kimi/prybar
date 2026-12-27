@@ -2,6 +2,7 @@
 
 mod export;
 mod games;
+mod history;
 mod open;
 mod publish;
 mod runs;
