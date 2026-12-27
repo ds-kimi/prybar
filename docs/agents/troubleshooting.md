@@ -54,7 +54,7 @@ Read each model's `warnings`, `fixes` and `notes` first. A texture edit that doe
 
 ## Workshop
 
-`built without the workshop feature`: use a release build or rebuild with `--features workshop`. `Library not loaded: libsteam_api`: the Steam API library must sit next to the binary (release archives ship it). `prybar publish --status 4000` names what is missing. `steam: ...`: Steam must be running and signed in. Run with `--dry-run` first: it validates without contacting Steam. Visibility defaults to `private`. The GUI publish page shows only supported games installed on this machine (`prybar publish --games` lists them); a game in a Steam library prybar did not find can be added in Settings or with `prybar config`.
+`built without the workshop feature`: use a release build or rebuild with `--features workshop`. `Library not loaded: libsteam_api`: the Steam API library must sit next to the binary (release archives ship it). `prybar publish --status 4000` names what is missing. `steam: ...`: Steam must be running and signed in. Run with `--dry-run` first: it validates without contacting Steam. Visibility defaults to `private`. The GUI publish page shows only supported games installed on this machine (`prybar publish --games` lists them); a game in a Steam library prybar did not find can be added in Settings, in the config file or with MCP `config_set`.
 
 ## Updates
 

@@ -28,7 +28,7 @@ When nothing was decompiled, exported or imported the run exits with the failure
 | `inputs: expected 1 to 64 items` | send at most 64 inputs per `decompile_model`, `export_model` or `import_model` call |
 | `format: `V` is not valid, use glb or gltf` / `units: ... use meters or source` | `export_model` takes only those values |
 | `units: ... use meters or source` / `up: ... use y or z` | `import_model` takes only those values |
-| `compile needs a game: name one of the configured games` | MCP `compile` without `game`; the CLI refuses `import --compile` without `-g` first, exit 2 with `the following required arguments were not provided: --game <GAME>` on stderr |
+| `compile needs a game: name one of the configured games` | MCP `compile` without `game`; the CLI refuses `import --compile` without `-g` first, exit 2 with `the following required arguments were not provided: --game <GAME>` |
 | `name is for one model, ...` / `a QC to keep (like) is for one model, ...` | `name` and a `.qc` as `like` take one input: import the files one by one |
 | `the QC to keep (like) has its own $modelname: ...` | leave out `name`, or edit the QC |
 | `fps and scale must be numbers above 0` | fix `--fps` / `--scale` |
@@ -40,6 +40,7 @@ When nothing was decompiled, exported or imported the run exits with the failure
 | import warning `$includemodel <path>: ...: animations the file has from there become the model's own` | the file lost its custom properties and the shared model was not found: name the game with `--game`, or export from Blender with Custom Properties on |
 | import warning `The skeleton is N times the size of the --like model's ...` | import without `--like`, or bring the file to the size of the original (`--scale`) |
 | warning `<model>.mdl: already exported in this run, skipped` | the model was named twice; its first file stands |
+| `--out: `V` must end in .png` / `out: ...` | `render`, `texture` to PNG, `render_model` and `decode_texture` write PNG: name a `.png` file |
 | `out: give a path, or set inline to true` | `render_model` needs `out` or `inline: true` |
 | `unknown VTF flag "X"; known: ...` | `texture --flag`, `encode_texture` `flags_set`/`flags_clear`: use a listed name or a number such as `0x200` |
 | `<out> exists; pass --overwrite to replace it` | `texture` / `encode_texture` never replace a file silently; MCP also needs `confirm: true` |
@@ -51,7 +52,6 @@ When nothing was decompiled, exported or imported the run exits with the failure
 | `<out> is a file or package; apply writes an addon folder` | `skin apply -o` must be a folder; pack it afterwards with `pack` or `bundle` |
 | `<out> already holds files apply did not write: ...; pass force` | `skin apply` refuses to replace files it did not make: pick an empty `-o` or pass `--force` |
 | `suffix "X": use 1 to 32 of a-z, 0-9 and _` | `skin apply --mode variant --suffix` |
-| `<file> is not a work file of <dir>` | `skin replace` / `skin revert` / `edit_skin_file` take a PNG listed in `skin.json` (`skin0/body.png`), not a `_uv.png` template or another file |
 | `edit_skin_file needs `confirm: true`` / `action: `V` is not valid, use replace or revert` / `image: replace needs the picture to use` | `edit_skin_file` drops the file's current pixels: ask the user, pass `confirm: true`, and give `image` for `replace` |
 | `materials/... for <model>` not found on revert | the original texture is no longer where extract found it (game not configured, model moved): configure the game or extract again |
 | `inline: size N is too big to return` | `inline` takes `size` up to 2048; write bigger images to `out` |
@@ -107,7 +107,7 @@ Entries in `case_collisions` differ only in letter case: on Windows the last one
 
 ### not_found (3)
 
-`not found: no .glb, .gltf or .blend matches <arg>` (`import`): the folder or wildcard holds none (`-r` for subfolders). `not found: <path>`: the model, package, QC, spec or the inner entry of `pkg:inner` does not exist. Use `list --filter` to see the real entry names. Also `not found: materials/<name>.vtf` (`texture --material`: no search root holds it; configure the game with `games --detect --save`) and `not found: Workshop item N among your items` (`workshop item`: wrong id or game, or not your item).
+`not found: no .glb, .gltf or .blend matches <arg>` (`import`): the folder or wildcard holds none (`-r` for subfolders). `not found: <path>`: the model, package, QC, spec or the inner entry of `pkg:inner` does not exist. Use `list --filter` to see the real entry names. Also `not found: materials/<name>.vtf` (`texture --material`: no search root holds it; configure the game with `games --detect --save`) `not found: <file> is not a work file of <dir>` (`skin replace`, `skin revert`, `edit_skin_file`: name a PNG listed in `skin.json`, such as `skin0/body.png`, not a `_uv.png` template or another file) and `not found: Workshop item N among your items` (`workshop item`: wrong id or game, or not your item).
 
 ### invalid_input (4)
 

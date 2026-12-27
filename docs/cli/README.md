@@ -133,7 +133,7 @@ failed model: exit 6 when none compiled, 7 when some did.
 ## Output
 
 `--json` prints exactly one JSON document on stdout; progress goes to
-stderr. Errors in JSON mode: `{"error": {"message": "...", "code": N}}`.
+stderr. Errors in JSON mode, bad arguments included: `{"error": {"message": "...", "code": N}}`.
 A batch never stops on a bad model: it lands in `failures` with its own
 code.
 
