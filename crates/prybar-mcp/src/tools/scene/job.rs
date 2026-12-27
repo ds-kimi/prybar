@@ -15,11 +15,7 @@ pub struct Job {
 
 pub fn job(a: &RenderArgs) -> prybar_service::Result<Job> {
     let model = guard::model_arg("model", &a.model)?;
-    let out = a
-        .out
-        .as_deref()
-        .map(|o| guard::absolute("out", o))
-        .transpose()?;
+    let out = a.out.as_deref().map(|o| guard::png("out", o)).transpose()?;
     let d = RenderOptions::default();
     let size = a.size.unwrap_or(d.size);
     if out.is_none() && !a.inline {

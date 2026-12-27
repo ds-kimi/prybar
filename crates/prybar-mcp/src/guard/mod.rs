@@ -4,9 +4,11 @@
 
 mod confirm;
 mod optional;
+mod png;
 
 pub use confirm::confirmed;
 pub use optional::optional_absolute;
+pub use png::png;
 
 use prybar_service::{Result, ServiceError};
 use std::path::{Path, PathBuf};

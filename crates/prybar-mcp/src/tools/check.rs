@@ -37,7 +37,7 @@ impl Prybar {
         )
     )]
     async fn decode_texture(&self, Parameters(a): Parameters<TextureArgs>) -> CallToolResult {
-        let out = match guard::absolute("out", &a.out) {
+        let out = match guard::png("out", &a.out) {
             Ok(o) => o,
             Err(e) => return failure(&e),
         };
