@@ -2,6 +2,7 @@
 
 mod arbitrary;
 mod deep;
+mod far;
 mod limits;
 mod moving;
 

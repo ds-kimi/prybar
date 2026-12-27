@@ -83,8 +83,10 @@ pub fn build(
     let order = order::order(&doc.gltf, tree, &joints, record);
     // The bone limit was checked, so a byte is enough.
     let of_node = order.iter().copied().zip(0u8..).collect();
+    let bones = bone::all(&doc.gltf, tree, (&order, &of_node), &binds.world, report);
+    joints::in_range(&bones)?;
     Ok(Skeleton {
-        bones: bone::all(&doc.gltf, tree, (&order, &of_node), &binds.world, report),
+        bones,
         skins: skins(doc, places, &of_node),
         of_node,
         unpose: binds.unpose,

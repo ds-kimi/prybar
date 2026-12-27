@@ -75,7 +75,7 @@ impl<'a> Accessor<'a> {
             let (mut low, mut high) = (0, indices.count);
             while low < high {
                 let middle = low + (high - low) / 2;
-                match (indices.get(middle)?[0] as usize).cmp(&i) {
+                match (indices.first(middle)? as usize).cmp(&i) {
                     Ordering::Less => low = middle + 1,
                     Ordering::Equal => return values.get(middle),
                     Ordering::Greater => high = middle,
