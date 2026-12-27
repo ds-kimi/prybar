@@ -28,6 +28,8 @@ fn shortcuts_do_not_change_the_choice(cx: &mut TestAppContext) {
     let vis = forms(&mut cx).publish.visibility;
     let b = cx.debug_bounds("pb-pub-visibility").expect("select drawn");
     cx.simulate_click(b.center(), Modifiers::none());
-    cx.simulate_keystrokes("escape ctrl-u");
-    assert_eq!(vis.read_with(&cx, |v, _| v.current()), 2);
+    cx.simulate_keystrokes("up up enter ctrl-u");
+    assert_eq!(vis.read_with(&cx, |v, _| v.current()), 0);
+    cx.simulate_keystrokes("u");
+    assert_eq!(vis.read_with(&cx, |v, _| v.current()), 3, "it has the keys");
 }
