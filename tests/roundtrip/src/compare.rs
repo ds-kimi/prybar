@@ -31,6 +31,7 @@ pub fn diff(original: &Metrics, rebuilt: &Metrics) -> Vec<String> {
         &original.materials,
         &rebuilt.materials,
     );
+    list(&mut out, "includes", &original.includes, &rebuilt.includes);
     shape(&mut out, original, rebuilt);
     out
 }

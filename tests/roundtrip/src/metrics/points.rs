@@ -19,3 +19,9 @@ pub fn points(ir: &ModelIr) -> Vec<(String, Vec<f32>)> {
     }
     out
 }
+
+/// As the game compares them: without case and with `/`.
+pub fn includes(ir: &ModelIr) -> Vec<String> {
+    let path = |m: &prybar_mdl::ir::IncludeModel| m.path.to_ascii_lowercase().replace('\\', "/");
+    ir.include_models.iter().map(path).collect()
+}

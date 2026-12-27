@@ -18,6 +18,8 @@ pub struct Metrics {
     /// Flex descs that a shape, a rule or an eyelid uses.
     pub flexes: usize,
     pub materials: Vec<String>,
+    /// Paths of the `$includemodel` files.
+    pub includes: Vec<String>,
     /// `(name, choices)` per body part.
     pub body_parts: Vec<(String, usize)>,
     /// Triangles over every choice, per LOD.
@@ -52,6 +54,7 @@ impl Metrics {
             sequences: rig::sequences(ir),
             flexes: flex::flexes(ir),
             materials,
+            includes: points::includes(ir),
             body_parts: body::parts(ir),
             lod_triangles: body::lod_triangles(ir),
             skins: rig::skins(ir),

@@ -9,6 +9,7 @@ fn small_vertex_drift_passes_but_renames_fail() {
         sequences: vec![("idle".into(), 1)],
         flexes: 0,
         materials: vec!["a".into()],
+        includes: Vec::new(),
         body_parts: vec![("body".into(), 1)],
         lod_triangles: vec![vertices / 3],
         skins: vec![vec!["a".into()]],
@@ -32,6 +33,7 @@ fn shape_changes_are_named() {
         sequences: Vec::new(),
         flexes: 0,
         materials: Vec::new(),
+        includes: Vec::new(),
         body_parts: vec![("body".into(), 2)],
         lod_triangles: vec![100, 50],
         skins: vec![vec!["a".into(), "b".into()]],
@@ -45,7 +47,6 @@ fn shape_changes_are_named() {
     assert!(diff(&base, &other).is_empty());
     other.bind[0][2] = f32::NAN;
     assert_eq!(diff(&base, &other).len(), 1);
-    other.bind[0][2] = 1.5;
     other.body_parts[0].1 = 1;
     other.lod_triangles.pop();
     other.skins[0].pop();
