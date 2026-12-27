@@ -43,6 +43,12 @@ fn read(d: &Dep, open: &mut HashMap<PathBuf, Package>) -> Result<Vec<u8>> {
 /// folder is removed whatever happens. `title` is set for a GMA, which
 /// needs an `addon.json`; a VPK would pack that file as content.
 pub(super) fn packed(deps: &[&Dep], out: &Path, title: Option<&str>) -> Result<Vec<String>> {
+    if deps.is_empty() {
+        let out = out.display();
+        return Err(ServiceError::Usage(format!(
+            "nothing to put in {out}: every file found is left out"
+        )));
+    }
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());

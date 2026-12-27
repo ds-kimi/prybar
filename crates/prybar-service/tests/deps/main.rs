@@ -7,6 +7,7 @@ mod include;
 mod over;
 mod over_tree;
 mod real;
+mod stock;
 mod support;
 mod tree;
 mod trees;
