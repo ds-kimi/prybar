@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 pub struct Links(pub BTreeMap<u64, PathBuf>);
 
 impl Links {
-    /// A missing or damaged file is an empty map: links are a
-    /// convenience, never a reason to fail.
+    /// A missing file is an empty map and a damaged line is skipped:
+    /// links are a convenience, never a reason to fail.
     pub fn load(file: &Path) -> Self {
         // One damaged line must not cost the others at the next save.
         let bytes = std::fs::read(file).unwrap_or_default();
