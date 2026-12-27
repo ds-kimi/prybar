@@ -43,7 +43,8 @@ impl Vtf {
     pub fn decode(&self, level: u8) -> Result<Image> {
         let (range, width, height) = layout::mip_range(&self.header, level)?;
         let data = self.bytes.get(range).ok_or(Error::Truncated)?;
-        let rgba = decode::rgba(self.header.format, data, width, height);
+        let mut rgba = decode::rgba(self.header.format, data, width, height);
+        decode::plain::unsign(self.header.format_id, &mut rgba);
         Ok(Image {
             width,
             height,

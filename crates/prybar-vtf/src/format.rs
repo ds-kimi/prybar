@@ -10,7 +10,8 @@ pub enum Format {
         bpp: usize,
         order: [Option<u8>; 4],
     },
-    /// 16-bit packed 5-6-5; `bgr` swaps red and blue.
+    /// 16-bit packed 5-6-5 with red in the high bits; `bgr` has blue
+    /// there instead.
     Rgb565 {
         bgr: bool,
     },
@@ -32,7 +33,9 @@ impl Format {
             1 => plain(4, [s(3), s(2), s(1), s(0)]),
             2 | 9 => plain(3, [s(0), s(1), s(2), n]),
             3 | 10 => plain(3, [s(2), s(1), s(0), n]),
-            4 => Format::Rgb565 { bgr: false },
+            // Valve names channels from the lowest bits up, so BGR565 is
+            // the usual layout (D3D's R5G6B5) and RGB565 the swapped one.
+            4 => Format::Rgb565 { bgr: true },
             // I8 and IA88 are grey: every color channel reads byte 0.
             5 => plain(1, [s(0), s(0), s(0), n]),
             6 => plain(2, [s(0), s(0), s(0), s(1)]),
@@ -43,7 +46,7 @@ impl Format {
             14 => Format::Dxt3,
             15 => Format::Dxt5,
             16 => plain(4, [s(2), s(1), s(0), n]),
-            17 => Format::Rgb565 { bgr: true },
+            17 => Format::Rgb565 { bgr: false },
             22 => plain(2, [s(0), s(1), n, n]),
             23 | 26 => plain(4, [s(0), s(1), s(2), s(3)]),
             _ => return None,
