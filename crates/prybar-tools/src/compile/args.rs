@@ -19,5 +19,6 @@ pub fn compile_command(runner: &Runner, studiomdl: &Path, game_dir: &Path, qc: &
         // $cd/$include paths in a QC are relative to the QC itself.
         cmd.current_dir(dir);
     }
+    crate::process::no_window(&mut cmd);
     cmd
 }

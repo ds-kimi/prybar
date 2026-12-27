@@ -4,6 +4,7 @@
 //! a lookup reads.
 
 mod check;
+mod quotes;
 mod span;
 #[cfg(test)]
 mod tests;
@@ -62,7 +63,7 @@ fn remove(text: &str, key: &str, blocks: &[Block]) -> String {
 fn replace(text: &str, p: &Pair<'_>, value: &str) -> String {
     let start = span::offset(text, p.value);
     let end = start + p.value.len();
-    let quoted = text[..start].ends_with('"');
+    let quoted = quotes::quoted(text, start);
     let bare_ok = !value.is_empty()
         && !value.contains(|c: char| c.is_whitespace() || matches!(c, '{' | '}' | '[' | ']'))
         && !value.contains("//");

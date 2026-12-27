@@ -20,9 +20,10 @@ pub fn config_get() -> Result<ConfigReport> {
 }
 
 /// Replaces the game of the same name (case-insensitive) or adds it, then
-/// saves. Tool paths left unset keep the old entry's values, so editing a
-/// detected game's folder does not lose its studiomdl and hlmv. A relative `game_dir` would resolve against whatever directory
-/// the caller happens to run in, so it is refused.
+/// saves. Tool paths and the packer left unset keep the old entry's values,
+/// so editing a detected game's folder does not lose them. A relative
+/// `game_dir` would resolve against whatever directory the caller
+/// happens to run in, so it is refused.
 pub fn config_set(mut game: Game) -> Result<ConfigReport> {
     if game.name.trim().is_empty() || !game.game_dir.is_absolute() {
         return Err(ServiceError::Usage(
@@ -36,6 +37,7 @@ pub fn config_set(mut game: Game) -> Result<ConfigReport> {
         {
             game.studiomdl = game.studiomdl.take().or_else(|| old.studiomdl.clone());
             game.hlmv = game.hlmv.take().or_else(|| old.hlmv.clone());
+            game.packer = game.packer.or(old.packer);
         }
         games.retain(|g| !g.name.eq_ignore_ascii_case(&game.name));
         games.push(game);

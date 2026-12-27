@@ -54,7 +54,11 @@ pub fn privacy(set: Option<bool>, clear_log: bool) -> Result<PrivacyReport> {
 
 /// Replaces only the `telemetry=` line so theme and list choices stay.
 fn write_choice(prefs: &Path, on: bool) -> Result<()> {
-    let text = std::fs::read_to_string(prefs).unwrap_or_default();
+    let text = match std::fs::read_to_string(prefs) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        // Writing over a file that cannot be read would lose the rest.
+        other => other.map_err(|e| ServiceError::io(prefs, e))?,
+    };
     let mut lines: Vec<&str> = text
         .lines()
         .filter(|l| !l.trim().starts_with("telemetry="))

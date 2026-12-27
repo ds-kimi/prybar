@@ -2,6 +2,7 @@
 //! structured errors and warnings.
 
 mod args;
+mod kept;
 mod log;
 mod report;
 mod run;

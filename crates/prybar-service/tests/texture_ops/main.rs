@@ -4,6 +4,7 @@
 
 mod encode;
 mod flags;
+mod hard;
 mod sizes;
 
 use prybar_service::texture::load_image;
