@@ -77,6 +77,7 @@ impl Forms {
             let text = file.display().to_string();
             self.import.input.update(cx, |i, cx| i.set_text(&text, cx));
         }
+        state.update(cx, |s, _| s.drop_stale_export());
         let s = state.read(cx);
         let (model, textures) = (
             crate::designs::wanted(s),

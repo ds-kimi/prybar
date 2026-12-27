@@ -1,6 +1,8 @@
 //! The update flow against a fake release source: button states, the
 //! restart path and a failed download, without network or install.
 
+mod staged;
+
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui::{Modifiers, TestAppContext};

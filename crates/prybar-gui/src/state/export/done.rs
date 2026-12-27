@@ -63,7 +63,10 @@ pub(super) fn exported(
 ) {
     let report = match result {
         Ok(r) => r,
-        Err(e) => return s.toast(ToastKind::Error, e, cx),
+        Err(e) => {
+            s.batch.export.fail(&e);
+            return s.toast(ToastKind::Error, e, cx);
+        }
     };
     for m in &report.models {
         s.batch.export.mark(&m.input, ItemState::Done);

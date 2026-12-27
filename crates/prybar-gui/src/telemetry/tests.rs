@@ -2,6 +2,8 @@
 //! leaves before the notice is answered, off deletes what waits, and the
 //! log shows every payload. No network.
 
+mod hook;
+
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 

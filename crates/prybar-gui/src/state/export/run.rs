@@ -34,10 +34,11 @@ impl AppState {
             background: Some([36, 38, 43, 255]),
             ..Default::default()
         };
+        let of = Some(arg.clone());
         let work = move || done::shot(&arg, &opts, &out);
-        let apply = |s: &mut AppState, r: Shot| {
+        let apply = move |s: &mut AppState, r: Shot| {
             let msg = format!("Rendered {}", r.file.display());
-            s.export.shot = Some(r);
+            s.export.shot = (s.model_arg() == of).then_some(r);
             msg
         };
         self.run_job(RENDER.into(), work, apply, cx);
@@ -45,14 +46,21 @@ impl AppState {
 
     /// Lists every file the input needs and where each was found.
     pub fn find_deps(&mut self, cx: &mut Context<Self>) {
-        let Some(arg) = self.input_arg() else { return };
+        let Some(arg) = self.input_arg().filter(|_| !self.is_running(DEPS)) else {
+            return;
+        };
+        let of = Some(arg.clone());
         let opts = DepsOptions {
             with: None,
             recursive: !self.batch.shallow,
             game_dirs: None,
         };
         let work = move || deps::deps(&[arg], &opts).map_err(|e| e.to_string());
-        let apply = |s: &mut AppState, r: deps::DepsReport| {
+        let apply = move |s: &mut AppState, r: deps::DepsReport| {
+            // A list of what another file needs says nothing here.
+            if s.input_arg() != of {
+                return String::new();
+            }
             let msg = format!("{} files, {} missing", r.files.len(), r.missing.len());
             s.export.deps = Some(r);
             msg
@@ -64,6 +72,7 @@ impl AppState {
     /// when `out` ends so.
     pub fn bundle_selected(&mut self, out: PathBuf, cx: &mut Context<Self>) {
         let Some(arg) = self.input_arg() else { return };
+        let of = Some(arg.clone());
         let req = BundleRequest {
             models: vec![arg],
             out,
@@ -76,13 +85,13 @@ impl AppState {
             overwrite: self.export.overwrite,
         };
         let work = move || deps::bundle(&req).map_err(|e| e.to_string());
-        let apply = |s: &mut AppState, r: deps::BundleReport| {
+        let apply = move |s: &mut AppState, r: deps::BundleReport| {
             let msg = format!(
                 "Bundled {} files, {} missing",
                 r.files.len(),
                 r.missing.len()
             );
-            s.export.bundled = Some(r);
+            s.export.bundled = (s.input_arg() == of).then_some(r);
             msg
         };
         self.run_job(BUNDLE.into(), work, apply, cx);

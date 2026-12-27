@@ -41,6 +41,8 @@ pub struct Panel {
     pub shot: Option<Shot>,
     pub deps: Option<DepsReport>,
     pub bundled: Option<BundleReport>,
+    /// The input `deps` and `bundled` are about, and the model of `shot`.
+    about: (Option<String>, Option<String>),
 }
 
 /// Job labels, also what the buttons check to wait.
