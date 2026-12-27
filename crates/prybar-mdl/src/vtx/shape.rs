@@ -21,6 +21,8 @@ pub struct Shape {
     pub strip_stride: usize,
     /// Group flag for static props, whose vertices are bare u16 ids.
     pub static_flag: u8,
+    /// Refuse a group whose strips do not cover its indices exactly.
+    pub strict: bool,
 }
 
 pub const V7: Shape = Shape {
@@ -33,6 +35,15 @@ pub const V7: Shape = Shape {
     strip: [0, 4, 18],
     strip_stride: 27,
     static_flag: 0,
+    strict: false,
+};
+
+/// Version 7 as CS:GO and its branch write it: a topology index count and
+/// offset end each strip group and strip, with no mark in the file.
+pub const V7_TOPOLOGY: Shape = Shape {
+    group_stride: 33,
+    strip_stride: 35,
+    ..V7
 };
 
 /// Three bone ids per vertex and unpacked, aligned headers.
@@ -46,6 +57,7 @@ pub const V107: Shape = Shape {
     strip: [0, 2, 9],
     strip_stride: 16,
     static_flag: 0x10,
+    strict: false,
 };
 
 /// Reads a count or index field in the width the version uses.

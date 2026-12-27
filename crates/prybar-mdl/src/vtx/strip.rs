@@ -28,6 +28,7 @@ fn group(r: &Source, at: usize, sh: &Shape, out: &mut Vec<[u16; 3]>) -> Result<(
         .collect::<prybar_io::Result<_>>()?;
     let [count_at, first_at, flags_at] = sh.strip;
     let strips = (int(r, at + sc, sh.narrow)?, r.read(at + so)?);
+    let mut left = indices.len();
     for s in table(r, at, strips.0, strips.1, sh.strip_stride)? {
         let first = usize::try_from(int(r, s + first_at, sh.narrow)?).unwrap_or(usize::MAX);
         let count = usize::try_from(int(r, s + count_at, sh.narrow)?).unwrap_or(usize::MAX);
@@ -40,8 +41,15 @@ fn group(r: &Source, at: usize, sh: &Shape, out: &mut Vec<[u16; 3]>) -> Result<(
             })?;
         // Strips may share index ranges, so emitted triangles are charged too.
         r.charge(slice.len() * 6)?;
+        left = left.wrapping_sub(count);
         let strip = r.read::<u8>(s + flags_at)? & STRIP_IS_TRISTRIP != 0;
         emit(slice, strip, &verts, out)?;
+    }
+    if sh.strict && left != 0 {
+        return Err(Error::Invalid {
+            what: "VTX strip group indices outside its strips",
+            value: left as i64,
+        });
     }
     Ok(())
 }
