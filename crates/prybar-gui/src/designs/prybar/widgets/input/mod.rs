@@ -17,7 +17,7 @@ mod view;
 
 use std::{cell::Cell, ops::Range, rc::Rc};
 
-use gpui::{px, Bounds, Context, EventEmitter, FocusHandle, Pixels};
+use gpui::{px, Bounds, Context, EventEmitter, FocusHandle, Pixels, Task};
 
 use buffer::Buffer;
 pub use step::any;
@@ -59,6 +59,10 @@ pub struct TextInput {
     dragging: bool,
     /// Text the input method is still composing, drawn underlined.
     marked: Option<Range<usize>>,
+    /// The bright half of the caret's blink, and what switches it while
+    /// the field has the focus.
+    lit: bool,
+    blink: Option<Task<()>>,
     /// How far a one-line field is slid left to keep the caret in view.
     scroll: Pixels,
     /// How far a multi-line field is scrolled down, and how far it can be.
@@ -88,6 +92,8 @@ impl TextInput {
             vmax: px(0.),
             followed: (usize::MAX, 0),
             touched: false,
+            lit: true,
+            blink: None,
         }
     }
 

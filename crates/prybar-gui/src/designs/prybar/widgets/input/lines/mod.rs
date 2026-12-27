@@ -2,6 +2,7 @@
 //! of a multi-line field breaks at a space to fit the width; the break
 //! is only drawn, the text never gets a newline from it.
 
+mod blink;
 mod rows;
 #[cfg(test)]
 mod tests;
