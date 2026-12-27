@@ -38,7 +38,7 @@ impl AppState {
         let work = move || done::shot(&arg, &opts, &out);
         let apply = move |s: &mut AppState, r: Shot| {
             let msg = format!("Rendered {}", r.file.display());
-            s.export.shot = Some(r).filter(|_| s.model_arg() == of);
+            s.export.shot = (s.model_arg() == of).then_some(r);
             msg
         };
         self.run_job(RENDER.into(), work, apply, cx);
@@ -91,7 +91,7 @@ impl AppState {
                 r.files.len(),
                 r.missing.len()
             );
-            s.export.bundled = Some(r).filter(|_| s.input_arg() == of);
+            s.export.bundled = (s.input_arg() == of).then_some(r);
             msg
         };
         self.run_job(BUNDLE.into(), work, apply, cx);
