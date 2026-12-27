@@ -2,6 +2,7 @@
 
 mod merge;
 mod remap;
+mod room;
 mod same;
 mod told;
 mod unused;

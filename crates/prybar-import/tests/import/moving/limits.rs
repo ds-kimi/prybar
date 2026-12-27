@@ -31,6 +31,21 @@ fn many(count: i32, parts: usize) -> ModelIr {
     ir
 }
 
+/// Sequences name animations by a 16 bit number.
+#[test]
+fn a_model_with_endless_animations_is_refused() {
+    let mut ir = living();
+    let file = whole(&ir);
+    let one = prybar_mdl::ir::Animation::default();
+    ir.animations.resize(40_000, one);
+    let opts = Options {
+        like: Some(Arc::new(ir)),
+        ..Options::default()
+    };
+    let merged = import(&file.glb(), &mut NoFiles, &opts);
+    assert!(matches!(merged, Err(Error::Limit(why)) if why.contains("40000 animations")));
+}
+
 /// studiomdl takes 511 on one body part and 255 on each of two, no more:
 /// every flexfile adds its base shape.
 #[test]

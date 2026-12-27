@@ -1,11 +1,16 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use prybar_gltf::convention::RecordedSequence;
 use prybar_mdl::ir::{ModelIr, Sequence};
 use prybar_scene::pose;
 
 use super::told::{tell, Told};
-use super::{remap, same::same, unused};
+use super::{
+    remap,
+    room::{lower, room},
+    same::same,
+    unused,
+};
 use crate::anim::{self, Clip};
 use crate::like::{rig::Chains, Bones};
 use crate::limits::{self, MAX_SEQUENCES};
@@ -24,15 +29,13 @@ pub fn merge(
     (bones, chains): (&Bones, &Chains),
     report: &mut ImportReport,
 ) -> Result<(), Error> {
+    room(like.animations.len(), clips.len())?;
     let mut file = Clips::new();
-    let new: Vec<&Clip> = clips
+    let theirs_too: HashSet<String> = like.sequences.iter().map(|s| lower(&s.name)).collect();
+    let new = clips
         .iter()
-        .filter(|c| {
-            like.sequences
-                .iter()
-                .all(|s| lower(&s.name) != lower(&c.name))
-        })
-        .collect();
+        .filter(|c| !theirs_too.contains(&lower(&c.name)));
+    let new: Vec<&Clip> = new.collect();
     file.extend(clips.iter().map(|c| (lower(&c.name), c)));
     let count = ("sequences", like.sequences.len() + new.len(), MAX_SEQUENCES);
     limits::check(report, count, "Remove unused actions in Blender.")?;
@@ -75,11 +78,6 @@ fn theirs(
         ir.sequences.push(seq);
     }
     tell(&told, report);
-}
-
-/// Sequence names are the same in any case.
-fn lower(name: &str) -> String {
-    name.to_ascii_lowercase()
 }
 
 /// Gives `seq`, number `i` of `like`, the frames of `clip`.
