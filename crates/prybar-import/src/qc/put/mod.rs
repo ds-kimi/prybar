@@ -75,9 +75,11 @@ fn put(
         What::Body { .. } | What::Lod { .. } => body::put(ir, (one, refs), used),
         What::Shapes { .. } => shapes::put(ir, (one, refs), used, warnings),
         What::Motion { .. } => motion::put(import, one, used, warnings),
-        What::Collision => {
+        What::Collision(hulls) => {
             let text = physics_smd(ir);
             used.physics |= text.is_some();
+            let lacks = hulls.lacks(ir);
+            warnings.extend(lacks.map(|w| format!("{}: {w}", one.at)));
             text.map_or(Put::Keep, Put::Text)
         }
         What::Joints => {
