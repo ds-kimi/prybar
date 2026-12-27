@@ -4,7 +4,7 @@ use crate::{Primitive, Reader, Result};
 /// would otherwise thread an offset through every call.
 #[derive(Debug, Clone, Copy)]
 pub struct Cursor<'a> {
-    reader: Reader<'a>,
+    pub(crate) reader: Reader<'a>,
     pub pos: usize,
 }
 
