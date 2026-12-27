@@ -7,6 +7,7 @@ mod gmod;
 mod hostile;
 mod ik;
 mod parts;
+mod ragdoll;
 mod turn;
 mod vtmb;
 

@@ -3,6 +3,8 @@
 
 mod chains;
 mod joints;
+mod rules;
+mod text;
 
 use super::fmt::{quote, text_num};
 use super::Names;
@@ -25,10 +27,12 @@ pub fn write(ir: &ModelIr, names: &Names) -> String {
     edit_params(&mut s, phy);
     if ragdoll {
         joints::write(&mut s, phy);
+        rules::write(&mut s, phy);
     } else {
         joints::single(&mut s, phy);
     }
     s.push_str("}\n");
+    text::write(&mut s, phy);
     s
 }
 
@@ -37,6 +41,11 @@ fn edit_params(s: &mut String, phy: &Physics) {
     let get = |k: &str| edit.and_then(|b| b.get(k)).filter(|v| !v.is_empty());
     if let Some(mass) = get("totalmass") {
         let _ = writeln!(s, "  $mass {}", text_num(mass));
+    }
+    // One command for the whole file: studiomdl repeats it in each solid.
+    let solids = phy.blocks.iter().filter(|b| b.name == "solid");
+    if let Some(drag) = solids.filter_map(|b| b.get("drag")).next() {
+        let _ = writeln!(s, "  $drag {}", text_num(drag));
     }
     let concave = phy.solids.iter().any(|x| x.pieces.len() > 1);
     if concave || get("concave") == Some("1") {
