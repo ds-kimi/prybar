@@ -39,6 +39,9 @@ When nothing was decompiled, exported or imported the run exits with the failure
 | import warning `N animations differ from those of the same name in the $includemodel files, which play instead (...)` | an edited shared animation is not in the model: give it a new name. Nothing was edited: set the scene's frame rate in Blender to the one of the animations (30 for most) and export again |
 | import warning `$includemodel <path>: ...: animations the file has from there become the model's own` | the file lost its custom properties and the shared model was not found: name the game with `--game`, or export from Blender with Custom Properties on |
 | import warning `The skeleton is N times the size of the --like model's ...` | import without `--like`, or bring the file to the size of the original (`--scale`) |
+| import warning `The shape keys take N flex frames, studiomdl stops at 512. ...` (an error with `like` set to a model) | each shape key counts once for every body part it is on, and each such part adds one: remove or join shape keys. `limits` has the count as `flex frames` |
+| import warning `the collision mesh has N pieces, and studiomdl puts one hull around them all: add ...` | the QC given as `like` does not allow for them: add the line the message names to its `$collisionmodel` |
+| `Attachment "X" is too far away for Source` / `Bone "X" is ...` / `Animation "X": it moves a bone too far away for Source` | a position past what a model's numbers hold: fix the object or key in Blender |
 | warning `<model>.mdl: already exported in this run, skipped` | the model was named twice; its first file stands |
 | `--out: `V` must end in .png` / `out: ...` | `render`, `texture` to PNG, `render_model` and `decode_texture` write PNG: name a `.png` file |
 | `out: give a path, or set inline to true` | `render_model` needs `out` or `inline: true` |
@@ -59,6 +62,7 @@ When nothing was decompiled, exported or imported the run exits with the failure
 | `body group`/`sequence`/`choice of ... `X` not found; the model has N: ...` | `render` names what the model has; use one of those names or an index (`inspect`) |
 | `size`, `grid`, `skin`, `lod` out of range on render | size 16-4096, grid 1-16 (cells at least 16 px), skin and LOD must exist in the model |
 | `<out> already exists; allow overwrite to replace it` | `bundle` refuses a file or non-empty folder; pass `--overwrite` (MCP `overwrite` and `confirm: true`) after checking with the user |
+| `nothing to put in <out>: every file found is left out` | all files are stock ones of the game: drop `--skip-game`, or bundle a model that is not stock |
 | `can bundle into a folder, a .gma or a .vpk` | `bundle -o` takes a folder, `.gma` or `.vpk`, not another package type |
 | `bundle` exit 7, `missing` not empty | the models need files nobody holds; add the game with `-g`/`games --detect --save`, include the files, or `--allow-missing` |
 | `unknown game` on `deps -g` | use a name from `prybar games` |
