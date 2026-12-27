@@ -43,3 +43,15 @@ pub fn balanced(text: &str) -> bool {
 pub fn game_path(s: &str) -> String {
     super::fmt::quote(&s.replace('\\', "/"))
 }
+
+/// studiomdl puts `models/` in front of what `$includemodel` names and the
+/// MDL keeps the result: left in, a rebuilt model would look for its
+/// animations in `models/models/`.
+pub fn in_models(path: &str) -> &str {
+    match path.split_at_checked(6) {
+        Some((dir, rest)) if dir.eq_ignore_ascii_case("models") => {
+            rest.strip_prefix(['/', '\\']).unwrap_or(path)
+        }
+        _ => path,
+    }
+}
