@@ -2,6 +2,18 @@ use prybar_mdl::ir::{Eyeball, Mesh, SubModel, Vec3};
 
 /// How far from its centre the surface of an eye may be, in eye radii.
 const REACH: f32 = 1.5;
+/// Vertices looked at for the eyes of one model. Real faces take some ten
+/// thousand; only a crafted file has eyes and meshes for more.
+const MAX_LOOKS: usize = 1 << 24;
+
+/// Whether the meshes of `model` can be searched for all of its eyes.
+pub fn searchable(model: &SubModel) -> bool {
+    let most = model.vertices.len();
+    let looks = |m: &Mesh| usize::try_from(m.vertex_count).map_or(0, |n| n.min(most)) + 1;
+    let all = model.meshes.iter().map(looks);
+    let all = all.fold(0usize, usize::saturating_add);
+    all.saturating_mul(model.eyeballs.len()) <= MAX_LOOKS
+}
 
 /// Skin slot of the mesh that is this eyeball: the one with the largest
 /// part of its vertices on the ball around `origin` (model space); a few

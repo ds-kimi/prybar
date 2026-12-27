@@ -1,5 +1,6 @@
 use prybar_export::qc::{qc_files, Names, QcOptions};
 use prybar_mdl::ir::{Mesh, Vertex};
+use std::time::{Duration, Instant};
 
 /// Every real model has texture 0 on its eyeballs; the eye is the
 /// mesh around the centre of the eyeball.
@@ -28,4 +29,23 @@ fn an_eyeball_names_the_mesh_around_it() {
     let text = &qc_files(&ir, &Names::new(&ir), QcOptions::default())[0].text;
     let line = text.lines().find(|l| l.contains("  eyeball ")).unwrap();
     assert!(line.contains("\"eyeball_r\""), "{line}");
+}
+
+/// Very many eyes over meshes that share their vertices: a search of each
+/// mesh for each eye took hours.
+#[test]
+fn a_crafted_face_does_not_take_forever() {
+    let mut ir = crate::fixture::ir();
+    let face = &mut ir.body_parts[0].models[0];
+    face.vertices = vec![Vertex::default(); 60_000];
+    let mesh = Mesh {
+        vertex_count: 60_000,
+        ..Mesh::default()
+    };
+    face.meshes = vec![mesh; 1000];
+    face.eyeballs = vec![face.eyeballs[0].clone(); 2000];
+    let start = Instant::now();
+    let text = &qc_files(&ir, &Names::new(&ir), QcOptions::default())[0].text;
+    assert_eq!(text.matches("  eyeball ").count(), 2000);
+    assert!(start.elapsed() < Duration::from_secs(10));
 }
