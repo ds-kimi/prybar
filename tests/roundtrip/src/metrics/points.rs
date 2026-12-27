@@ -15,7 +15,11 @@ pub fn points(ir: &ModelIr) -> Vec<(String, Vec<f32>)> {
     }
     // Whole transforms: a turn alone moves no origin.
     for a in &ir.attachments {
-        out.push((format!("attachment {}", a.name), a.local.concat()));
+        let point = (format!("attachment {}", a.name), a.local.concat());
+        // studiomdl keeps one of two that are the same (vortigaunt).
+        if !out.contains(&point) {
+            out.push(point);
+        }
     }
     out
 }
