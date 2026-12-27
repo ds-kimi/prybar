@@ -1,3 +1,4 @@
+use super::emit::emit;
 use super::shape::{int, Shape};
 use crate::read::{table, Source};
 use crate::{Error, Result};
@@ -26,24 +27,12 @@ fn group(r: &Source, at: usize, sh: &Shape, out: &mut Vec<[u16; 3]>) -> Result<(
         .iter()
         .map(|&i| r.read(i))
         .collect::<prybar_io::Result<_>>()?;
-    let [count_at, first_at, flags_at] = sh.strip;
     let strips = (int(r, at + sc, sh.narrow)?, r.read(at + so)?);
     let mut left = indices.len();
     for s in table(r, at, strips.0, strips.1, sh.strip_stride)? {
-        let first = usize::try_from(int(r, s + first_at, sh.narrow)?).unwrap_or(usize::MAX);
-        let count = usize::try_from(int(r, s + count_at, sh.narrow)?).unwrap_or(usize::MAX);
-        let slice = first
-            .checked_add(count)
-            .and_then(|end| indices.get(first..end))
-            .ok_or(Error::Invalid {
-                what: "VTX strip index range starting at",
-                value: first as i64,
-            })?;
-        // Strips may share index ranges, so emitted triangles are charged too.
-        r.charge(slice.len() * 6)?;
-        left = left.wrapping_sub(count);
-        let strip = r.read::<u8>(s + flags_at)? & STRIP_IS_TRISTRIP != 0;
-        emit(slice, strip, &verts, out)?;
+        let (slice, tristrip) = strip(r, s, sh, &indices)?;
+        left = left.wrapping_sub(slice.len());
+        emit(slice, tristrip, &verts, out)?;
     }
     if sh.strict && left != 0 {
         return Err(Error::Invalid {
@@ -52,6 +41,23 @@ fn group(r: &Source, at: usize, sh: &Shape, out: &mut Vec<[u16; 3]>) -> Result<(
         });
     }
     Ok(())
+}
+
+/// The indices a strip covers, and whether they are a triangle strip.
+fn strip<'i>(r: &Source, at: usize, sh: &Shape, indices: &'i [u16]) -> Result<(&'i [u16], bool)> {
+    let [count_at, first_at, flags_at] = sh.strip;
+    let first = usize::try_from(int(r, at + first_at, sh.narrow)?).unwrap_or(usize::MAX);
+    let count = usize::try_from(int(r, at + count_at, sh.narrow)?).unwrap_or(usize::MAX);
+    let slice = first
+        .checked_add(count)
+        .and_then(|end| indices.get(first..end))
+        .ok_or(Error::Invalid {
+            what: "VTX strip index range starting at",
+            value: first as i64,
+        })?;
+    // Strips may share index ranges, so emitted triangles are charged too.
+    r.charge(slice.len() * 6)?;
+    Ok((slice, r.read::<u8>(at + flags_at)? & STRIP_IS_TRISTRIP != 0))
 }
 
 /// Mesh-relative vertex ids of a group; static-prop groups store them bare.
@@ -66,34 +72,4 @@ fn verts(r: &Source, at: usize, sh: &Shape, span: (i32, i32)) -> Result<Vec<u16>
         .into_iter()
         .map(|v| r.read::<u16>(v + id))
         .collect::<prybar_io::Result<Vec<u16>>>()?)
-}
-
-/// VTX winds clockwise and SMD counter-clockwise, so each triangle is
-/// emitted as (a, c, b).
-fn emit(idx: &[u16], tristrip: bool, verts: &[u16], out: &mut Vec<[u16; 3]>) -> Result<()> {
-    let id = |i: u16| {
-        verts.get(usize::from(i)).copied().ok_or(Error::Invalid {
-            what: "VTX vertex index",
-            value: i.into(),
-        })
-    };
-    let tris: Vec<[u16; 3]> = if tristrip {
-        idx.windows(3)
-            .enumerate()
-            .map(|(n, w)| {
-                if n % 2 == 0 {
-                    [w[0], w[1], w[2]]
-                } else {
-                    [w[1], w[0], w[2]]
-                }
-            })
-            .filter(|t| t[0] != t[1] && t[1] != t[2] && t[0] != t[2])
-            .collect()
-    } else {
-        idx.as_chunks::<3>().0.to_vec()
-    };
-    for [a, b, c] in tris {
-        out.push([id(a)?, id(c)?, id(b)?]);
-    }
-    Ok(())
 }

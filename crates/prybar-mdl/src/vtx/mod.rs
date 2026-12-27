@@ -1,6 +1,7 @@
 //! VTX (optimized model, version 7, and 107 for MDL 2531): per-LOD
 //! triangle lists that index into the vertices of each mesh.
 
+mod emit;
 mod shape;
 mod strip;
 mod tree;
