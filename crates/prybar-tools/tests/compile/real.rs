@@ -39,3 +39,29 @@ fn compiles_one_triangle_with_gmod_studiomdl() {
     assert!(mdl.is_file(), "no output at {}", mdl.display());
     eprintln!("compiled, {} warnings", report.warnings.len());
 }
+
+/// Every file on disk is an output, by its real path: studiomdl has its
+/// own line for the `.vtx`, names the `.ani` from the game folder and
+/// prints accents in the code page of the PC, not as UTF-8.
+#[test]
+fn outputs_are_the_files_on_disk() {
+    let tool = gmod_dir().and_then(|r| game_from_install(&KNOWN_GAMES[0], &r)?.studiomdl);
+    let Some(studiomdl) = tool.filter(|_| cfg!(windows)) else {
+        eprintln!("skip: no GMod studiomdl.exe (or not Windows)");
+        return;
+    };
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("caf\u{e9} dir");
+    std::fs::create_dir(&dir).unwrap();
+    write_sources(&dir);
+    let qc = dir.join("tri.qc");
+    let more = "$animblocksize 1\n$sequence \"b\" \"tri.smd\" loop\n";
+    std::fs::write(&qc, format!("{QC}{more}")).unwrap();
+    let game = dir.join("game");
+    let report = compile(&Runner::Native, &studiomdl, &game, &qc).unwrap();
+    assert!(report.success, "{}", report.log);
+    let made = std::fs::read_dir(game.join("models/prybar_test")).unwrap();
+    assert_eq!(report.outputs.len(), made.count(), "{:?}", report.outputs);
+    let real = |p: &String| Path::new(p).is_file();
+    assert!(report.outputs.iter().all(real), "{:?}", report.outputs);
+}

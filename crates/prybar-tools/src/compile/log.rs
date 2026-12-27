@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use super::LogLine;
 
 /// Lines starting like this are diagnostics; studiomdl has no other
@@ -34,22 +36,40 @@ fn starts_with(text: &str, word: &str) -> bool {
             .is_some_and(|rest| rest.is_empty() || rest.starts_with([':', ' ', '!']))
 }
 
-/// Files studiomdl says it wrote (`writing <path>:` lines in verbose
-/// mode), so a caller can point at the compiled model.
+/// Files studiomdl says it wrote (`writing <path>:`, and `Generating
+/// optimized mesh "<path>":` for the `.vtx`, in verbose mode), so a
+/// caller can point at the compiled model.
 pub fn written_files(log: &str) -> Vec<String> {
     const EXTS: [&str; 6] = [".mdl", ".vvd", ".vtx", ".phy", ".ani", ".cvvd"];
-    log.lines()
-        .filter_map(|l| {
-            let l = l.trim();
-            let rest = l
-                .get(..8)?
-                .eq_ignore_ascii_case("writing ")
-                .then(|| &l[8..])?;
-            let path = rest.trim().trim_end_matches(':').trim();
-            let lower = path.to_ascii_lowercase();
-            EXTS.iter()
-                .any(|e| lower.ends_with(e))
-                .then(|| path.to_owned())
-        })
-        .collect()
+    let path = |l: &str| {
+        let l = l.trim();
+        let after = |word: &str| {
+            let head = l.get(..word.len())?;
+            head.eq_ignore_ascii_case(word).then(|| &l[word.len()..])
+        };
+        let rest = after("writing ").or_else(|| after("generating optimized mesh "))?;
+        let path = rest.trim().trim_end_matches(':').trim().trim_matches('"');
+        let lower = path.to_ascii_lowercase();
+        let ours = EXTS.iter().any(|e| lower.ends_with(e));
+        ours.then(|| path.to_owned())
+    };
+    log.lines().filter_map(path).collect()
+}
+
+/// [`written_files`] as paths that can be opened. studiomdl names the
+/// `.ani` from the game folder, and prints the folder in the code page of
+/// the PC, so its accents are lost: `game_dir` is put in both.
+pub fn outputs(log: &str, game_dir: &Path) -> Vec<String> {
+    let game = || std::path::absolute(game_dir).unwrap_or_else(|_| game_dir.to_path_buf());
+    let whole = |path: String| {
+        let inner = match path.split_once("\\models/") {
+            Some((dir, inner)) if dir.contains(char::REPLACEMENT_CHARACTER) => Some(inner),
+            _ => path.strip_prefix("models/"),
+        };
+        match inner {
+            Some(inner) => game().join("models").join(inner).display().to_string(),
+            None => path,
+        }
+    };
+    written_files(log).into_iter().map(whole).collect()
 }
