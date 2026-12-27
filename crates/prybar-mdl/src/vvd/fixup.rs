@@ -17,7 +17,9 @@ pub fn root_order(r: &Source, fixups: &[usize], raw_len: usize) -> Result<Vec<us
             continue;
         }
         let range = checked_range(start, count, raw_len)?;
-        r.charge(range.len())?;
+        // A fixup is 12 bytes but can name the whole pool, so what it copies
+        // is charged; real tables name each vertex about once.
+        r.charge(range.len().saturating_mul(super::STRIDE))?;
         order.extend(range);
     }
     Ok(order)

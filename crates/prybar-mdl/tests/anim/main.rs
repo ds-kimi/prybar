@@ -1,5 +1,7 @@
 mod fixture;
 mod hostile;
+mod sections;
+mod storage;
 
 fn xs(ir: &prybar_mdl::ModelIr) -> Vec<f32> {
     ir.animations[0]

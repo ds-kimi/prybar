@@ -41,7 +41,7 @@ fn rotation(r: &Reader, data: usize, flags: u8, bone: &Bone, frame: &mut Step) -
     if flags & ANIM_ROT == 0 {
         return Ok(if delta { IDENTITY } else { rest(bone).quat });
     }
-    let raw = axis_values(r, data, frame)?;
+    let raw = axis_values(r, data, 0, frame)?;
     let base = if delta { [0.0; 3] } else { bone.rotation };
     Ok(euler_to_quat(scaled(raw, bone.rotation_scale, base)))
 }
@@ -54,7 +54,7 @@ fn position(r: &Reader, data: usize, flags: u8, bone: &Bone, frame: &mut Step) -
     if flags & ANIM_POS == 0 {
         return Ok(if delta { [0.0; 3] } else { rest(bone).position });
     }
-    let raw = axis_values(r, data, frame)?;
+    let raw = axis_values(r, data, 3, frame)?;
     let base = if delta { [0.0; 3] } else { bone.position };
     Ok(scaled(raw, bone.position_scale, base))
 }

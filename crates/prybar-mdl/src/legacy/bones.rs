@@ -1,6 +1,6 @@
 use super::header::LegacyHeader;
 use super::layout::{BoneShape, Layout};
-use crate::anim::math::quat_to_euler;
+use crate::anim::math::{euler_to_quat, quat_to_euler};
 use crate::ir::Bone;
 use crate::procbones;
 use crate::read::{mat3x4, name_at, quat, table, vec3, Source};
@@ -47,6 +47,9 @@ fn bone_euler(r: &Source, at: usize, shape: BoneShape) -> Result<Bone> {
     if shape == BoneShape::V37 {
         b.quat = quat(&mut c)?;
         b.contents = c.read()?;
+    } else {
+        // Not stored: a zero quat would leave every reader without a pose.
+        b.quat = euler_to_quat(b.rotation);
     }
     b.name = name_at(r, at, name_rel)?;
     Ok(b)

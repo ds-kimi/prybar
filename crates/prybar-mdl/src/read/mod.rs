@@ -1,5 +1,6 @@
 //! Bounds-checked helpers shared by every MDL version parser.
 
+mod budget;
 mod prim;
 mod source;
 mod table;

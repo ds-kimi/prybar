@@ -5,6 +5,7 @@ mod companions;
 mod hostile;
 mod mesh_records;
 mod records;
+mod still;
 
 use prybar_mdl::{detect, inspect, parse, Family};
 
