@@ -13,7 +13,7 @@ fn small_vertex_drift_passes_but_renames_fail() {
         lod_triangles: vec![vertices / 3],
         skins: vec![vec!["a".into()]],
         attachments: Vec::new(),
-        solids: 1,
+        solids: vec![1],
         bind: vec![[0.0; 3]],
         points: Vec::new(),
     };
@@ -36,7 +36,7 @@ fn shape_changes_are_named() {
         lod_triangles: vec![100, 50],
         skins: vec![vec!["a".into(), "b".into()]],
         attachments: vec![("eyes".into(), "root".into())],
-        solids: 1,
+        solids: vec![1],
         bind: vec![[0.0, 0.0, 1.0]],
         points: vec![("$eyeposition".into(), vec![1.0, 2.0, 3.0])],
     };
@@ -50,7 +50,7 @@ fn shape_changes_are_named() {
     other.lod_triangles.pop();
     other.skins[0].pop();
     other.attachments.clear();
-    other.solids = 0;
+    other.solids = vec![2];
     other.points[0].1 = vec![-2.0, 1.0, 3.0];
     let found = diff(&base, &other);
     assert_eq!(found.len(), 7, "{found:?}");
@@ -69,7 +69,7 @@ fn lost_hitboxes_are_named_and_an_empty_run_is_no_pass() {
         lod_triangles: Vec::new(),
         skins: Vec::new(),
         attachments: Vec::new(),
-        solids: 0,
+        solids: Vec::new(),
         bind: Vec::new(),
         points,
     };

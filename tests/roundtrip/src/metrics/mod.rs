@@ -26,7 +26,8 @@ pub struct Metrics {
     pub skins: Vec<Vec<String>>,
     /// `(name, bone)` in file order.
     pub attachments: Vec<(String, String)>,
-    pub solids: usize,
+    /// Convex pieces of each collision solid.
+    pub solids: Vec<usize>,
     /// Model-space position of every bone in the bind pose.
     pub bind: Vec<[f32; 3]>,
     /// Named places and boxes, which studiomdl turns or not.
@@ -42,6 +43,7 @@ impl Metrics {
             .map(body::referenced)
             .sum();
         let materials = body::used_materials(ir);
+        let solids = ir.physics.iter().flat_map(|p| &p.solids);
         Self {
             bones: ir
                 .bones
@@ -56,7 +58,7 @@ impl Metrics {
             lod_triangles: body::lod_triangles(ir),
             skins: rig::skins(ir),
             attachments: rig::attachments(ir),
-            solids: ir.physics.as_ref().map_or(0, |p| p.solids.len()),
+            solids: solids.map(|s| s.pieces.len()).collect(),
             bind: rig::bind(ir),
             points: points::points(ir),
         }
