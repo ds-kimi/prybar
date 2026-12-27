@@ -8,21 +8,19 @@ use std::fmt::Write;
 /// studiomdl local variables, and it rejects rules for undeclared ones.
 /// One bare name per line: the form studiomdl accepted on HL2 faces.
 pub fn write(s: &mut String, ir: &ModelIr) {
-    let shaped = shaped(ir);
-    let mut vars: Vec<i32> = Vec::new();
+    // Also holds the variables already written: a crafted file can name
+    // more than a search through a list could take.
+    let mut known = shaped(ir);
     for rule in &ir.flex_rules {
         let reads = rule.ops.iter().filter_map(|op| match op {
             FlexOp::FetchFlex(d) => Some(*d),
             _ => None,
         });
         for d in std::iter::once(rule.flex).chain(reads) {
-            if !shaped.contains(&d) && !vars.contains(&d) {
-                vars.push(d);
+            if known.insert(d) {
+                let _ = writeln!(s, "  localvar {}", lookup::desc(ir, d));
             }
         }
-    }
-    for d in vars {
-        let _ = writeln!(s, "  localvar {}", lookup::desc(ir, d));
     }
 }
 

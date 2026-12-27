@@ -8,6 +8,8 @@ pub type Term = (String, u8);
 pub const SUM: u8 = 1;
 pub const PRODUCT: u8 = 2;
 pub const ATOM: u8 = 4;
+/// Far above any rule of a real face (under 1 KiB).
+const MAX_TEXT: usize = 16 << 10;
 
 /// Postfix flex rule back to the infix text `$model` flex rules use.
 /// Malformed rules (stack underflow) degrade to `0` instead of failing.
@@ -15,6 +17,11 @@ pub fn infix(ir: &ModelIr, ops: &[FlexOp]) -> String {
     let mut stack: Vec<Term> = Vec::new();
     for op in ops {
         step(ir, &mut stack, *op);
+        // `nway` repeats its operands, so a chain of them doubles the text
+        // each time and a crafted rule would fill the memory.
+        if let Some(top) = stack.last_mut().filter(|t| t.0.len() > MAX_TEXT) {
+            *top = ("0".to_owned(), ATOM);
+        }
     }
     stack.pop().map_or_else(|| "0".to_owned(), |t| t.0)
 }

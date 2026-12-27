@@ -1,4 +1,5 @@
 mod compat;
+mod crafted;
 mod face;
 mod fixture;
 mod fixture_anim;
