@@ -47,7 +47,7 @@ pub fn open<'a>(
             report.warn(format!("Animation {:?} {why}", anim.name));
         }
         if holds {
-            tracks.insert((node, part), track);
+            tracks.entry(node).or_default()[part as usize] = Some(track);
         }
     }
     if tracks.is_empty() {
@@ -61,7 +61,7 @@ pub fn open<'a>(
 /// The first and the last key of all of them.
 fn ends(tracks: &Tracks<'_>) -> Option<(f64, f64)> {
     let mut out = (f64::INFINITY, f64::NEG_INFINITY);
-    for track in tracks.values() {
+    for track in tracks.values().flatten().flatten() {
         let (first, last) = track.ends()?;
         out = (out.0.min(first), out.1.max(last));
     }

@@ -20,10 +20,11 @@ pub fn frames(
         return Err(Error::Limit(why));
     }
     let count = count + 1;
-    let left = room.checked_sub(count.saturating_mul(rig.size()));
+    let left = room.checked_sub(count.saturating_mul(rig.nodes.len()));
     *room = left.ok_or_else(|| {
         Error::Limit("the animations hold too much data. Import fewer at once".into())
     })?;
-    let at = |f: usize| rig.at(&moves.tracks, start + f as f64 / fps);
+    let own = rig.channels(&moves.tracks);
+    let at = |f: usize| rig.at(&own, start + f as f64 / fps);
     Ok((0..count).map(at).collect())
 }
