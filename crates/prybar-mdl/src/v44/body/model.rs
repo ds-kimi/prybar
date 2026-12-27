@@ -6,6 +6,8 @@ use crate::Result;
 use prybar_io::Cursor;
 
 const MESH_STRIDE: usize = 116;
+/// The `materialtype` of a mesh drawn as an eye.
+const EYEBALL: i32 = 1;
 
 pub fn model(r: &Source, at: usize, codec: DeltaCodec) -> Result<SubModel> {
     let mut c = Cursor::new(r.reader, at);
@@ -27,14 +29,18 @@ pub fn model(r: &Source, at: usize, codec: DeltaCodec) -> Result<SubModel> {
     c.bytes(8)?;
     m.eyeball_count = c.read()?;
     m.eyeballs = eyeballs(r, at, m.eyeball_count, c.read()?)?;
-    m.meshes = table(r, at, mesh_count, mesh_index, MESH_STRIDE)?
-        .into_iter()
-        .map(|at| mesh(r, at, codec))
-        .collect::<Result<_>>()?;
+    for at in table(r, at, mesh_count, mesh_index, MESH_STRIDE)? {
+        let (mesh, eye) = mesh(r, at, codec)?;
+        // studiomdl leaves the texture of an eyeball at 0; the mesh knows.
+        let eye = eye.and_then(|i| m.eyeballs.get_mut(i));
+        eye.into_iter().for_each(|e| e.texture = mesh.material);
+        m.meshes.push(mesh);
+    }
     Ok(m)
 }
 
-fn mesh(r: &Source, at: usize, codec: DeltaCodec) -> Result<Mesh> {
+/// A mesh, and the number of the eyeball it is.
+fn mesh(r: &Source, at: usize, codec: DeltaCodec) -> Result<(Mesh, Option<usize>)> {
     let mut c = Cursor::new(r.reader, at);
     let material = c.read()?;
     c.bytes(4)?;
@@ -42,8 +48,8 @@ fn mesh(r: &Source, at: usize, codec: DeltaCodec) -> Result<Mesh> {
     let vertex_offset = c.read()?;
     let flex_count = c.read()?;
     let flex_index = c.read()?;
-    // materialtype and materialparam carry nothing the IR needs.
-    c.bytes(8)?;
+    let (kind, param): (i32, i32) = (c.read()?, c.read()?);
+    let eye = usize::try_from(param).ok().filter(|_| kind == EYEBALL);
     let mut m = Mesh {
         material,
         vertex_count,
@@ -59,5 +65,5 @@ fn mesh(r: &Source, at: usize, codec: DeltaCodec) -> Result<Mesh> {
     for n in &mut m.lod_vertex_counts {
         *n = c.read()?;
     }
-    Ok(m)
+    Ok((m, eye))
 }

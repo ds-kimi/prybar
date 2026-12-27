@@ -27,6 +27,23 @@ fn parses_flex_records() {
     assert_eq!(model.eyeballs[0].radius, 0.5);
 }
 
+/// The eyeball itself names texture 0 in every real model; its mesh, of
+/// type 1, names the eyeball.
+#[test]
+fn an_eyeball_has_the_material_of_its_mesh() {
+    let mut b = build();
+    let texture = |b: &[u8]| {
+        let ir = prybar_mdl::parse(b).unwrap();
+        ir.body_parts[0].models[0].eyeballs[0].texture
+    };
+    put(&mut b, 860, 5);
+    assert_eq!(texture(&b), 0);
+    put(&mut b, 860 + 24, 1);
+    assert_eq!(texture(&b), 5);
+    put(&mut b, 860 + 28, 1);
+    assert_eq!(texture(&b), 0, "the mesh of another eye");
+}
+
 #[test]
 fn rejects_forged_flex_counts() {
     for (at, v) in [

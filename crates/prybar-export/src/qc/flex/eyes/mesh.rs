@@ -15,13 +15,16 @@ pub fn searchable(model: &SubModel) -> bool {
     all.saturating_mul(model.eyeballs.len()) <= MAX_LOOKS
 }
 
-/// Skin slot of the mesh that is this eyeball: the one with the largest
-/// part of its vertices on the ball around `origin` (model space); a few
-/// strays are common. The texture index of the eyeball itself is 0 in every
-/// model of HL2, CS:S and GMod; taken at its word, the face would be
-/// compiled as an eye and the eyes as plain meshes.
+/// Skin slot of the mesh that is this eyeball. A texture of 0 may only mean
+/// that nothing said which it is (a glTF does not); taken at its word, the
+/// face would be compiled as an eye and the eyes as plain meshes. Then it is
+/// the one with the largest part of its vertices on the ball around `origin`
+/// (model space); a few strays are common.
 pub fn slot(model: &SubModel, eye: &Eyeball, origin: Vec3) -> i32 {
-    let mut best = (0.0, eye.texture);
+    if eye.texture != 0 {
+        return eye.texture;
+    }
+    let mut best = (0.0, 0);
     for mesh in &model.meshes {
         let share = share(model, mesh, origin, eye.radius * REACH);
         if share > best.0 {

@@ -1,5 +1,5 @@
 use prybar_export::qc::{qc_files, Names, QcOptions};
-use prybar_mdl::ir::{Mesh, Vertex};
+use prybar_mdl::ir::{Material, Mesh, ModelIr, Vertex};
 use std::time::{Duration, Instant};
 
 /// Every real model has texture 0 on its eyeballs; the eye is the
@@ -26,9 +26,28 @@ fn an_eyeball_names_the_mesh_around_it() {
         ..Mesh::default()
     };
     face.meshes = vec![mesh(0, 0), mesh(1, 3)];
-    let text = &qc_files(&ir, &Names::new(&ir), QcOptions::default())[0].text;
-    let line = text.lines().find(|l| l.contains("  eyeball ")).unwrap();
+    let line = eyeball(&ir);
     assert!(line.contains("\"eyeball_r\""), "{line}");
+}
+
+/// The outer eye of a vortigaunt goes past the ball; the file names it.
+#[test]
+fn an_eyeball_that_has_its_material_keeps_it() {
+    let mut ir = crate::fixture::ir();
+    ir.materials.push(Material {
+        name: "outer".into(),
+        ..Material::default()
+    });
+    ir.body_parts[0].models[0].eyeballs[0].texture = ir.materials.len() as i32 - 1;
+    let line = eyeball(&ir);
+    assert!(line.contains("\"outer\""), "{line}");
+}
+
+/// The first `eyeball` line of the QC.
+fn eyeball(ir: &ModelIr) -> String {
+    let text = &qc_files(ir, &Names::new(ir), QcOptions::default())[0].text;
+    let line = text.lines().find(|l| l.contains("  eyeball "));
+    line.unwrap().to_owned()
 }
 
 /// Very many eyes over meshes that share their vertices: a search of each
