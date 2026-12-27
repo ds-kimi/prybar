@@ -18,6 +18,9 @@ pub const PREVIEW_MAX: u64 = 1024 * 1024;
 /// Larger inputs are almost surely a mistake and would cost a lot to decode.
 pub const SOURCE_MAX: u64 = 32 * 1024 * 1024;
 
+/// Longest side decoded: a tiny file can claim a huge canvas.
+const SIDE_MAX: u32 = 8192;
+
 /// The path to upload: `path` itself when it already fits, else a
 /// prepared copy written into `work`.
 pub fn prepare_preview(path: &Path, work: &Path) -> Result<PathBuf, WorkshopError> {
@@ -36,14 +39,14 @@ pub fn prepare_preview(path: &Path, work: &Path) -> Result<PathBuf, WorkshopErro
         return Ok(path.to_path_buf());
     }
     let out = work.join("preview.jpg");
-    square(&img)
+    square(&opaque(img))
         .to_rgb8()
         .save_with_format(&out, image::ImageFormat::Jpeg)
         .map_err(|e| WorkshopError::invalid("preview", e.to_string()))?;
     Ok(out)
 }
 
-/// Bounded decode: a tiny file can claim a huge canvas.
+/// Bounded decode, see [`SIDE_MAX`].
 fn decode(path: &Path) -> Result<DynamicImage, WorkshopError> {
     let bad = |e: String| WorkshopError::invalid("preview", e);
     let mut reader = ImageReader::open(path)
@@ -51,8 +54,8 @@ fn decode(path: &Path) -> Result<DynamicImage, WorkshopError> {
         .with_guessed_format()
         .map_err(|e| WorkshopError::io(path, e))?;
     let mut limits = Limits::default();
-    limits.max_image_width = Some(8192);
-    limits.max_image_height = Some(8192);
+    limits.max_image_width = Some(SIDE_MAX);
+    limits.max_image_height = Some(SIDE_MAX);
     limits.max_alloc = Some(512 * 1024 * 1024);
     reader.limits(limits);
     reader.decode().map_err(|e| bad(e.to_string()))
@@ -65,4 +68,19 @@ fn square(img: &DynamicImage) -> DynamicImage {
     let y = (img.height() - side) / 2;
     img.crop_imm(x, y, side, side)
         .resize_exact(PREVIEW_SIDE, PREVIEW_SIDE, FilterType::CatmullRom)
+}
+
+/// JPEG has no alpha. Without this the colour an editor left under fully
+/// clear pixels, often white, would show up; black is what is meant.
+fn opaque(img: DynamicImage) -> DynamicImage {
+    if !img.color().has_alpha() {
+        return img;
+    }
+    let mut rgba = img.into_rgba8();
+    for p in rgba.pixels_mut() {
+        let a = u16::from(p[3]);
+        p.0 = p.0.map(|c| (u16::from(c) * a / 255) as u8);
+        p[3] = 255;
+    }
+    rgba.into()
 }
