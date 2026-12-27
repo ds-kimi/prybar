@@ -67,7 +67,7 @@ pub struct Encoded {
 /// (exit 4) naming the nearest sizes, unless `s.resize_pot`.
 pub fn encode_image(img: Image, like: Option<&Header>, s: &EncodeSettings) -> Result<Encoded> {
     let from = [img.width, img.height];
-    let hard = s.flags.apply(0)? & POINT_SAMPLE != 0;
+    let hard = s.flags.apply(like.map_or(0, |h| h.flags))? & POINT_SAMPLE != 0;
     let img = match s.resize_pot {
         true if hard => resize::resize_pot_hard(img),
         true => resize_pot(img),
