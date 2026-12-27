@@ -19,24 +19,39 @@ pub struct PublishRun {
     pub outcome: Option<Result<PublishReport, String>>,
     /// The addon folder sent, linked to the item once it is published.
     pub folder: Option<PathBuf>,
+    /// Its popup was closed or opened on another item, so the outcome
+    /// goes to the toast only.
+    pub detached: bool,
 }
 
 impl AppState {
+    /// A popup opens. The last outcome goes away, but an upload still
+    /// running keeps its state: resetting it would allow a second upload
+    /// and link the folder, or report a dry run, as the wrong one.
+    pub fn reset_publish(&mut self) {
+        let run = &mut self.tools.publish;
+        if run.running {
+            run.detached = true;
+        } else {
+            *run = PublishRun::default();
+        }
+    }
+
     /// Validates and uploads (or only validates, for `dry_run`), with
     /// Steam's progress shown as it comes.
     pub fn publish(&mut self, form: PublishForm, dry_run: bool, cx: &mut Context<Self>) {
+        if self.tools.publish.running {
+            return;
+        }
         let app = self.tools.steam.game.ok_or_else(|| NO_GAME.to_owned());
         let spec = match app.and_then(|a| form.spec(a)) {
             Ok(spec) => spec,
             Err(why) => return self.published(Err(why), cx),
         };
         let folder = spec.content.clone().filter(|p| p.is_dir());
-        self.tools.publish = PublishRun {
-            running: true,
-            dry_run,
-            folder,
-            ..PublishRun::default()
-        };
+        let mut run = PublishRun::default();
+        (run.running, run.dry_run, run.folder) = (true, dry_run, folder);
+        self.tools.publish = run;
         let (tx, rx) = async_channel::unbounded::<Progress>();
         let publish = self.tools.backend.publish;
         let work = cx
@@ -74,7 +89,7 @@ impl AppState {
             (Ok(r), false) => r.item_id.map(|id| (id, run.folder.take())),
             _ => None,
         };
-        run.outcome = Some(result);
+        run.outcome = Some(result).filter(|_| !run.detached);
         self.toast(toast.0, toast.1, cx);
         if let Some((id, folder)) = sent {
             if let Some(dir) = folder {
