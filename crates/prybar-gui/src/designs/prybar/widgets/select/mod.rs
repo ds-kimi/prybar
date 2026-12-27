@@ -21,6 +21,10 @@ pub struct Select {
     /// The highlighted entry while the list is open.
     hi: usize,
     open: bool,
+    /// The mouse press being handled just closed the list.
+    shut: bool,
+    /// That press was on the button, so its click has done its work.
+    skip: bool,
     focus: FocusHandle,
 }
 
@@ -35,6 +39,8 @@ impl Select {
             current,
             hi: current,
             open: false,
+            shut: false,
+            skip: false,
             focus: cx.focus_handle(),
         })
     }

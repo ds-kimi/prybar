@@ -10,7 +10,10 @@ impl Select {
         if n == 0 {
             return;
         }
-        let key = e.keystroke.key.as_str();
+        let (key, m) = (e.keystroke.key.as_str(), e.keystroke.modifiers);
+        if m.control || m.alt || m.platform {
+            return;
+        }
         match (key, self.open) {
             ("escape", true) => self.open = false,
             ("enter" | "space", true) => return self.pick(self.hi, cx),
@@ -49,8 +52,18 @@ impl Select {
         }
     }
 
+    /// A press outside the list closes it. The button is outside too: its
+    /// click, which comes next, must not open the list again.
+    pub(super) fn press_out(&mut self, cx: &mut Context<Self>) {
+        (self.open, self.shut) = (false, true);
+        let this = cx.weak_entity();
+        cx.defer(move |cx| drop(this.update(cx, |s, _| s.shut = false)));
+        cx.notify();
+    }
+
     pub(super) fn toggle(&mut self, cx: &mut Context<Self>) {
-        self.open = !self.open && !self.choices.is_empty();
+        let skip = std::mem::take(&mut self.skip);
+        self.open = !self.open && !skip && !self.choices.is_empty();
         self.hi = self.current;
         cx.notify();
     }
