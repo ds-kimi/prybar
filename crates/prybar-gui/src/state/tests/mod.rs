@@ -10,6 +10,7 @@ pub(crate) mod fake_download;
 pub(crate) mod fake_item;
 mod ops;
 mod publish;
+mod races;
 mod tools;
 
 pub(crate) use tools::state as fake_state;

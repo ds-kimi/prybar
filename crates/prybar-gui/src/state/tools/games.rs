@@ -54,14 +54,17 @@ impl AppState {
         );
     }
 
-    /// A shorter list must not leave the pickers past its end.
+    /// Saving a game moves it to the end of the config, so the picks
+    /// follow their game by name; by index they would land on another.
     fn set_games(&mut self, list: Vec<Game>) {
         let t = &mut self.tools;
+        let moved = |ix: usize| {
+            let name = &t.games.get(ix)?.name;
+            list.iter().position(|g| g.name.eq_ignore_ascii_case(name))
+        };
+        let (game, editing) = (moved(t.game), t.editing.and_then(moved));
+        (t.game, t.editing) = (game.unwrap_or(0), editing);
         t.games = list;
         t.games_loaded = true;
-        if t.game >= t.games.len() {
-            t.game = 0;
-        }
-        t.editing = t.editing.filter(|&i| i < t.games.len());
     }
 }
