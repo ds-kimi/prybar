@@ -8,7 +8,7 @@ $surfaceprop "metal"
 $staticprop
 $illumposition 0 0 0
 $eyeposition 0 0 64
-$cbox -1 -1 -1 1 1 1
+$bbox -1 -1 -1 1 1 1
 $includemodel "prybar/anims.mdl"
 $keyvalues
 {
@@ -50,7 +50,7 @@ $definebone "head" "root" 1 0 0 90 0 0 0 0 0 0 0 0
 $definebone "tail" "head" 3 0 0 90 0 0 0 0 0 0 0 0
 $bonemerge "head"
 $jointsurfaceprop "head" "flesh"
-$attachment "eyes" "head" 1 2 3 rotate 0 0 0 world_align
+$attachment "eyes" "head" 2 -1 3 rotate 0 -90 0 world_align
 $hboxset "default"
 $hbox 1 "head" -1 -1 -1 1 1 1
 $jigglebone "tail" {

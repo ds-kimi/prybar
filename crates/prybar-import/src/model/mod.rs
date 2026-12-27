@@ -18,6 +18,7 @@ use crate::report::ImportReport;
 use crate::skeleton;
 use crate::tree::Tree;
 use crate::{attach, flex, origin, parts, physics, space, Error, Import, Options};
+pub(crate) use header::STATIC_PROP;
 use merge::Moving;
 
 /// Reads a `.glb` or `.gltf` (`data`), asking `files` for the buffers it

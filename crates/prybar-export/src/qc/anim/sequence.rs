@@ -30,7 +30,9 @@ fn anims(s: &mut String, cx: &Ctx, seq: &Sequence) {
     }
     s.push('\n');
     let [w, h] = seq.group_size;
-    if w > 1 && h > 1 {
+    // Left alone, studiomdl folds a row of 4 or 9 into a square and fails
+    // on the axis it made up ("calcblend failed").
+    if h > 1 || w > 3 {
         let _ = writeln!(s, "  blendwidth {w}");
     }
     for axis in 0..2 {

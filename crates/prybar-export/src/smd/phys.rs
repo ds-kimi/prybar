@@ -1,6 +1,7 @@
 use super::phys_piece;
 use super::phys_space::{solid_pose, Space};
 use super::skeleton;
+use crate::facing;
 use prybar_mdl::ir::{KvBlock, PhysSolid, Physics, Vec3};
 use prybar_mdl::ModelIr;
 use std::collections::HashMap;
@@ -19,9 +20,11 @@ pub fn physics_smd(ir: &ModelIr) -> Option<String> {
     let mut s = String::from("version 1\n");
     skeleton::write(&mut s, &ir.bones);
     s.push_str("triangles\n");
+    let facing = facing::of_mesh(ir);
     for solid in placed_solids(ir) {
         for tris in &solid.pieces {
-            phys_piece::write(&mut s, solid.bone, tris);
+            let tris: Vec<_> = tris.iter().map(|t| t.map(facing)).collect();
+            phys_piece::write(&mut s, solid.bone, &tris);
         }
     }
     s.push_str("end\n");
