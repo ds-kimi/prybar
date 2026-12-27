@@ -1,6 +1,7 @@
 use crate::qc::fmt::{num, quote};
 use prybar_mdl::ir::{Animation, IkRule};
 use prybar_mdl::ModelIr;
+use std::collections::HashSet;
 use std::fmt::Write;
 
 const STUDIO_DELTA: i32 = 0x4;
@@ -13,12 +14,11 @@ const WHOLE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 /// so plain releases are left to it, and `noautoik` says when the original
 /// had none.
 pub fn write(s: &mut String, ir: &ModelIr, anim: &Animation) {
-    let named = |chain: usize| {
-        let mut chains = anim.ik_rules.iter().map(|r| usize::try_from(r.chain).ok());
-        chains.any(|c| c == Some(chain))
-    };
-    // Then nothing is left to studiomdl, plain releases included.
-    let auto = (0..ir.ik_chains.len()).all(named);
+    // A set: a crafted file can have more than a search per chain could take.
+    let chains = anim.ik_rules.iter().map(|r| usize::try_from(r.chain).ok());
+    let named: HashSet<_> = chains.collect();
+    let auto = (0..ir.ik_chains.len()).all(|c| named.contains(&Some(c)));
+    // Otherwise nothing is left to studiomdl, plain releases included.
     if !auto {
         s.push_str("  noautoik\n");
     }
