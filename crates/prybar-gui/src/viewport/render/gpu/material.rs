@@ -59,18 +59,18 @@ impl Materials {
     /// back to clay), or one slot's new levels after a live edit, which
     /// leaves the other slots' GPU textures alone.
     pub fn update(&mut self, gpu: &Gpu, change: Change) {
+        let max = gpu.device.limits().max_texture_dimension_2d;
+        let one = |l: &[Image]| {
+            let l = super::levels::usable(l, max);
+            (!l.is_empty()).then(|| group(gpu, &self.layout, &self.sampler, l, true))
+        };
         match change {
             Change::All(slots) => {
-                self.slots = (!slots.is_empty()).then(|| {
-                    let one = |l: &Vec<Image>| {
-                        (!l.is_empty()).then(|| group(gpu, &self.layout, &self.sampler, l, true))
-                    };
-                    slots.iter().map(one).collect()
-                });
+                let made = || slots.iter().map(|l| one(l)).collect();
+                self.slots = (!slots.is_empty()).then(made);
             }
             Change::One(slot, levels) => {
-                let made = (!levels.is_empty())
-                    .then(|| group(gpu, &self.layout, &self.sampler, levels, true));
+                let made = one(levels);
                 if let Some(s) = self.slots.as_mut().and_then(|s| s.get_mut(slot)) {
                     *s = made;
                 }

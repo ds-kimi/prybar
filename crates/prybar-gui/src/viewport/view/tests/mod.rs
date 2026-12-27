@@ -2,6 +2,8 @@ use gpui::{AppContext as _, TestAppContext};
 
 use super::*;
 
+mod late;
+
 /// A broken file ends as a message in the viewport, never a panic.
 #[gpui::test]
 async fn bad_model_shows_an_error(cx: &mut TestAppContext) {

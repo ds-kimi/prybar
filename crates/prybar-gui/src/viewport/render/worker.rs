@@ -59,18 +59,24 @@ fn run(cmds: &mpsc::Receiver<Cmd>, out: &async_channel::Sender<Output>) {
     };
     let _ = out.try_send(Output::Ready { wire: r.gpu.wire });
     while let Ok(first) = cmds.recv() {
-        let mut req = None;
+        // A mesh is sent for every played frame; only the newest is worth
+        // an upload, or a slow GPU never catches up.
+        let (mut scene, mut req) = (None, None);
         for cmd in std::iter::once(first).chain(cmds.try_iter()) {
             match cmd {
-                Cmd::Scene(s) => r.set_scene(&s),
+                Cmd::Scene(s) => scene = Some(s),
                 Cmd::Frame(q) => req = Some(q),
                 Cmd::Materials(m) => r.materials.update(&r.gpu, Change::All(&m)),
                 Cmd::Slot(i, l) => r.materials.update(&r.gpu, Change::One(i, &l)),
             }
         }
+        if let Some(s) = scene {
+            r.set_scene(&s);
+        }
         if let Some(q) = req {
             let msg = r.render(&q).map_or_else(Output::Error, Output::Frame);
-            if out.try_send(msg).is_err() {
+            // A lost device never draws again; the view opens a new one.
+            if out.try_send(msg).is_err() || r.gpu.is_lost() {
                 return;
             }
         }
