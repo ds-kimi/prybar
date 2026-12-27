@@ -72,11 +72,27 @@ impl<'a> Dense<'a> {
         }
         let size = self.layout.component.size();
         let item = self.bytes.get(i * self.stride..)?;
+        let item = item.get(..size * self.layout.width)?;
         let mut out = [0.0; 16];
-        for (k, slot) in out.iter_mut().take(self.layout.width).enumerate() {
-            let number = item.get(k * size..(k + 1) * size)?;
-            *slot = self.layout.component.read(number, self.layout.normalized);
+        let each = out.iter_mut().zip(item.chunks_exact(size));
+        // Nearly all of a file is floats, read once per vertex and shape
+        // key: the general way takes far longer.
+        if self.layout.component == Component::F32 {
+            each.for_each(|(to, b)| *to = f64::from(f32::from_le_bytes([b[0], b[1], b[2], b[3]])));
+        } else {
+            let read = |b: &[u8]| self.layout.component.read(b, self.layout.normalized);
+            each.for_each(|(to, b)| *to = read(b));
         }
         Some(out)
+    }
+
+    /// The first number of element `i` alone.
+    pub fn first(&self, i: usize) -> Option<f64> {
+        if i >= self.count {
+            return None;
+        }
+        let item = self.bytes.get(i * self.stride..)?;
+        let number = item.get(..self.layout.component.size())?;
+        Some(self.layout.component.read(number, self.layout.normalized))
     }
 }
