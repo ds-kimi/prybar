@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use prybar_gltf::convention::RecordedSequence;
-use prybar_mdl::ir::{ModelIr, Sequence};
+use prybar_mdl::ir::{Animation, IkRule, ModelIr, Sequence};
 use prybar_scene::pose;
 
 use super::told::{tell, Told};
@@ -43,7 +43,10 @@ pub fn merge(
     unused::drop(ir, &like.sequences);
     for clip in new {
         let at = ir.animations.len() as i16;
-        ir.animations.push(anim::animation(clip, &ir.bones));
+        ir.animations.push(Animation {
+            ik_rules: chains.released(),
+            ..anim::animation(clip, &ir.bones)
+        });
         ir.sequences
             .push(anim::sequence(&clip.name, clip.known.as_ref(), at));
     }
@@ -58,10 +61,8 @@ fn theirs(
     (bones, chains): (&Bones, &Chains),
     report: &mut ImportReport,
 ) {
-    let all = 0..like.animations.len();
-    ir.animations = all
-        .map(|i| remap::animation(like, i, &ir.bones, bones))
-        .collect();
+    let remap = |i| remap::animation(like, i, &ir.bones, (bones, chains));
+    ir.animations = (0..like.animations.len()).map(remap).collect();
     let rest = anim::bind(&ir.bones);
     let mut told = Told::default();
     for (i, theirs) in like.sequences.iter().enumerate() {
@@ -69,7 +70,10 @@ fn theirs(
         match file.remove(&lower(&theirs.name)) {
             None => told.kept.push(theirs.name.clone()),
             Some(clip) if same(clip, (like, i), (&bones.like, &rest)) => {}
-            Some(clip) => replace(ir, &mut seq, clip, (like, i), &mut told),
+            Some(clip) => {
+                let rules = chains.rules(pose::animation(like, i), bones);
+                replace(ir, (&mut seq, rules), clip, (like, i), &mut told);
+            }
         }
         let still = pose::animation(like, i).is_none_or(|a| a.frames.is_empty());
         if still && seq.anims == theirs.anims {
@@ -80,10 +84,11 @@ fn theirs(
     tell(&told, report);
 }
 
-/// Gives `seq`, number `i` of `like`, the frames of `clip`.
+/// Gives `seq`, number `i` of `like`, the frames of `clip`, under the IK
+/// rules it had.
 fn replace(
     ir: &mut ModelIr,
-    seq: &mut Sequence,
+    (seq, ik_rules): (&mut Sequence, Vec<IkRule>),
     clip: &Clip,
     (like, i): (&ModelIr, usize),
     told: &mut Told,
@@ -106,5 +111,8 @@ fn replace(
     told.changed.push(seq.name.clone());
     seq.anims = vec![ir.animations.len() as i16];
     (seq.group_size, seq.param_index) = ([1, 1], [-1, -1]);
-    ir.animations.push(anim::animation(&clip, &ir.bones));
+    ir.animations.push(Animation {
+        ik_rules,
+        ..anim::animation(&clip, &ir.bones)
+    });
 }

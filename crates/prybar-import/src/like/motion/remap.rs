@@ -3,16 +3,24 @@ use prybar_scene::{include, pose};
 
 use crate::like::{rig::Chains, Bones};
 
-/// Animation `i` of `like` on the bones of the file. Its IK rules go:
-/// the QC writer has no use for them, and they name bones by number.
-pub fn animation(like: &ModelIr, i: usize, own: &[Bone], bones: &Bones) -> Animation {
+/// Animation `i` of `like` on the bones of the file.
+pub fn animation(
+    like: &ModelIr,
+    i: usize,
+    own: &[Bone],
+    (bones, chains): (&Bones, &Chains),
+) -> Animation {
     let played = like
         .sequences
         .iter()
         .position(|s| s.anims.contains(&(i as i16)));
     let post = played.and_then(|s| pose::layer(like, s)) == Some(true);
-    let bones = ((own, &like.bones[..]), &bones.like[..]);
-    include::on_bones(&like.animations[i], bones.0, bones.1, post)
+    let theirs = &like.animations[i];
+    let moved = include::on_bones(theirs, (own, &like.bones), &bones.like, post);
+    Animation {
+        ik_rules: chains.rules(Some(theirs), bones),
+        ..moved
+    }
 }
 
 /// `seq` with its bone weights and IK locks renumbered. A new bone
