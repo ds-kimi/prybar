@@ -2,6 +2,7 @@
 //! (content, details, picture), then one primary button.
 
 mod desc;
+mod described;
 mod frame;
 mod go;
 mod picture;

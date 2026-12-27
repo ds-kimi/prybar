@@ -1,13 +1,12 @@
 //! The preview image exactly as the Workshop will show it: a center
 //! cropped square, with the size and whether Steam gets it as is.
 
-use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use gpui::{div, prelude::*, AnyElement, Context};
-use prybar_workshop::preview::{describe, PreviewInfo};
 use prybar_workshop::ListedItem;
 
+use super::described::described;
 use crate::app::{Forms, Root};
 use crate::state::tools::Thumb;
 use crate::state::AppState;
@@ -18,12 +17,6 @@ pub(super) fn line(text: String, bad: bool, t: Tokens) -> gpui::Div {
         .text_xs()
         .text_color(if bad { t.danger } else { t.muted })
         .child(text)
-}
-
-thread_local! {
-    /// The last described file: the popup redraws on every hover and a
-    /// header read each frame would be wasted work.
-    static LAST: RefCell<Option<(PathBuf, Result<PreviewInfo, String>)>> = const { RefCell::new(None) };
 }
 
 /// In its own column the notes go under the square; stacked, beside it.
@@ -64,14 +57,7 @@ fn about(typed: &str, editing: bool, t: Tokens) -> Vec<gpui::Div> {
     if typed.is_empty() {
         return vec![line(if editing { KEEP } else { NONE }.into(), false, t)];
     }
-    let path = &PathBuf::from(typed);
-    let info = LAST.with_borrow_mut(|last| {
-        if last.as_ref().is_none_or(|(p, _)| p != path) {
-            *last = Some((path.clone(), describe(path)));
-        }
-        last.as_ref().map(|(_, i)| i.clone())
-    });
-    let Some(Ok(i)) = info else {
+    let Ok(i) = described(Path::new(typed)) else {
         return vec![line("Not an image prybar can read.".into(), true, t)];
     };
     let what = if i.resized {
