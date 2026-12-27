@@ -1,8 +1,9 @@
+use super::mesh::slot;
 use super::name::eye_name;
 use crate::qc::fmt::{num, quote, vec3};
 use crate::smd::phys_math::bone_to_model;
 use crate::smd::triangles::material_name;
-use prybar_mdl::ir::{Eyeball, SubModel};
+use prybar_mdl::ir::SubModel;
 use prybar_mdl::ModelIr;
 use std::fmt::Write;
 
@@ -20,18 +21,13 @@ pub fn write(s: &mut String, ir: &ModelIr, model: &SubModel) {
             quote(&eye_name(model, i)),
             quote(bone.map_or("", |b| b.name.as_str())),
             vec3(origin),
-            quote(&material(ir, eye)),
+            // By name, as studiomdl looks for it in the reference SMD.
+            quote(&material_name(ir, slot(model, eye, origin))),
             num(eye.radius * 2.0),
             num(eye.z_offset.atan().to_degrees()),
             num(iris(eye.iris_scale)),
         );
     }
-}
-
-/// Same slot-to-material mapping as the reference SMD, since studiomdl
-/// matches the eyeball material by name against the SMD's materials.
-fn material(ir: &ModelIr, eye: &Eyeball) -> String {
-    material_name(ir, eye.texture)
 }
 
 fn iris(stored: f32) -> f32 {

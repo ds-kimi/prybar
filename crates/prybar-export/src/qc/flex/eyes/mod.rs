@@ -2,6 +2,7 @@
 
 mod eyeball;
 mod eyelid;
+mod mesh;
 mod name;
 
 pub use eyeball::write as eyeballs;
