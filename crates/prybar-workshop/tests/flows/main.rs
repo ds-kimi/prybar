@@ -4,6 +4,7 @@ mod changelog;
 mod fixture;
 mod games;
 mod item;
+mod links;
 mod mock;
 mod preview;
 mod snapshot;

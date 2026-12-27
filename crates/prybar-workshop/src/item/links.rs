@@ -10,7 +10,9 @@ impl Links {
     /// A missing or damaged file is an empty map: links are a
     /// convenience, never a reason to fail.
     pub fn load(file: &Path) -> Self {
-        let text = std::fs::read_to_string(file).unwrap_or_default();
+        // One damaged line must not cost the others at the next save.
+        let bytes = std::fs::read(file).unwrap_or_default();
+        let text = String::from_utf8_lossy(&bytes);
         let rows = text.lines().filter_map(|l| {
             let (id, path) = l.split_once('\t')?;
             Some((id.trim().parse().ok()?, PathBuf::from(path)))
@@ -31,11 +33,6 @@ impl Links {
                 out.push_str(&format!("{id}\t{p}\n"));
             }
         }
-        if let Some(dir) = file.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        let part = file.with_extension("part");
-        std::fs::write(&part, out)?;
-        std::fs::rename(part, file)
+        crate::save::save(file, out.as_bytes())
     }
 }
