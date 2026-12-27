@@ -41,7 +41,7 @@ pub struct PreviewArgs {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct BbcodeArgs {
-    /// Description text in Steam BBCode: [h1] [h2] [h3] [b] [i] [u] [strike] [spoiler] [noparse] [hr] [url=…] [img] [list] [olist] [*] [quote=…] [code] [table] [tr] [th] [td]. At most 7999 characters.
+    /// Description text in Steam BBCode: [h1] [h2] [h3] [b] [i] [u] [strike] [spoiler] [noparse] [hr] [url=…] [img] [list] [olist] [*] [quote=…] [code] [table] [tr] [th] [td]. At most 7999 bytes.
     pub text: String,
 }
 

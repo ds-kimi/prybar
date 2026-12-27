@@ -37,6 +37,8 @@ fn bbcode_report_counts_and_flattens() {
     assert_eq!(r.plain, "Hi x (https://a.b)");
     assert!(!r.too_long);
     assert!(check_bbcode(&"a".repeat(8000)).too_long);
+    // Steam counts bytes, and `é` is two.
+    assert!(check_bbcode(&"é".repeat(5000)).too_long);
 }
 
 /// One test touches `PRYBAR_CONFIG` so no other test races on it.
