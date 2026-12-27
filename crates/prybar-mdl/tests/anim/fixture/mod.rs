@@ -9,7 +9,7 @@ pub const DATA: usize = 1000;
 
 mod parts;
 
-pub use parts::ani;
+pub use parts::{ani, stream};
 
 pub fn put(buf: &mut [u8], at: usize, bytes: &[u8]) {
     buf[at..at + bytes.len()].copy_from_slice(bytes);

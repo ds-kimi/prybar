@@ -6,15 +6,16 @@ use crate::Result;
 /// `mstudioikrule_t` size.
 const STRIDE: usize = 152;
 
-/// IK rules sit next to the animdesc, or, for anims stored in an `.ani`
-/// block, in that block (`animblockikruleindex`). Missing `.ani` gives
+/// IK rules sit next to the animdesc, or where `animblockikruleindex`
+/// says: in the anim's `.ani` block, or after the animdesc again when the
+/// anim is in block 0, as in the engine's `pIKRule`. Missing `.ani` gives
 /// no rules rather than an error, like missing frames.
 pub fn ik_rules(r: &Source, d: &AnimData, desc: &Words, at: usize) -> Result<Vec<IkRule>> {
     let (count, block, ani_index) = (desc.i(15), desc.i(13), desc.i(17));
     if desc.i(16) != 0 {
         return read_rules(r, at, count, desc.i(16));
     }
-    if count == 0 || block == 0 || ani_index == 0 {
+    if count == 0 || ani_index == 0 {
         return Ok(Vec::new());
     }
     match d.locate(block, ani_index, at)? {
