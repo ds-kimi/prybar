@@ -5,6 +5,7 @@ mod build;
 pub mod changes;
 mod edit;
 mod grid;
+mod queue;
 mod real;
 mod real_pack;
 
