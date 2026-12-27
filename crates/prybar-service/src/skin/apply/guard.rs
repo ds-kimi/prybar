@@ -1,5 +1,6 @@
 //! The output folder: never a package, never a file apply did not make.
 
+use super::plain::plain;
 use super::{Built, Output};
 use crate::skin::work::manifest::{BuiltFile, Manifest};
 use crate::skin::work::png;
@@ -19,7 +20,8 @@ pub fn out_folder(out: &Path) -> Result<PathBuf> {
         return Err(ServiceError::Usage(why));
     }
     std::fs::create_dir_all(out).map_err(|e| ServiceError::io(out, e))?;
-    std::fs::canonicalize(out).map_err(|e| ServiceError::io(out, e))
+    let real = std::fs::canonicalize(out).map_err(|e| ServiceError::io(out, e))?;
+    Ok(plain(&real))
 }
 
 /// Refuses when a target exists that apply did not write, or that was
@@ -33,7 +35,7 @@ pub fn check(out: &Path, man: &Manifest, outputs: &[Output], force: bool) -> Res
         let now = std::fs::read(f).map(|b| png::hash(&b)).ok();
         man.built
             .iter()
-            .any(|b| b.file == f && now.as_ref() == Some(&b.hash))
+            .any(|b| plain(&b.file) == f && now.as_ref() == Some(&b.hash))
     };
     let foreign: Vec<&str> = (outputs.iter())
         .filter(|o| {
@@ -61,7 +63,7 @@ pub fn write(out: &Path, man: &mut Manifest, outputs: Vec<Output>) -> Result<Vec
             std::fs::create_dir_all(dir).map_err(|e| ServiceError::io(dir, e))?;
         }
         std::fs::write(&file, &o.bytes).map_err(|e| ServiceError::io(&file, e))?;
-        man.built.retain(|b| b.file != file);
+        man.built.retain(|b| plain(&b.file) != file);
         let hash = png::hash(&o.bytes);
         man.built.push(BuiltFile {
             file: file.clone(),
