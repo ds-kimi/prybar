@@ -1,10 +1,10 @@
 # Round-trip report
 
-199 / 200 models pass (99.5%).
+196 / 200 models pass (98.0%).
 Sample: 50 models with a `.vvd` per package (stride over the sorted list),
 from `garrysmod_dir.vpk`, `hl2_misc_dir.vpk`, `content_hl2_dir.vpk`,
 `content_cstrike_dir.vpk`. Command: `scripts/roundtrip/roundtrip.sh 50`.
-Run 2026-11-22 on Windows 11 with GMod's studiomdl.
+Run 2026-12-27 on Windows 11 with GMod's studiomdl.
 
 Fixed in the first pass (studiomdl rejected the decompiled QC):
 - `$animation`, `$sequence`, `$model`, `flexfile`, `$bodygroup`, `$lod`,
@@ -39,3 +39,10 @@ Remaining failure:
 | Model | Stage | Differences |
 |---|---|---|
 | `models/shadertest/vertexlitenvmap` | compare | vertices: 289 -> 270 |
+| `models/props_combine/coreball` (`content_hl2`) | compile | studiomdl does not end within 120 seconds, with 0.5.0 too |
+| `models/props/cs_office/projector_p7b` | compare | collision solids: 1 -> 0, studiomdl writes no collision, with 0.5.0 too |
+| `models/props_junk/food_pile02` | compare | render: 10.7% of pixels; back-to-back faces, the preview draws both sides |
+
+Since the 0.5.0 report the comparison also covers positions, boxes, attachments and
+light and eye points, which showed that static props came back turned.
+`--mode gltf` (export, Blender, import, compile): 19 / 19.
