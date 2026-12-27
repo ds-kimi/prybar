@@ -110,8 +110,8 @@ fn one(
     }
     progress(&input);
     let fail = |e: crate::ServiceError| failure(&input, &e);
-    let mut ir = load(origin, &job.stem).map_err(&fail)?;
-    let files = write_model(&mut ir, &job.dir, opts.split_qc).map_err(&fail)?;
+    let mut ir = load(origin, &job.stem).map_err(fail)?;
+    let files = write_model(&mut ir, &job.dir, opts.split_qc).map_err(fail)?;
     let includes = ir.include_models.iter().map(|m| m.path.clone()).collect();
     let report = ModelReport {
         input,
