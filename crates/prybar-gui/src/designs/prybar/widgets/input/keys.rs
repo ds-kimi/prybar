@@ -3,6 +3,7 @@
 use gpui::{ClipboardItem, Context, KeyDownEvent, Keystroke, Window};
 
 use super::buffer::Op;
+use super::markup::command;
 use super::step::key_op;
 use super::{InputEvent, TextInput};
 
@@ -41,13 +42,7 @@ impl TextInput {
     }
 
     fn clipboard(&mut self, k: &Keystroke, cx: &mut Context<Self>) -> bool {
-        let m = &k.modifiers;
-        let cmd = if cfg!(target_os = "macos") {
-            m.platform
-        } else {
-            m.control
-        };
-        if !cmd {
+        if !command(&k.modifiers) {
             return false;
         }
         let picked = self.buf.text[self.buf.range()].to_owned();
@@ -79,6 +74,8 @@ impl TextInput {
 
     pub(super) fn edit(&mut self, op: Op, cx: &mut Context<Self>) {
         if self.buf.apply(op) {
+            // The composition's range is of the text before this edit.
+            self.marked = None;
             self.touched = true;
             cx.emit(InputEvent::Changed);
         }

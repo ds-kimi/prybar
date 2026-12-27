@@ -55,11 +55,7 @@ fn column(text: &str, at: usize, col: usize, before: bool) -> usize {
 /// they need the app; `None` lets the key go on to text input or the app.
 pub fn key_op(k: &Keystroke, multiline: bool) -> Option<Op> {
     let m = &k.modifiers;
-    let cmd = if cfg!(target_os = "macos") {
-        m.platform
-    } else {
-        m.control
-    };
+    let cmd = super::markup::command(m);
     let dir = |d| Some(Op::Move(d, m.shift));
     match k.key.as_str() {
         "a" if cmd => Some(Op::SelectAll),
