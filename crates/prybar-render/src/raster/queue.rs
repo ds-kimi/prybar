@@ -20,9 +20,9 @@ pub struct Corner {
 
 pub type Job<'a> = ([Corner; 3], &'a Surface);
 
-/// Times over the picture the triangles' boxes may add up to. Real models
-/// stay below a hundredth of it; a small file listing the same large
-/// triangle a million times would keep every core busy for hours.
+/// Times over the picture the triangles' boxes may add up to. Large real
+/// models reach about 2; a small file listing the same large triangle a
+/// million times would keep every core busy without end.
 const MAX_OVERDRAW: f32 = 4096.0;
 
 /// What a material the lookup never saw is drawn with: the checker.
