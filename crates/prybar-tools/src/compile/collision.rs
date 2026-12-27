@@ -9,7 +9,9 @@ const COARSE: Duration = Duration::from_secs(2);
 pub fn with_collision(mut outputs: Vec<String>, since: SystemTime) -> Vec<String> {
     let fresh = |file: &str| {
         let time = std::fs::metadata(Path::new(file)).and_then(|m| m.modified());
-        time.is_ok_and(|t| t + COARSE >= since)
+        // An error is a file from after `since`.
+        let age = |t| since.duration_since(t).unwrap_or_default();
+        time.is_ok_and(|t| age(t) <= COARSE)
     };
     let models = outputs.iter().filter_map(|o| {
         let stem = o.strip_suffix(".mdl")?;
