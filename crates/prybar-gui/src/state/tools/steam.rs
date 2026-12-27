@@ -10,6 +10,8 @@ use prybar_workshop::{ListedItem, SteamStatus};
 
 use crate::state::AppState;
 
+type Checked = Result<AddonCheck, String>;
+
 #[derive(Default)]
 pub struct SteamView {
     /// `None` while the check runs.
@@ -20,7 +22,9 @@ pub struct SteamView {
     /// When `items` came from Steam, for the "read 5 min ago" tips.
     pub items_read: Option<std::time::SystemTime>,
     /// The folder the check is about, and what it found.
-    pub addon: Option<(PathBuf, Result<AddonCheck, String>)>,
+    pub addon: Option<(PathBuf, Checked)>,
+    /// The folder whose check is still out; any other answer is stale.
+    checking: Option<PathBuf>,
     /// The account picture, read once and kept: it rarely changes and
     /// each read wakes the Steam API.
     pub avatar: Option<Arc<RenderImage>>,
@@ -90,24 +94,34 @@ impl AppState {
         // Called on every redraw of the field, so stay quiet when nothing changes.
         let gma = self.tools.steam.gma();
         if !gma || !path.is_dir() {
+            self.tools.steam.checking = None;
             if self.tools.steam.addon.take().is_some() {
                 cx.notify();
             }
             return;
         }
-        if self.tools.steam.addon.as_ref().is_some_and(|a| a.0 == path) {
+        let steam = &mut self.tools.steam;
+        let known = steam.addon.as_ref().filter(|_| steam.checking.is_none());
+        if known.map(|a| &a.0).or(steam.checking.as_ref()) == Some(&path) {
             return;
         }
+        steam.checking = Some(path.clone());
         let check = self.tools.backend.addon;
         let dir = path.clone();
         let work = cx.background_executor().spawn(async move { check(&dir) });
         cx.spawn(async move |this, cx| {
             let found = work.await;
-            let _ = this.update(cx, |st, cx| {
-                st.tools.steam.addon = Some((path, found));
-                cx.notify();
-            });
+            let _ = this.update(cx, |st, cx| st.content_checked(path, found, cx));
         })
         .detach();
+    }
+
+    /// Kept only while the field still names that folder.
+    fn content_checked(&mut self, path: PathBuf, found: Checked, cx: &mut Context<Self>) {
+        let steam = &mut self.tools.steam;
+        if steam.checking.as_ref() == Some(&path) {
+            (steam.checking, steam.addon) = (None, Some((path, found)));
+            cx.notify();
+        }
     }
 }

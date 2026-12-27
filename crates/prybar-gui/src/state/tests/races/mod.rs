@@ -6,3 +6,4 @@ mod history;
 mod open;
 mod publish;
 mod runs;
+mod steam;
