@@ -22,6 +22,8 @@ async fn bad_model_shows_an_error(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn sample_model_gets_a_fitted_camera(cx: &mut TestAppContext) {
+    // The render thread is a real one and may answer at any time.
+    cx.executor().allow_parking();
     let dir = tempfile::tempdir().unwrap();
     let sample = crate::sample::write(dir.path()).unwrap();
     let v = cx.new(|_| Viewport::default());
@@ -40,6 +42,8 @@ async fn sample_model_gets_a_fitted_camera(cx: &mut TestAppContext) {
 /// The packed path form finds the VVD and VTX inside the package too.
 #[gpui::test]
 async fn packed_model_loads_with_its_companions(cx: &mut TestAppContext) {
+    // The render thread is a real one and may answer at any time.
+    cx.executor().allow_parking();
     let dir = tempfile::tempdir().unwrap();
     let sample = crate::sample::write(dir.path()).unwrap();
     let packed = format!("{}:models/sample.mdl", sample.package.display());
@@ -54,6 +58,8 @@ async fn packed_model_loads_with_its_companions(cx: &mut TestAppContext) {
 /// Picking a sequence and another variant keeps the user's camera.
 #[gpui::test]
 async fn play_and_repick_keep_the_camera(cx: &mut TestAppContext) {
+    // The render thread is a real one and may answer at any time.
+    cx.executor().allow_parking();
     let dir = tempfile::tempdir().unwrap();
     let sample = crate::sample::write(dir.path()).unwrap();
     let v = cx.new(|_| Viewport::default());
