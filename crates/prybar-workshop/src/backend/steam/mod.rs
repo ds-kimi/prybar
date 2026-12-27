@@ -4,6 +4,7 @@
 mod apply;
 mod fetch;
 mod list;
+mod orphan;
 pub(super) mod status;
 mod update;
 mod wait;

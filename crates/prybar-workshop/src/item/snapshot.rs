@@ -18,7 +18,7 @@ pub struct Point {
 
 /// Adds today's totals for `items`, replacing a row of the same day.
 pub fn record(file: &Path, items: &[ListedItem], day: u32) -> std::io::Result<()> {
-    let text = std::fs::read_to_string(file).unwrap_or_default();
+    let text = read(file)?;
     let ids: std::collections::HashSet<u64> = items.iter().map(|i| i.item_id).collect();
     let mut rows: Vec<String> = text
         .lines()
@@ -33,17 +33,23 @@ pub fn record(file: &Path, items: &[ListedItem], day: u32) -> std::io::Result<()
     }
     let skip = rows.len().saturating_sub(MAX_ROWS);
     let out: String = rows[skip..].iter().map(|r| format!("{r}\n")).collect();
-    if let Some(dir) = file.parent() {
-        std::fs::create_dir_all(dir)?;
+    crate::save::save(file, out.as_bytes())
+}
+
+/// Only a missing file is an empty one: [`record`] writes back what this
+/// returns, so a file it cannot read must stop it, and a damaged byte
+/// must cost one row, not all of them.
+fn read(file: &Path) -> std::io::Result<String> {
+    match std::fs::read(file) {
+        Ok(bytes) => Ok(String::from_utf8_lossy(&bytes).into_owned()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        Err(e) => Err(e),
     }
-    let part = file.with_extension("part");
-    std::fs::write(&part, out)?;
-    std::fs::rename(part, file)
 }
 
 /// One item's points, oldest first; bad rows are skipped.
 pub fn series(file: &Path, item_id: u64) -> Vec<Point> {
-    let text = std::fs::read_to_string(file).unwrap_or_default();
+    let text = read(file).unwrap_or_default();
     let mut pts: Vec<Point> = text
         .lines()
         .filter_map(parse)

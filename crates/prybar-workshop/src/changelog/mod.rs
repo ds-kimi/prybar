@@ -2,6 +2,8 @@
 //! is read from the public Workshop changelog page. That page is outside
 //! input: parsing never panics, caps every size, and keeps plain text.
 
+mod cache;
+mod entity;
 mod fetch;
 mod retry;
 mod text;
@@ -32,9 +34,9 @@ pub fn parse(html: &str) -> Vec<Change> {
             break;
         }
         rest = &rest[at + HEAD.len()..];
-        let headline = text::between(rest, ">", "</div>").unwrap_or_default();
         let next = rest.find(HEAD).unwrap_or(rest.len());
         let body = &rest[..next];
+        let headline = text::between(body, ">", "</div>").unwrap_or_default();
         out.push(Change {
             time: text::stamp(body),
             headline: text::plain(headline, 200),

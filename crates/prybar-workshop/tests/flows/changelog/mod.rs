@@ -1,4 +1,5 @@
 mod busy;
+mod error_page;
 
 use prybar_workshop::changelog::parse;
 
@@ -45,4 +46,21 @@ fn hostile_pages_never_panic() {
         "a".repeat(50_000)
     );
     assert_eq!(parse(&long)[0].note.len(), 8_000);
+}
+
+/// A headline that never closes takes nothing from the entry after it,
+/// and `&#039;` is an apostrophe.
+#[test]
+fn entries_stay_apart_and_numbers_are_decoded() {
+    let page = "changelog headline>cut<p id=\"5\">it&#039;s</p>\
+                <div class=\"changelog headline\">Next</div><p id=\"6\">b</p>";
+    let all = parse(page);
+    assert_eq!(
+        (all[0].headline.as_str(), all[0].note.as_str()),
+        ("", "it's")
+    );
+    assert_eq!(
+        (all[1].headline.as_str(), all[1].note.as_str()),
+        ("Next", "b")
+    );
 }

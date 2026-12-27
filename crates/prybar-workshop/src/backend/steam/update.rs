@@ -3,6 +3,7 @@ use std::sync::mpsc::channel;
 use steamworks::{AppId, Client, FileType, PublishedFileId, UpdateHandle};
 
 use super::apply::apply;
+use super::orphan::name_it;
 use super::wait::{init, wait};
 use crate::spec::ItemSpec;
 use crate::{Progress, PublishReport, WorkshopError};
@@ -37,7 +38,8 @@ pub fn publish(
         spec,
         content,
     );
-    let legal = submit(&client, handle, spec.change_note.as_deref(), progress)?;
+    let legal = submit(&client, handle, spec.change_note.as_deref(), progress)
+        .map_err(|e| name_it(e, created.then_some(id)))?;
     Ok(PublishReport {
         dry_run: false,
         item_id: Some(id),
