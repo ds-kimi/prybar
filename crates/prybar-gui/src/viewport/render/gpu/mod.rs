@@ -1,9 +1,12 @@
+mod levels;
+mod lost;
 pub mod material;
 pub mod pipelines;
 mod states;
 pub mod targets;
 mod texels;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// Last GPU error, read after each frame.
@@ -20,6 +23,8 @@ pub struct Gpu {
     /// wireframe toggle is hidden instead of crashing.
     pub wire: bool,
     pub errors: Errors,
+    /// Set once the device is gone (driver reset, GPU unplugged).
+    lost: Arc<AtomicBool>,
 }
 
 /// Bytes of the `Globals` struct in both shaders.
@@ -42,6 +47,9 @@ pub fn open() -> Result<Gpu, String> {
     let errors = Errors::default();
     let (device, queue) = device(&adapter, wire, errors.clone())?;
     let (globals, layout, bind) = globals(&device);
+    let lost = Arc::new(AtomicBool::new(false));
+    let set = lost.clone();
+    device.set_device_lost_callback(move |_, _| set.store(true, Ordering::Relaxed));
     Ok(Gpu {
         device,
         queue,
@@ -50,6 +58,7 @@ pub fn open() -> Result<Gpu, String> {
         bind,
         wire,
         errors,
+        lost,
     })
 }
 

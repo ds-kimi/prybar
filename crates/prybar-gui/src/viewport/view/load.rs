@@ -7,7 +7,7 @@ use super::{Status, Viewport};
 use crate::textures::Subject;
 use crate::viewport::camera::Orbit;
 use crate::viewport::mesh::{self, Pick, Scene};
-use crate::viewport::render::{Cmd, Worker};
+use crate::viewport::render::Cmd;
 
 type Built = Result<(Arc<ModelIr>, Scene), String>;
 
@@ -61,12 +61,7 @@ fn loaded(v: &mut Viewport, built: Built, refit: bool, cx: &mut Context<Viewport
         v.camera = v.fit;
     }
     v.triangles = scene.triangles();
-    if v.worker.is_none() {
-        let worker = Worker::spawn();
-        // The pump lives as long as the worker: first in `tasks`.
-        v.tasks.insert(0, super::frame::pump(worker.rx.clone(), cx));
-        v.worker = Some(worker);
-    }
+    super::frame::worker(v, cx);
     (v.ir, v.bind) = (Some(ir), Some(Arc::new(scene)));
     v.send();
     cx.notify();

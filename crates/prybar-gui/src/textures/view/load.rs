@@ -45,6 +45,8 @@ impl TextureView {
             None => self.slot_work(mip, ch),
         };
         let Some(work) = work else {
+            // A decode still running is of another picture.
+            self.decode = None;
             self.drops.extend(self.shown.take().map(|s| s.image));
             return cx.notify();
         };
@@ -52,10 +54,10 @@ impl TextureView {
         self.decode = Some(cx.spawn(async move |this, cx| {
             let shown = job.await;
             let _ = this.update(cx, |v, cx| {
-                match shown {
-                    Ok(s) => v.drops.extend(v.shown.replace(s).map(|s| s.image)),
-                    Err(e) => v.problem = Some(e),
-                }
+                // A failure must not leave the picture before it on screen.
+                let old =
+                    std::mem::replace(&mut v.shown, shown.map_err(|e| v.problem = Some(e)).ok());
+                v.drops.extend(old.map(|s| s.image));
                 cx.notify()
             });
         }));

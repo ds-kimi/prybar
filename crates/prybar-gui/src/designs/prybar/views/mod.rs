@@ -7,6 +7,7 @@ mod compile;
 mod decompile;
 mod download;
 mod export;
+mod filter;
 mod home;
 mod import;
 mod model;

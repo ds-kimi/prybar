@@ -1,3 +1,5 @@
+mod log;
+
 use gpui::{Modifiers, TestAppContext, VisualTestContext};
 
 use super::{forms, window};

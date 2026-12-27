@@ -1,18 +1,25 @@
 //! The work folder: found again when the model opens, extracted the
 //! first time a slot is edited, and the PNG handed to the default app.
 
-use std::path::Path;
+use gpui::{Context, Task};
+use prybar_service::skin;
 
-use gpui::{AppContext as _, Context};
-use prybar_service::skin::{self, ExtractOptions};
-
-use super::{default_dir, levels};
+use super::opener::launch;
+use super::{default_dir, levels, Skins};
 use crate::textures::view::TextureView;
 
 const NO_HOME: &str = "No folder for the work files: the config folder is unknown";
 
 /// Runs once the work folder exists.
 pub type Then = Box<dyn FnOnce(&mut TextureView, &mut Context<TextureView>)>;
+
+impl Skins {
+    /// Holds a task until it is done, or another model is shown.
+    pub(super) fn keep(&mut self, task: Task<()>) {
+        self.tasks.retain(|t| !t.is_ready());
+        self.tasks.push(task);
+    }
+}
 
 impl TextureView {
     /// Called when a model's textures arrive: stock thumbnails, and an
@@ -43,35 +50,23 @@ impl TextureView {
             self.skins.note = Some((NO_HOME.into(), true));
             return cx.notify();
         };
-        self.skins.busy = Some("Extracting textures");
-        let job = cx.background_spawn(async move {
-            let model = set.path.to_string_lossy().into_owned();
-            let o = ExtractOptions::default();
-            skin::extract_for(&set.ir, &set.sources, &model, &dir, &o)?;
-            Ok::<_, prybar_service::ServiceError>((skin::work_manifest(&dir)?, dir))
-        });
-        self.skins.task = Some(cx.spawn(async move |this, cx| {
-            let done = job.await;
-            let _ = this.update(cx, |v, cx| {
-                v.skins.busy = None;
-                match done {
-                    Ok((man, dir)) => (v.attach(dir, man, false, cx), then(v, cx)).1,
-                    Err(e) => (v.skins.note = Some((e.to_string(), true)), cx.notify()).1,
-                }
-            });
-        }));
-        cx.notify();
+        self.skins.waiting.push(then);
+        if self.skins.waiting.len() > 1 {
+            return;
+        }
+        self.extract(set, dir, cx);
     }
 
     /// Opens the selected slot's PNG in the app the system uses for
     /// PNGs; every save there shows here within half a second.
     pub fn edit_externally(&mut self, cx: &mut Context<Self>) {
+        let slot = self.selected;
         self.with_work(
-            Box::new(|v, cx| {
+            Box::new(move |v, cx| {
                 let (Some(set), Some(w)) = (v.set.clone(), v.skins.work.as_ref()) else {
                     return;
                 };
-                let note = match v.skins.file_of(&set, v.selected) {
+                let note = match v.skins.file_of(&set, slot) {
                     None => ("This material has no base texture to edit".into(), true),
                     Some(t) => match launch(&w.dir.join(&t.file)) {
                         Ok(()) => (format!("Opened {}; saves show here live", t.file), false),
@@ -84,24 +79,4 @@ impl TextureView {
             cx,
         );
     }
-}
-
-/// The system's default app for the file. Tests never start one.
-fn launch(path: &Path) -> std::io::Result<()> {
-    if cfg!(test) {
-        return path
-            .is_file()
-            .then_some(())
-            .ok_or(std::io::ErrorKind::NotFound.into());
-    }
-    let mut cmd = if cfg!(target_os = "macos") {
-        std::process::Command::new("open")
-    } else if cfg!(windows) {
-        let mut c = std::process::Command::new("cmd");
-        c.args(["/C", "start", ""]);
-        c
-    } else {
-        std::process::Command::new("xdg-open")
-    };
-    cmd.arg(path).spawn().map(drop)
 }

@@ -70,7 +70,8 @@ fn run(cmds: &mpsc::Receiver<Cmd>, out: &async_channel::Sender<Output>) {
         }
         if let Some(q) = req {
             let msg = r.render(&q).map_or_else(Output::Error, Output::Frame);
-            if out.try_send(msg).is_err() {
+            // A lost device never draws again; the view opens a new one.
+            if out.try_send(msg).is_err() || r.gpu.is_lost() {
                 return;
             }
         }

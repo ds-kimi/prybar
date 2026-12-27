@@ -82,8 +82,9 @@ impl TextureView {
             return;
         }
         self.path = path.clone();
-        (self.set, self.shown, self.problem, self.decode) = (None, None, None, None);
+        (self.set, self.problem, self.decode) = (None, None, None);
         (self.selected, self.mip, self.pan) = (0, 0, Pan::default());
+        self.drops.extend(self.shown.take().map(|s| s.image));
         let home = self.skins.home.take();
         self.drops.extend(self.skins.thumbs.drain().map(|t| t.1));
         self.drops.extend(self.skins.live.drain().map(|t| t.1 .1));

@@ -1,6 +1,8 @@
 use gpui::{EntityInputHandler as _, Focusable as _, TestAppContext, VisualTestContext};
 
 use super::{forms, window};
+
+mod keys;
 use crate::designs::input::TextInput;
 
 fn title(cx: &mut TestAppContext) -> (gpui::Entity<TextInput>, VisualTestContext) {

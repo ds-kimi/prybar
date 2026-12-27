@@ -153,6 +153,8 @@ impl Viewport {
     fn accept(&mut self, out: Output, cx: &mut Context<Self>) {
         match out {
             Output::Ready { wire } => self.flags.wire &= wire,
+            // Late answers about the model that was open before.
+            _ if self.camera.is_none() => return,
             Output::Frame(f) => {
                 self.ms = f.ms;
                 self.status = Status::Ready;
