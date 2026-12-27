@@ -6,8 +6,9 @@ use prybar_io::Reader;
 const STREAMS: usize = 6;
 
 /// Frame and bone being decoded plus where each run-length stream of each
-/// bone stopped last time. Frames are decoded in order, so resuming from the last run keeps
-/// a whole anim linear instead of rewalking every stream from its start.
+/// bone stopped last time. Frames are decoded in order, so resuming from
+/// the last run keeps a whole anim linear instead of rewalking every
+/// stream from its start.
 #[derive(Default)]
 pub struct Step {
     pub frame: usize,
@@ -35,6 +36,10 @@ pub fn axis_values(r: &Reader, ptr: usize, stream: usize, step: &mut Step) -> Re
         if rel != 0 {
             let start = offset(ptr, rel.into())?;
             let run = step.runs[slot + i].get_or_insert((start, 0));
+            // Two sections may share their data, and the second starts over.
+            if run.1 > step.frame {
+                *run = (start, 0);
+            }
             *v = f32::from(run_value(r, run, step.frame)?);
         }
     }
