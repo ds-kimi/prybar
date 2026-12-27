@@ -24,3 +24,17 @@ pub fn rgb565(data: &[u8], bgr: bool, out: &mut [u8]) {
         dst.copy_from_slice(&[r, g, b, 255]);
     }
 }
+
+/// Moves the channels that format `id` stores as signed bytes, as the
+/// bump offset (dudv) formats do, to where an RGBA image keeps them: 0
+/// becomes 128, as in a normal map. UVLX has an unsigned luminance.
+pub fn unsign(id: i32, out: &mut [u8]) {
+    let flip = match id {
+        22 | 26 => [0x80, 0x80, 0, 0],
+        23 => [0x80; 4],
+        _ => return,
+    };
+    for px in out.as_chunks_mut::<4>().0 {
+        px.iter_mut().zip(flip).for_each(|(c, f)| *c ^= f);
+    }
+}

@@ -1,7 +1,7 @@
 //! Pixel decoding into straight 8-bit RGBA.
 
 pub(crate) mod dxt;
-mod plain;
+pub(crate) mod plain;
 
 use crate::format::Format;
 
