@@ -42,9 +42,9 @@ impl Store {
 
     /// Every readable line, oldest first; a damaged line is skipped, not fatal.
     pub fn entries(&self) -> Vec<Entry> {
-        std::fs::read_to_string(self.log_path())
-            .unwrap_or_default()
-            .lines()
+        let bytes = std::fs::read(self.log_path()).unwrap_or_default();
+        let text = String::from_utf8_lossy(&bytes);
+        text.lines()
             .filter_map(|l| serde_json::from_str(l).ok())
             .collect()
     }
