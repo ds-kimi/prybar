@@ -107,9 +107,10 @@ fn batch(
 ) {
     let origin = batch.package.as_ref().map_or(Origin::Disk, Origin::Package);
     let jobs = jobs::jobs(batch, opts, placed, done, report);
+    let shared = one::shared(batch, games);
     let results: Vec<_> = jobs
         .par_iter()
-        .map(|j: &Job| one::run(origin, batch, j, opts, games, progress))
+        .map(|j: &Job| one::run(origin, &shared, j, opts, progress))
         .collect();
     for r in results {
         match r {

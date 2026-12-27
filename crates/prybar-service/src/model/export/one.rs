@@ -7,28 +7,28 @@ use crate::source::{Batch, Origin};
 use crate::texture::{GltfTextures, Sources};
 use std::path::PathBuf;
 
-/// Where textures are searched for `stem`: the model's own tree or
-/// package first, then the configured games.
-fn sources(
-    origin: Origin,
-    batch: &Batch,
-    stem: &str,
-    opts: &ExportOptions,
-    games: &Sources,
-) -> Sources {
-    let arg = match (origin, &batch.package) {
-        (Origin::Package(p), _) | (_, Some(p)) => format!("{}:{stem}.mdl", p.path().display()),
-        _ => format!("{stem}.mdl"),
+/// Where every model of `batch` is searched for textures: its package,
+/// which is costly to open and so opened once, then the configured games.
+pub fn shared(batch: &Batch, games: &Sources) -> Sources {
+    let own = batch.package.as_ref();
+    let own = own.map(|p| format!("{}:", p.path().display()));
+    own.map_or_else(|| games.clone(), |arg| Sources::with_model(&arg, games))
+}
+
+/// `shared` for `stem`, below its own tree when it is on disk.
+fn sources(origin: Origin, stem: &str, opts: &ExportOptions, shared: &Sources) -> Sources {
+    let sources = match origin {
+        Origin::Package(_) => shared.clone(),
+        Origin::Disk => Sources::with_model(&format!("{stem}.mdl"), shared),
     };
-    Sources::with_model(&arg, games).with_override(opts.with.as_deref())
+    sources.with_override(opts.with.as_deref())
 }
 
 pub fn run(
     origin: Origin,
-    batch: &Batch,
+    shared: &Sources,
     job: &Job,
     opts: &ExportOptions,
-    games: &Sources,
     progress: &(dyn Fn(&str) + Sync),
 ) -> Result<ExportedModel, Failure> {
     let input = format!("{}.mdl", job.stem);
@@ -36,7 +36,7 @@ pub fn run(
         return Err(f);
     }
     progress(&input);
-    convert(origin, batch, job, opts, games)
+    convert(origin, shared, job, opts)
         .map(|(file, bytes, included, notes)| ExportedModel {
             input: input.clone(),
             file,
@@ -51,13 +51,12 @@ type Converted = (PathBuf, u64, Vec<IncludedFile>, Vec<String>);
 
 fn convert(
     origin: Origin,
-    batch: &Batch,
+    shared: &Sources,
     job: &Job,
     opts: &ExportOptions,
-    games: &Sources,
 ) -> crate::Result<Converted> {
     let mut ir = load(origin, &job.stem)?;
-    let sources = sources(origin, batch, &job.stem, opts, games);
+    let sources = sources(origin, &job.stem, opts, shared);
     let inc = match opts.no_includes || opts.gltf.no_animations {
         true => Included::default(),
         false => merge(&mut ir, &sources),
