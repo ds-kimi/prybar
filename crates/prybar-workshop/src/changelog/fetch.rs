@@ -1,7 +1,8 @@
 use std::path::Path;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
-use super::{parse, Change};
+use super::cache::{age, fetched, read};
+use super::Change;
 use crate::http::{Failure, Gate};
 
 /// Changelog pages are a few tens of KB; this leaves room for long ones.
@@ -31,46 +32,12 @@ pub fn cached(item_id: u64, dir: &Path) -> Result<Log, Failure> {
 /// [`cached`] for any page and cache file. A failed fetch falls back to
 /// an older cache, marked stale, before giving up.
 pub fn cached_at(url: &str, file: &Path) -> Result<Log, Failure> {
-    let local = |message: String| Failure {
-        status: None,
-        retry_after: None,
-        message,
-    };
-    if age(file).is_some_and(|a| a < FRESH) {
-        return read(file, false).map_err(local);
+    let fresh = age(file).is_some_and(|a| a < FRESH);
+    if let Some(log) = fresh.then(|| read(file, false)).flatten() {
+        return Ok(log);
     }
     match crate::http::get(url, MAX_PAGE, &GATE) {
-        Ok(bytes) => {
-            // Saving is a cache: a full disk must not hide the history.
-            if let Some(dir) = file.parent() {
-                let part = file.with_extension("part");
-                let saved =
-                    std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&part, &bytes));
-                let _ = saved.and_then(|()| std::fs::rename(&part, file));
-            }
-            let changes = parse(&String::from_utf8_lossy(&bytes));
-            Ok(Log {
-                changes,
-                age: 0,
-                stale: false,
-            })
-        }
-        Err(e) => read(file, true).map_err(|_| e),
+        Ok(bytes) => Ok(fetched(&bytes, file)),
+        Err(e) => read(file, true).ok_or(e),
     }
-}
-
-fn age(file: &Path) -> Option<Duration> {
-    let when = std::fs::metadata(file).and_then(|m| m.modified()).ok()?;
-    SystemTime::now().duration_since(when).ok()
-}
-
-fn read(file: &Path, stale: bool) -> Result<Log, String> {
-    let bytes = std::fs::read(file).map_err(|e| e.to_string())?;
-    let age = age(file).map_or(0, |a| a.as_secs());
-    let changes = parse(&String::from_utf8_lossy(&bytes));
-    Ok(Log {
-        changes,
-        age,
-        stale,
-    })
 }

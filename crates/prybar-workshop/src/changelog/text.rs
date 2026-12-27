@@ -1,3 +1,5 @@
+use super::entity::decode;
+
 /// The text after the first `open` up to the next `close`.
 pub fn between<'a>(s: &'a str, open: &str, close: &str) -> Option<&'a str> {
     let start = s.find(open)? + open.len();
@@ -40,17 +42,4 @@ pub fn plain(html: &str, max: usize) -> String {
     let lines: Vec<&str> = decoded.lines().map(str::trim).collect();
     let tidy = lines.join("\n").trim().to_owned();
     tidy.chars().take(max).collect()
-}
-
-fn decode(s: &str) -> String {
-    [
-        ("&lt;", "<"),
-        ("&gt;", ">"),
-        ("&quot;", "\""),
-        ("&#39;", "'"),
-        ("&nbsp;", " "),
-        ("&amp;", "&"),
-    ]
-    .iter()
-    .fold(s.to_owned(), |acc, (from, to)| acc.replace(from, to))
 }
