@@ -44,3 +44,14 @@ fn a_dangling_link_is_skipped() {
     assert_eq!(pack(&src, &out).unwrap(), 1);
     assert_eq!(Gma::open(&out).unwrap().entries.len(), 1);
 }
+
+/// The first pack leaves `a.gma` in the folder; the second must not take
+/// it for content, which the whitelist would refuse.
+#[test]
+fn repacking_into_the_source_skips_the_output() {
+    let tmp = tempfile::tempdir().unwrap();
+    let src = addon(tmp.path());
+    let out = src.join("a.gma");
+    assert_eq!(pack(&src, &out).unwrap(), 1);
+    assert_eq!(pack(&src, &out).unwrap(), 1);
+}

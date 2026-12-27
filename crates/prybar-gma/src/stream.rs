@@ -12,7 +12,8 @@ const MAX_INDEX: u64 = 64 << 20;
 
 /// [`crate::extract_all`] for a GMA on disk that is never loaded whole:
 /// only the index is read into memory, each entry is copied in chunks
-/// and checked against its CRC. Every path is checked before anything
+/// and checked against its CRC (0 means none, as in [`crate::Gma::read`]).
+/// Every path is checked before anything
 /// is written. Returns the entries.
 pub fn extract_file(path: &Path, out: &Path) -> Result<Vec<Entry>> {
     let mut file = File::open(path)?;
@@ -52,13 +53,20 @@ fn index(file: &mut File) -> Result<(Vec<Entry>, u64)> {
     }
 }
 
+/// A file that fails half way is removed: it holds wrong bytes under a
+/// name the caller would trust. One that cannot be opened is not ours.
 fn copy_entry(file: &mut File, start: u64, e: &Entry, out: &Path) -> Result<()> {
     let dest = safe_join(out, &e.path).ok_or_else(|| Error::UnsafePath(e.path.clone()))?;
     if let Some(parent) = dest.parent() {
         std::fs::create_dir_all(parent)?;
     }
     file.seek(SeekFrom::Start(start + e.offset))?;
-    let (mut src, mut dst) = (Read::by_ref(file).take(e.size), File::create(&dest)?);
+    let copied = copy_data(file, File::create(&dest)?, e);
+    copied.inspect_err(|_| drop(std::fs::remove_file(&dest)))
+}
+
+fn copy_data(file: &mut File, mut dst: File, e: &Entry) -> Result<()> {
+    let mut src = file.take(e.size);
     let (mut buf, mut crc, mut left) = (vec![0; 1 << 16], crc32fast::Hasher::new(), e.size);
     while left > 0 {
         let n = src.read(&mut buf)?;
@@ -69,7 +77,7 @@ fn copy_entry(file: &mut File, start: u64, e: &Entry, out: &Path) -> Result<()> 
         dst.write_all(&buf[..n])?;
         left -= n as u64;
     }
-    match crc.finalize() == e.crc {
+    match e.crc == 0 || crc.finalize() == e.crc {
         true => Ok(()),
         false => Err(Error::Crc(e.path.clone())),
     }

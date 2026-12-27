@@ -55,3 +55,15 @@ fn hostile_input_errors_instead_of_panicking() {
     assert!(oob.read(&oob.entries[0]).is_err());
     assert!(matches!(Apk::from_bytes(vec![0; 16]), Err(Error::BadMagic)));
 }
+
+/// One name in an ANSI code page must not hide the rest of the package.
+#[test]
+fn names_that_are_not_utf8_still_list() {
+    let mut data = build(&["caf_.txt", "b.txt"], &[b"hello", b"b"]);
+    let at = data.windows(4).position(|w| w == b"caf_").unwrap() + 3;
+    data[at] = 0xe9;
+    let apk = Apk::from_bytes(data).unwrap();
+    assert_eq!(apk.entries[0].path, "caf\u{e9}.txt");
+    assert_eq!(apk.read(&apk.entries[0]).unwrap(), b"hello");
+    assert_eq!(apk.entries[1].path, "b.txt");
+}
