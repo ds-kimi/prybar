@@ -2,6 +2,7 @@
 
 mod body;
 mod header;
+mod hulls;
 mod motion;
 mod plays;
 mod rates;
@@ -9,6 +10,7 @@ mod shapes;
 mod turned;
 
 pub use header::header;
+pub use hulls::Hulls;
 pub use rates::rates;
 pub use turned::turned;
 
@@ -31,10 +33,7 @@ pub enum What {
         choices: usize,
     },
     /// LOD `level` of the reference whose file has the stem `of`.
-    Lod {
-        of: String,
-        level: usize,
-    },
+    Lod { of: String, level: usize },
     /// The shapes of the reference `of`: flex names by frame. `lids` when
     /// eyelids use the file too.
     Shapes {
@@ -50,7 +49,8 @@ pub enum What {
         layer: bool,
         made: bool,
     },
-    Collision,
+    /// The one mesh of `$collisionmodel`.
+    Collision(Hulls),
     /// A ragdoll's collision.
     Joints,
     /// Something the import never has.
@@ -95,7 +95,7 @@ pub fn all(all: &[Statement]) -> Vec<Ref> {
     out.extend(motion::refs(all));
     for s in all {
         let what = match s.command.as_str() {
-            "$collisionmodel" => What::Collision,
+            "$collisionmodel" => What::Collision(Hulls::of(s)),
             "$collisionjoints" => What::Joints,
             "$proceduralbones" | "$collisiontext" => What::Other,
             _ => continue,

@@ -1,6 +1,7 @@
 mod changes;
 mod fixed;
 mod groups;
+mod hulls;
 mod names;
 pub mod odd;
 mod words;
@@ -57,7 +58,7 @@ $model face "Meshes\Head" {
 $lod 10 {
   replacemodel meshes\head.smd far.smd }
 $sequence Swing anims/walk fps 15 loop
-$collisionmodel hull.smd { $mass 3 }
+$collisionmodel hull.smd { $mass 3 $concave }
 "#;
 
 /// The import lands in the files the QC names, whatever they are called.
