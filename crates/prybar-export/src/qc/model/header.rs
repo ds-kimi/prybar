@@ -1,6 +1,6 @@
 use crate::facing;
 use crate::qc::fmt::{num, quote, vec3};
-use crate::qc::model_name;
+use crate::qc::model_name::{inside_models, model_name};
 use crate::qc::sanitize::{balanced, game_path};
 use prybar_mdl::ModelIr;
 use std::fmt::Write;
@@ -41,7 +41,7 @@ pub fn write(s: &mut String, ir: &ModelIr) {
         let _ = writeln!(s, "$phonemefilter {} {}", num(min), num(max));
     }
     for m in &ir.include_models {
-        let _ = writeln!(s, "$includemodel {}", game_path(&m.path));
+        let _ = writeln!(s, "$includemodel {}", game_path(inside_models(&m.path)));
     }
     key_values(s, &ir.key_values);
 }
