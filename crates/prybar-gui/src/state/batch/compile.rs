@@ -50,7 +50,10 @@ fn compiled(
 ) {
     let report = match result {
         Ok(r) => r,
-        Err(e) => return s.toast(ToastKind::Error, e, cx),
+        Err(e) => {
+            s.batch.compile.fail(&e);
+            return s.toast(ToastKind::Error, e, cx);
+        }
     };
     let run = &mut s.batch.compile;
     for item in &report.items {
