@@ -123,5 +123,3 @@ xcrun stapler validate Prybar.app
 - `scripts/release/macos-sign.sh`: keychain, codesign, notarytool, staple.
 - `scripts/release/macos-cleanup.sh`: removes the keychain and decoded files.
 - `crates/prybar-gui/bundle/`: `Info.plist` template and entitlements.
-
-There is no app icon yet; the bundle uses the system default.
