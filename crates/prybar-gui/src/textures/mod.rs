@@ -77,19 +77,22 @@ pub struct TextureSet {
     pub skins: SkinReport,
 }
 
+type Key = (Subject, chain::Stamp);
+
 /// The last model's set: the 3D view and the texture screen ask for the
 /// same one, and opening every game VPK twice would double the wait.
-static LAST: Mutex<Option<(Subject, Arc<TextureSet>)>> = Mutex::new(None);
+static LAST: Mutex<Option<(Key, Arc<TextureSet>)>> = Mutex::new(None);
 
 /// Blocking: call it off the UI thread. The lock is held while loading
 /// so a second caller waits for the first and reuses its result.
 pub fn load(model: &Subject, ir: Arc<ModelIr>) -> Arc<TextureSet> {
     let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(last) = last.as_ref().filter(|l| l.0 == *model) {
-        return last.1.clone();
-    }
     let games = game_dirs();
     let path = &model.path;
+    let key = (model.clone(), chain::stamp(path, &games));
+    if let Some(last) = last.as_ref().filter(|l| l.0 == key) {
+        return last.1.clone();
+    }
     let sources = Sources::for_model(&path.to_string_lossy(), &games);
     let sources = sources.with_override(model.with.as_deref());
     let (slots, gpu) = texture::materials(&ir, &sources)
@@ -100,7 +103,7 @@ pub fn load(model: &Subject, ir: Arc<ModelIr>) -> Arc<TextureSet> {
     let (path, gpu) = (path.to_owned(), Arc::new(gpu));
     #[rustfmt::skip]
     let set = Arc::new(TextureSet { path, slots, gpu, sources, ir, skins });
-    *last = Some((model.clone(), set.clone()));
+    *last = Some((key, set.clone()));
     set
 }
 

@@ -1,6 +1,7 @@
 //! The lone-texture editor driven by simulated clicks, as a person uses it.
 
 mod controls;
+mod pictures;
 mod save;
 mod states;
 mod view;
