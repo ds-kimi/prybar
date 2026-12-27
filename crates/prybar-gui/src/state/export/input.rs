@@ -28,4 +28,17 @@ impl AppState {
             Document::Package { .. } | Document::Texture { .. } => None,
         }
     }
+
+    /// Another file or folder is the input now: what was found, bundled or
+    /// drawn for the last one would read as if it were about this one.
+    pub fn drop_stale_export(&mut self) {
+        let (input, model) = (self.input_arg(), self.model_arg());
+        let x = &mut self.export;
+        if x.about.0 != input {
+            (x.about.0, x.deps, x.bundled) = (input, None, None);
+        }
+        if x.about.1 != model {
+            (x.about.1, x.shot) = (model, None);
+        }
+    }
 }
