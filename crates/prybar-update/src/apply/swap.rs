@@ -24,10 +24,11 @@ pub fn replace_binary(new: &Path, target: &Path) -> Result<(), UpdateError> {
 /// `prybar-mcp` open for hours) but lets it be renamed, so the old file
 /// steps aside; it comes back if the new one cannot take its place.
 fn move_in(new: &Path, target: &Path) -> io::Result<()> {
+    let aside = free_aside(target);
     let Err(refused) = std::fs::rename(new, target) else {
         return Ok(());
     };
-    let Some(old) = free_aside(target) else {
+    let Some(old) = aside else {
         return Err(refused);
     };
     if std::fs::rename(target, &old).is_err() {

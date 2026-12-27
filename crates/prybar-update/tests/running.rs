@@ -41,4 +41,6 @@ fn replaces_a_program_that_runs() {
     assert_eq!(body, b"new");
     update(b"newer").expect("applied again");
     assert_eq!(std::fs::read(&exe).expect("read"), b"newer");
+    let left = std::fs::read_dir(dir.path()).expect("dir").count();
+    assert_eq!(left, 1, "the copy that ran is deleted");
 }
