@@ -87,6 +87,7 @@ $animation "a_walk" "walk.smd" {
   fps 30
   loop
   walkframe 10 LX LY
+  weightlist "weights_0"
 }
 // a_gesture: no decoded frames (missing .ani?)
 $sequence "walk" {

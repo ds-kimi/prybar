@@ -1,6 +1,7 @@
 //! Pose parameters, weight lists, animations and sequences.
 
 mod animation;
+mod ik_rules;
 mod labels;
 mod poseparam;
 mod seq_layers;
@@ -16,9 +17,10 @@ pub fn write(ir: &ModelIr, names: &Names) -> String {
     poseparam::write(&mut s, ir);
     let weights = weights::write(&mut s, ir);
     let labels = labels::labels(ir);
+    let own = weights::of_anims(ir, &weights);
     for (i, anim) in ir.animations.iter().enumerate() {
         let file = names.anims.get(i).and_then(Option::as_deref);
-        animation::write(&mut s, anim, &labels[i], file);
+        animation::write(&mut s, ir, (anim, &labels[i], own[i]), file);
     }
     let cx = sequence::Ctx {
         ir,

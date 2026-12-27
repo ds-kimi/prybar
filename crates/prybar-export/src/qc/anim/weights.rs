@@ -28,3 +28,21 @@ pub fn write(s: &mut String, ir: &ModelIr) -> Vec<Option<String>> {
     }
     out
 }
+
+/// The list each animation needs as an option of its own: studiomdl only
+/// listens to the `weightlist` of a sequence with one animation, a blend
+/// takes the weights of its animations. One shared by blends with other
+/// lists can only have the first.
+pub fn of_anims<'a>(ir: &ModelIr, lists: &'a [Option<String>]) -> Vec<Option<&'a str>> {
+    let mut out = vec![None; ir.animations.len()];
+    let blends = ir.sequences.iter().zip(lists);
+    for (seq, list) in blends.filter(|(s, _)| s.anims.len() > 1) {
+        for &a in &seq.anims {
+            let slot = usize::try_from(a).ok().and_then(|a| out.get_mut(a));
+            if let Some(slot @ None) = slot {
+                *slot = list.as_deref();
+            }
+        }
+    }
+    out
+}
