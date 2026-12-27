@@ -14,7 +14,7 @@ use prybar_mdl::ir::{ModelIr, SubModel};
 
 use super::Bones;
 use crate::report::ImportReport;
-use crate::Error;
+use crate::{flex, Error};
 
 /// Takes the other model's face. A shape the file did not change keeps
 /// how that model stores it (stereo pairs, ramps, eyelids); the others
@@ -39,7 +39,10 @@ pub fn merge(
     }
     ir.flex_controllers.clone_from(&like.flex_controllers);
     ir.flex_rules.clone_from(&like.flex_rules);
-    Ok(())
+    match flex::over(flex::frames(ir)) {
+        Some(why) => Err(Error::Limit(why)),
+        None => Ok(()),
+    }
 }
 
 /// The eyes and unchanged shapes of `from`, called `choice`, for the mesh
