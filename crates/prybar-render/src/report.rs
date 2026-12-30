@@ -2,7 +2,10 @@ use prybar_mdl::ir::ModelIr;
 use prybar_scene::mesh::{Bounds, Scene};
 use serde::Serialize;
 
+use crate::marker::Marker;
+use crate::overlay::Spot;
 use crate::surface::Surfaces;
+use crate::view::{Angle, Axis};
 use crate::{Options, MAX_GRID, MAX_SIZE, MIN_SIZE};
 
 /// What a render drew and what it could not find, for people and agents.
@@ -13,6 +16,9 @@ pub struct Report {
     /// Triangles of the picked body groups and LOD.
     pub triangles: usize,
     pub views: Vec<View>,
+    /// The positions asked for, in model space.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub markers: Vec<Marker>,
     /// Box around the drawn (posed) vertices, Source units, Z up.
     pub bounds_min: [f32; 3],
     pub bounds_max: [f32; 3],
@@ -42,6 +48,23 @@ pub struct View {
     pub size: u32,
     /// Triangles that covered at least one pixel of this view.
     pub drawn: usize,
+    /// `+x`, `top`, `3d`... when views were asked for by name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<&'static str>,
+    /// Units across the view; in perspective, at the depth of `center`.
+    pub span: f32,
+    /// The model-space point in the middle of the view.
+    pub center: [f32; 3],
+    /// Exact views only: model units along the bottom edge and up the
+    /// left one. A spot a third of the way across is a third of the way
+    /// from `from` to `to`, at any scale the image is shown.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub across: Option<Axis>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub up: Option<Axis>,
+    /// Where each marker is in this view, by its `id`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub spots: Vec<Spot>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -76,11 +99,36 @@ pub fn check(o: &Options) -> Result<(), String> {
     if ![o.yaw, o.pitch, o.frame].iter().all(|v| v.is_finite()) {
         return Err("Yaw, pitch and frame must be finite numbers".into());
     }
-    if o.size / crate::sheet::columns(o.grid) < MIN_SIZE {
+    let cells = crate::sheet::cells(o);
+    if o.size / crate::sheet::columns(cells) < MIN_SIZE {
         return Err(format!(
-            "Size {} is too small for {} views: each needs {MIN_SIZE} pixels",
-            o.size, o.grid
+            "Size {} is too small for {cells} views: each needs {MIN_SIZE} pixels",
+            o.size
         ));
+    }
+    views(o)
+}
+
+/// The options that go with exact views and markers.
+fn views(o: &Options) -> Result<(), String> {
+    if o.views.len() > MAX_GRID as usize {
+        return Err(format!("Views must be 1 to {MAX_GRID}"));
+    }
+    if o.grid > 1 && !o.views.is_empty() {
+        return Err(
+            "Grid turns the camera around the model; leave it out when naming views".into(),
+        );
+    }
+    if o.span.is_some_and(|s| !(1e-3..=1e6).contains(&s)) {
+        return Err("Span must be 0.001 to 1000000 units".into());
+    }
+    if o.slice.is_some_and(|s| s.is_nan() || s.abs() > 1e7) {
+        return Err("Slice must be a finite number of units".into());
+    }
+    if o.ruler && o.views.iter().all(|a| *a == Angle::Free) {
+        return Err(
+            "Ruler needs an exact view (+x, -x, +y, -y, top, bottom): perspective has no single scale".into(),
+        );
     }
     Ok(())
 }

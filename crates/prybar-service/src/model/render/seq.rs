@@ -1,4 +1,4 @@
-use super::{pick, RenderOptions};
+use super::pick;
 use crate::model::include::merge;
 use crate::texture::Sources;
 use crate::{Result, ServiceError};
@@ -13,19 +13,16 @@ use prybar_mdl::ir::ModelIr;
 /// model's own, as `inspect` counts them).
 pub fn resolve(
     ir: &mut ModelIr,
-    o: &RenderOptions,
+    (asked, no_includes): (Option<&str>, bool),
     sources: &Sources,
 ) -> Result<(Option<usize>, Vec<String>)> {
-    let own = pick::sequence(ir, o.sequence.as_deref());
-    let number = o
-        .sequence
-        .as_deref()
-        .is_some_and(|s| s.parse::<usize>().is_ok());
-    if own.is_ok() || number || o.no_includes || ir.include_models.is_empty() {
+    let own = pick::sequence(ir, asked);
+    let number = asked.is_some_and(|s| s.parse::<usize>().is_ok());
+    if own.is_ok() || number || no_includes || ir.include_models.is_empty() {
         return own.map(|s| (s, Vec::new()));
     }
     let inc = merge(ir, sources);
-    match pick::sequence(ir, o.sequence.as_deref()) {
+    match pick::sequence(ir, asked) {
         Ok(s) => Ok((s, inc.notes)),
         Err(e) if inc.notes.is_empty() => Err(e),
         Err(e) => Err(ServiceError::Usage(format!("{e} ({})", why(&inc.notes)))),

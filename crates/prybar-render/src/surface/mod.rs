@@ -3,6 +3,7 @@
 //! which were found.
 
 mod key;
+mod plain;
 mod texture;
 
 use std::collections::{BTreeSet, HashMap};

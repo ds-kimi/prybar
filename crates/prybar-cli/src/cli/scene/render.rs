@@ -43,7 +43,31 @@ pub struct RenderArgs {
     /// Views around the model (1 to 16) as one contact sheet.
     #[arg(long, default_value_t = 1)]
     pub grid: u32,
-    /// `transparent`, `#rrggbb` or `#rrggbbaa`.
-    #[arg(long, default_value = "transparent")]
-    pub background: String,
+    /// Exact views without perspective, comma separated: +x, -x, +y, -y (the side the camera is on), top, bottom; also 3d, quad (+x,-y,top,3d) and all (the six exact ones).
+    #[arg(long, value_delimiter = ',', allow_hyphen_values = true)]
+    pub view: Vec<String>,
+    /// Positions to mark, comma separated: attachments, origin, bones, hitboxes, hull, eye, illum or all. A cross is in plain view, a hollow square is hidden behind or inside the model. Listed under `report.markers`.
+    #[arg(long, value_delimiter = ',')]
+    pub show: Vec<String>,
+    /// Mark a point of your own, `[name=]x,y,z[:aim][@bone]` in model units. Repeat for several.
+    #[arg(long, allow_hyphen_values = true)]
+    pub mark: Vec<String>,
+    /// Numbered unit grid on the exact views (`--view quad` when none is given).
+    #[arg(long)]
+    pub ruler: bool,
+    /// Center on `x,y,z`, or on a mark, attachment, `origin` or bone by name.
+    #[arg(long, allow_hyphen_values = true)]
+    pub focus: Option<String>,
+    /// Units across the picture: small to zoom in. Default: the whole model, or a quarter of it with `--focus`.
+    #[arg(long)]
+    pub span: Option<f32>,
+    /// See inside: leave out everything more than this many units in front of the focus (0 cuts right through it).
+    #[arg(long, allow_negative_numbers = true)]
+    pub slice: Option<f32>,
+    /// Light grey instead of the textures, to see the shape of dark parts.
+    #[arg(long)]
+    pub plain: bool,
+    /// `transparent`, `#rrggbb` or `#rrggbbaa`. Default transparent, light blue with `--view`, `--show`, `--mark` or `--ruler`.
+    #[arg(long)]
+    pub background: Option<String>,
 }

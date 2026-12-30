@@ -48,7 +48,7 @@ fn facing(cam: &Camera, n: Vec3) -> f32 {
 }
 
 /// `src` over `dst`, both straight alpha.
-pub(super) fn over(dst: &mut [u8; 4], src: [u8; 4]) {
+pub(crate) fn over(dst: &mut [u8; 4], src: [u8; 4]) {
     let (sa, da) = (f32::from(src[3]) / 255.0, f32::from(dst[3]) / 255.0);
     let out = sa + da * (1.0 - sa);
     if out <= 0.0 {

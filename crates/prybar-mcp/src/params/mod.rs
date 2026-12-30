@@ -7,7 +7,7 @@ mod external;
 mod import;
 mod model;
 mod package;
-mod render;
+mod scene;
 mod skin;
 mod texture;
 mod workshop;
@@ -18,9 +18,13 @@ pub use external::{CompileArgs, PublishArgs, ViewArgs};
 pub use import::ImportArgs;
 pub use model::{DecompileArgs, ExportArgs, InspectArgs};
 pub use package::{ListArgs, PackArgs, UnpackArgs};
-pub use render::RenderArgs;
+pub use scene::{MeasureArgs, RenderArgs};
 pub use skin::{ApplySkinsArgs, EditSkinFileArgs, ExtractSkinsArgs, ListSkinsArgs, SkinStatusArgs};
 pub use texture::{EncodeTextureArgs, TextureInfoArgs};
 pub use workshop::{
     BbcodeArgs, DownloadArgs, GameArgs, ItemArgs, ItemsArgs, PreviewArgs, PrivacyArgs, TextureArgs,
 };
+
+fn yes() -> bool {
+    true
+}

@@ -34,7 +34,7 @@ pub fn job(a: &RenderArgs) -> prybar_service::Result<Job> {
 
 fn options(a: &RenderArgs, size: u32) -> prybar_service::Result<RenderOptions> {
     let d = RenderOptions::default();
-    Ok(RenderOptions {
+    let mut o = RenderOptions {
         with: guard::optional_absolute("with", a.with.as_deref())?,
         size,
         yaw: a.yaw.unwrap_or(d.yaw),
@@ -46,6 +46,19 @@ fn options(a: &RenderArgs, size: u32) -> prybar_service::Result<RenderOptions> {
         frame: a.frame.unwrap_or(0.0),
         no_includes: !a.with_includes,
         grid: a.grid.unwrap_or(d.grid),
-        background: model::background(a.background.as_deref().unwrap_or(""))?,
-    })
+        views: a.views.clone(),
+        focus: a.focus.clone(),
+        span: a.span,
+        slice: a.slice,
+        plain: a.plain,
+        show: a.show.clone(),
+        marks: a.marks.clone(),
+        ruler: a.ruler,
+        background: None,
+    };
+    o.background = match &a.background {
+        Some(b) => model::background(b)?,
+        None => o.annotated().then_some(model::BACKDROP),
+    };
+    Ok(o)
 }

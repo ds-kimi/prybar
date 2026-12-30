@@ -3,5 +3,6 @@
 mod deps;
 mod export;
 mod job;
+mod measure;
 mod prep;
 mod render;

@@ -10,7 +10,7 @@ pub fn save_png(out: &Path, png: &[u8]) -> Result<()> {
 }
 
 /// Game folders from the user's config, searched after the model's tree.
-pub(super) fn games() -> Vec<PathBuf> {
+pub fn games() -> Vec<PathBuf> {
     crate::tools::config_get()
         .map(|c| c.games.into_iter().map(|g| g.game_dir).collect())
         .unwrap_or_default()

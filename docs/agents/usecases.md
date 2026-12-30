@@ -215,6 +215,28 @@ prybar --json render "garrysmod_dir.vpk:models/player/kleiner.mdl" -o run.png --
 
 MCP: `render_model {"model": "/abs/crate.mdl", "out": "/abs/crate.png", "inline": true}` returns the image so you can look at it. Check `report.missing` (drawn as pink/black checker) before trusting colors. Do not commit or share renders of game models.
 
+## See where things are, fix an attachment
+
+Attachments, bones and the origin on exact, numbered views, and the same positions as numbers. Example: a weapon whose muzzle flash comes out of the wrong place, barrel along +X.
+
+```sh
+prybar --json render gun.mdl -o look.png --show attachments,origin --ruler             # where everything is
+prybar --json measure gun.mdl --show attachments --openings +x                         # candidates: center, radius, depth
+prybar --json render gun.mdl -o check.png --mark muzzle=25.1,0.98,4.6 --focus 25.1,0.98,4.6 --span 4 --ruler
+prybar --json measure gun.mdl --point muzzle=25.1,0.98,4.6                             # offset from the old one, QC line
+```
+
+MCP: `render_model {"model", "inline": true, "show": ["attachments", "origin"], "ruler": true}`, `measure_model {"model", "show": ["attachments"], "openings": "+x"}`, `render_model {"model", "inline": true, "marks": ["muzzle=25.1,0.98,4.6"], "focus": "25.1,0.98,4.6", "span": 4, "ruler": true}`, `measure_model {"model", "points": ["muzzle=25.1,0.98,4.6"]}`.
+
+- Which way does it point? The first picture shows it. Views are named by the side the camera is on: a barrel along +X is seen from the front in `+x`.
+- Read coordinates off the numbers on the edges, not off pixels: `across` and `up` of each view stay right when the image is scaled. Look a spot up with `--probe +x:0.98,4.6`.
+- A cross is a point in plain view, a hollow square one behind or inside the model. The middle of a bore is a cross from the front and a square from the side.
+- Inside something? `--slice 0` cuts the model open at the focus (`--slice 2` keeps 2 units in front of it). Too dark to see? `--plain`.
+- A new attachment is turned like the model; aim it with `--point "exhaust=13.2,-103.3,20.6:-y"` (forward toward -y). One that exists keeps its turn.
+- `openings` are candidates. `tilt` is how far the rim leans: a slanted mouth has its center between its near and far lip. The largest `radius` is often the outside of the barrel around the bore; `depth` 0 is a closed disc, often a painted-on hole. Confirm on the picture.
+- Replace the attachment's line in the decompiled QC with the `qc` one and compile. If the game places the effect from Lua instead, use `position` (model space) or `local` (bone space).
+- `--sequence` and `--frame` move the positions with the pose. The QC line is meant for the bind pose: leave them out for it.
+
 ## Reskin a model (make skin 1 dark blue)
 
 Full tutorial with the mistakes to avoid: `skins.md` (MCP resource `prybar://guides/skins`).

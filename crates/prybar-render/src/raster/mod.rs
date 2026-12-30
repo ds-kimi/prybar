@@ -6,6 +6,7 @@
 mod coverage;
 mod pixel;
 mod queue;
+mod target;
 mod triangle;
 
 use std::sync::Mutex;
@@ -14,22 +15,16 @@ use prybar_scene::mesh::Scene;
 
 use crate::camera::Camera;
 use crate::surface::Surfaces;
-use crate::Background;
 
+pub(crate) use pixel::over;
 use queue::{Corner, Job};
+pub use target::Target;
 
 /// The scene's parts and indices over posed vertices (scene layout).
 #[derive(Debug, Clone, Copy)]
 pub struct Mesh<'a> {
     pub scene: &'a Scene,
     pub vertices: &'a [f32],
-}
-
-/// A square color buffer (straight RGBA) with its depth buffer.
-pub struct Target {
-    pub side: u32,
-    pub color: Vec<[u8; 4]>,
-    depth: Vec<f32>,
 }
 
 /// Rows `y0..y0 + rows` of a target, owned by one thread.
@@ -48,21 +43,6 @@ type Rows<'a> = (&'a mut [[u8; 4]], &'a mut [f32]);
 
 /// Fewer rows per thread would cost more in setup than they save.
 const MIN_BAND_ROWS: usize = 32;
-
-impl Target {
-    pub fn new(side: u32, bg: Background) -> Self {
-        let fill = match bg {
-            Background::Transparent => [0; 4],
-            Background::Solid(c) => c,
-        };
-        let n = side as usize * side as usize;
-        Self {
-            side,
-            color: vec![fill; n],
-            depth: vec![f32::INFINITY; n],
-        }
-    }
-}
 
 /// Draws every triangle and returns how many covered a pixel.
 /// Fails, rather than return a half-drawn picture, when a helper

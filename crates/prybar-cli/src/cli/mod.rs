@@ -6,7 +6,7 @@ mod export;
 mod import;
 mod model;
 mod package;
-mod render;
+mod scene;
 mod skin;
 mod texture;
 mod tools;
@@ -17,7 +17,7 @@ pub use export::{ExportArgs, FormatArg, UnitsArg};
 pub use import::{ImportArgs, UpArg};
 pub use model::{DecompileArgs, InspectArgs};
 pub use package::{ListArgs, PackArgs, UnpackArgs};
-pub use render::RenderArgs;
+pub use scene::{MeasureArgs, RenderArgs};
 pub use skin::{ModeArg, SkinApplyArgs, SkinArgs, SkinCommand};
 pub use texture::{FormatChoiceArg, TextureArgs};
 pub use tools::{CompileArgs, GamesArgs, PublishArgs, VersionArgs, ViewArgs};
@@ -64,6 +64,8 @@ pub enum Command {
     Import(ImportArgs),
     /// Render one model to a PNG without a GPU or window; missing materials show as a pink/black checker and are listed.
     Render(RenderArgs),
+    /// Give positions as numbers: attachments, bones, any point, what is at a spot of a view, round openings such as muzzles.
+    Measure(MeasureArgs),
     /// List every file a model needs (materials, textures, included models, companions, sounds) and where each was found or that it is missing.
     Deps(DepsArgs),
     /// Copy a model and everything it needs into a folder, or pack it into a .gma or .vpk.

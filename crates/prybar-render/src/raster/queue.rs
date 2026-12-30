@@ -50,7 +50,8 @@ pub fn queue<'a>(
                 continue;
             };
             if s.alpha == Alpha::Blend && s.texture.is_some() {
-                late.push((1.0 / a.iw + 1.0 / b.iw + 1.0 / c.iw, ([a, b, c], s)));
+                let far = [a, b, c].map(|k| if cam.exact { k.z } else { 1.0 / k.iw });
+                late.push((far[0] + far[1] + far[2], ([a, b, c], s)));
             } else {
                 solid.push(([a, b, c], s));
             }

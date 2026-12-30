@@ -61,6 +61,12 @@ When nothing was decompiled, exported or imported the run exits with the failure
 | `background `X`: use transparent, #rrggbb or #rrggbbaa` | pass one of those colors |
 | `body group`/`sequence`/`choice of ... `X` not found; the model has N: ...` | `render` names what the model has; use one of those names or an index (`inspect`) |
 | `size`, `grid`, `skin`, `lod` out of range on render | size 16-4096, grid 1-16 (cells at least 16 px), skin and LOD must exist in the model |
+| `View `X`: use +x, ...` / `Show `X`: use attachments, ...` | `views`/`--view` and `show`/`--show` take only the names listed |
+| `Point `X`: expected `name=x,y,z`...` / `Probe `X`: expected `<view>:<across>,<up>`...` | three numbers in model units for a point; an exact view (not `3d`) and two numbers of its ruler for a probe |
+| `focus`/`openings`/`bone `X` not found...` | use a name from the message, or `x,y,z` for a focus and `+x`... for openings |
+| `Ruler needs an exact view` | add one of +x, -x, +y, -y, top, bottom: a perspective view has no single scale |
+| `Grid turns the camera around the model; leave it out when naming views` | use `grid` or `views`, not both |
+| note `No round opening faces that way` | the end may be square, tilted or painted on: try another side or the attachment's name, else `render --ruler` and `--probe` |
 | `<out> already exists; allow overwrite to replace it` | `bundle` refuses a file or non-empty folder; pass `--overwrite` (MCP `overwrite` and `confirm: true`) after checking with the user |
 | `nothing to put in <out>: every file found is left out` | all files are stock ones of the game: drop `--skip-game`, or bundle a model that is not stock |
 | `can bundle into a folder, a .gma or a .vpk` | `bundle -o` takes a folder, `.gma` or `.vpk`, not another package type |

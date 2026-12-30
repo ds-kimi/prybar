@@ -1,7 +1,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use prybar_render::{render, NoTextures, Options};
+use prybar_render::{measure, render, Angle, Kind, Measure, NoTextures, Options};
 
 // Input: two little-endian u32 lengths, then the MDL, VVD and VTX bytes
 // back to back, as for the glTF target; small images keep runs fast.
@@ -28,4 +28,21 @@ fuzz_target!(|data: &[u8]| {
             let _ = out.image.png();
         }
     }
+    let opts = Options {
+        size: 64,
+        views: vec![Angle::PosX, Angle::Top, Angle::Free],
+        show: Kind::ALL.to_vec(),
+        ruler: true,
+        sequence,
+        ..Options::default()
+    };
+    let _ = render(&ir, &opts, &mut NoTextures);
+    let ask = Measure {
+        show: Kind::ALL.to_vec(),
+        points: "a=1,2,3".parse().into_iter().collect(),
+        probes: "+x:0,0".parse().into_iter().collect(),
+        openings: "+x".parse().ok(),
+        ..Measure::default()
+    };
+    let _ = measure(&ir, &ask);
 });

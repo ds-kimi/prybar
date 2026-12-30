@@ -1,15 +1,19 @@
 //! Synthetic models and an in-memory texture source: no game data.
 #![allow(dead_code, unused_imports)]
 
+mod barrel;
 mod map;
 mod parsed;
 mod shapes;
+mod slanted;
 
 use prybar_mdl::ir::{BodyPart, Lod, LodMesh, Material, Mesh, ModelIr, SubModel, Vertex};
 
+pub use barrel::{barrel, BORE, MUZZLE};
 pub use map::{solid, with, Map};
 pub use parsed::sample;
 pub use shapes::{cube_textures, sliding_cube, sphere};
+pub use slanted::slanted;
 
 /// A cube of side 20 centered on the origin, one bone. Material 0 on
 /// the -Y face (where HL2 characters look), 1 on +Y, 2 on the rest.

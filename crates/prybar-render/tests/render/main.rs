@@ -9,6 +9,7 @@ mod fixtures;
 mod layers;
 mod options;
 mod overdraw;
+mod positions;
 mod sampling;
 mod snapshot;
 
@@ -26,4 +27,8 @@ pub fn small() -> Options {
 pub fn pixel(img: &Image, x: u32, y: u32) -> [u8; 4] {
     let at = ((y * img.width + x) * 4) as usize;
     img.rgba[at..at + 4].try_into().unwrap()
+}
+
+pub fn close(a: f32, b: f32) -> bool {
+    (a - b).abs() < 1e-3
 }

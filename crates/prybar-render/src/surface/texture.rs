@@ -5,7 +5,7 @@ use prybar_vtf::Vtf;
 /// renders could show; bilinear sampling covers the rest.
 const MAX_SIDE: u32 = 2048;
 /// `TEXTUREFLAGS_POINTSAMPLE`, `_CLAMPS` and `_CLAMPT` of a VTF header.
-const POINT_SAMPLE: u32 = 0x1;
+pub(super) const POINT_SAMPLE: u32 = 0x1;
 const CLAMP: [u32; 2] = [0x4, 0x8];
 /// Squares of the missing checker across one UV unit.
 const CHECKS: f32 = 8.0;
@@ -13,10 +13,10 @@ const CHECKS: f32 = 8.0;
 /// A decoded base texture, straight RGBA, rows top to bottom.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Texture {
-    w: u32,
-    h: u32,
-    flags: u32,
-    rgba: Vec<u8>,
+    pub(super) w: u32,
+    pub(super) h: u32,
+    pub(super) flags: u32,
+    pub(super) rgba: Vec<u8>,
 }
 
 impl Texture {

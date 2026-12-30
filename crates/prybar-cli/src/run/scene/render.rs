@@ -5,8 +5,16 @@ use prybar_service::Result;
 use std::fmt::Write;
 
 pub fn render(a: &RenderArgs, out: &Output) -> Result<u8> {
-    super::png_out(&a.out)?;
-    let opts = RenderOptions {
+    crate::run::png_out(&a.out)?;
+    let opts = options(a)?;
+    out.progress(&format!("rendering {}", a.model));
+    let done = model::render_to(&a.model, &opts, &a.out)?;
+    out.emit(&done, text);
+    Ok(0)
+}
+
+fn options(a: &RenderArgs) -> Result<RenderOptions> {
+    let mut opts = RenderOptions {
         with: a.with.clone(),
         size: a.size,
         yaw: a.yaw,
@@ -18,12 +26,21 @@ pub fn render(a: &RenderArgs, out: &Output) -> Result<u8> {
         frame: a.frame,
         no_includes: a.no_includes,
         grid: a.grid,
-        background: model::background(&a.background)?,
+        views: a.view.clone(),
+        focus: a.focus.clone(),
+        span: a.span,
+        slice: a.slice,
+        plain: a.plain,
+        show: a.show.clone(),
+        marks: a.mark.clone(),
+        ruler: a.ruler,
+        background: None,
     };
-    out.progress(&format!("rendering {}", a.model));
-    let done = model::render_to(&a.model, &opts, &a.out)?;
-    out.emit(&done, text);
-    Ok(0)
+    opts.background = match &a.background {
+        Some(b) => model::background(b)?,
+        None => opts.annotated().then_some(model::BACKDROP),
+    };
+    Ok(opts)
 }
 
 fn text(r: &RenderedFile) -> String {
@@ -38,6 +55,9 @@ fn text(r: &RenderedFile) -> String {
     );
     for m in &rep.missing {
         let _ = writeln!(s, "     missing: {m} (drawn as a pink/black checker)");
+    }
+    for m in &rep.markers {
+        s += &super::measure::marker(m);
     }
     for n in &rep.notes {
         let _ = writeln!(s, "     note: {n}");

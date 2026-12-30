@@ -17,6 +17,7 @@ pub use model_name::model_name;
 pub use names::Names;
 use prybar_mdl::ModelIr;
 pub use sanitize::ident;
+pub use skeleton::attachment_line;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct QcOptions {

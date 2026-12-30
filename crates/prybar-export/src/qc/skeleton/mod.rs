@@ -7,6 +7,8 @@ pub(crate) mod ik;
 mod jiggle;
 mod jiggle_keys;
 
+pub use attach::line as attachment_line;
+
 use super::fmt::quote;
 use super::Names;
 use prybar_mdl::ModelIr;

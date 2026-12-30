@@ -20,75 +20,46 @@
 //! [`Options::grid`] above 1, the camera turns around the model and the
 //! views are laid out as a contact sheet in one image.
 //!
+//! Positions can be drawn on top ([`Options::show`], [`Options::marks`],
+//! [`Options::ruler`]) and are always repeated as numbers in the report.
+//! [`measure()`] answers in numbers alone.
+//!
 //! Output is deterministic: the same input gives the same pixels.
 
 mod camera;
 mod image;
+mod marker;
+mod measure;
+mod options;
+mod overlay;
 mod pick;
 mod pose;
 mod raster;
 mod report;
 mod sheet;
 mod surface;
+mod view;
 
 use prybar_mdl::ir::ModelIr;
 
 pub use image::Image;
+pub use marker::{point, Focus, Kind, Mark, Marker, MAX_MARKERS};
+pub use measure::{
+    measure, Hit, Measure, Measured, Nearest, Offset, Opening, PointReport, Probe, ProbeReport,
+    Toward,
+};
+pub use options::{Background, Options};
+pub use overlay::{Spot, State};
 pub use prybar_scene::material::{Alpha, MaterialInfo, NoTextures, Textures};
 pub use prybar_scene::mesh::Pick;
 pub use report::{MaterialReport, MaterialStatus, Report, View};
+pub use view::{Angle, Axis};
 
 pub const DEFAULT_SIZE: u32 = 1024;
 pub const MIN_SIZE: u32 = 16;
 /// Past this the color and depth buffers pass a few hundred megabytes.
 pub const MAX_SIZE: u32 = 4096;
 pub const MAX_GRID: u32 = 16;
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Background {
-    Transparent,
-    /// Straight RGBA.
-    Solid([u8; 4]),
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Options {
-    /// Width and height of the image in pixels. A grid splits it into
-    /// square cells of `size / columns` (columns = ceil(sqrt(grid))), so
-    /// the sheet can come out a few pixels narrower, and shorter when
-    /// the last row is not needed.
-    pub size: u32,
-    /// Degrees; see the crate docs for the convention.
-    pub yaw: f32,
-    /// Degrees above the ground, kept within +-89.
-    pub pitch: f32,
-    /// Body groups, skin family and LOD.
-    pub pick: Pick,
-    /// Sequence index to pose the model with; bind pose when `None`.
-    pub sequence: Option<usize>,
-    /// Frame of the sequence, fractional, clamped to its range.
-    pub frame: f32,
-    pub background: Background,
-    /// Number of views around the model (1 to [`MAX_GRID`]).
-    pub grid: u32,
-}
-
-impl Default for Options {
-    /// A three-quarter front view slightly from above, like the
-    /// viewport's starting camera.
-    fn default() -> Self {
-        Self {
-            size: DEFAULT_SIZE,
-            yaw: 35.0,
-            pitch: 15.0,
-            pick: Pick::default(),
-            sequence: None,
-            frame: 0.0,
-            background: Background::Transparent,
-            grid: 1,
-        }
-    }
-}
 
 /// The picture and what went into it.
 #[derive(Debug, Clone)]
@@ -105,24 +76,27 @@ pub fn render(ir: &ModelIr, opts: &Options, textures: &mut dyn Textures) -> Resu
     report::check(opts)?;
     let lod_notes = pick::check(ir, &opts.pick)?;
     let scene = prybar_scene::mesh::build(ir, &opts.pick)?;
-    let pose::Posed {
-        vertices,
-        note,
-        frame,
-    } = pose::posed(ir, &scene, opts)?;
-    let surfaces = surface::load(ir, &scene, textures);
-    let (image, views) = sheet::draw(
-        raster::Mesh {
-            scene: &scene,
-            vertices: &vertices,
-        },
-        &surfaces,
-        opts,
-    )?;
-    let mut report = Report::new(ir, (&scene, &vertices), opts, surfaces);
-    report.notes.extend(lod_notes.into_iter().chain(note));
-    report.frame = frame;
-    report.views = views;
+    let posed = pose::posed(ir, &scene, (opts.sequence, opts.frame))?;
+    let asked = (&opts.show[..], &opts.marks[..], opts.focus.as_ref());
+    let (markers, focus, cut) = marker::resolve(ir, &posed.world, asked)?;
+    let mut surfaces = surface::load(ir, &scene, textures);
+    if opts.plain {
+        surfaces.plain();
+    }
+    let mesh = raster::Mesh {
+        scene: &scene,
+        vertices: &posed.vertices,
+    };
+    let (image, views) = sheet::draw(mesh, &surfaces, opts, (&markers, focus))?;
+    let mut report = Report::new(ir, (&scene, &posed.vertices), opts, surfaces);
+    let many = (markers.len() > sheet::SPOTS_UP_TO).then(|| crowd(markers.len()));
+    let notes = lod_notes.into_iter().chain(posed.note).chain(cut);
+    report.notes.extend(notes.chain(many));
+    (report.frame, report.views, report.markers) = (posed.frame, views, markers);
     (report.width, report.height) = (image.width, image.height);
     Ok(Render { image, report })
+}
+
+fn crowd(n: usize) -> String {
+    format!("{n} markers: their place in each view is left out; ask for fewer kinds to get it")
 }

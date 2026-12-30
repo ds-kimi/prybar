@@ -8,7 +8,7 @@ mod import;
 mod model;
 mod package;
 mod publish;
-mod render;
+mod scene;
 mod texture;
 mod tools;
 mod workshop;
@@ -23,7 +23,8 @@ pub fn run(cmd: Command, out: &Output) -> u8 {
         Command::Decompile(a) => model::decompile(&a, out),
         Command::Export(a) => export::export(&a, out),
         Command::Import(a) => import::import(&a, out),
-        Command::Render(a) => render::render(&a, out),
+        Command::Render(a) => scene::render(&a, out),
+        Command::Measure(a) => scene::measure(&a, out),
         Command::Deps(a) => deps::deps(&a, out),
         Command::Bundle(a) => deps::bundle(&a, out),
         Command::List(a) => package::list(&a, out),

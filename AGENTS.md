@@ -10,6 +10,8 @@ prybar --json decompile <inputs...> -o <dir> [-r] [--split-qc] [--flat] [--no-in
 prybar --json export <inputs...> -o <dir> [-r] [--flat] [--format glb|gltf] [--units meters|source] [--lods] [--no-animations] [--all-sequences] [--physics] [--no-includes]
 prybar --json import <inputs>... -o <dir> [-r] [--flat] [-g game] [--compile] [--like <mdl|qc>] [--name <modelname>] [--units meters|source] [--up y|z] [--scale F] [--fps F] [--overwrite] [--no-materials]
 prybar --json render <model> -o <out.png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice] [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background #rrggbb] [--no-includes]
+    [--view +x,-y,top,3d|quad|all] [--show attachments,origin,bones,hitboxes,hull,eye,illum] [--mark name=x,y,z]... [--ruler] [--focus <name|x,y,z>] [--span units] [--slice units] [--plain]
+prybar --json measure <model> [--show attachments,origin,bones,...] [--openings +x] [--probe +x:1.05,4.3]... [--point name=x,y,z[:aim][@bone]]... [--focus <name|x,y,z>] [--bodygroup part=choice] [--lod N] [--sequence S] [--frame F] [--no-includes]
 prybar --json deps <inputs...> [-r] [-g game] [--with <folder>]
 prybar --json bundle <inputs...> -o <dir|out.gma|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]
 prybar --json list <package> [--filter "models/*.mdl"] [--limit N]

@@ -8,6 +8,7 @@ mod include;
 mod included;
 mod inspect;
 mod load;
+mod measure;
 mod open;
 mod render;
 mod report;
@@ -20,9 +21,13 @@ pub use include::{game_path as include_path, IncludedFile};
 pub(crate) use included::shared;
 pub use inspect::inspect;
 pub use load::load;
+pub use measure::{measure, MeasureOptions};
 pub use open::open;
 pub use prybar_gltf::{Options as GltfOptions, Units as GltfUnits};
-pub use render::{background, render, render_to, save_png, RenderOptions, Rendered, RenderedFile};
+pub use prybar_render::{Marker, Measured};
+pub use render::{
+    background, render, render_to, save_png, RenderOptions, Rendered, RenderedFile, BACKDROP,
+};
 pub use report::{DecompileOptions, DecompileReport, Failure, ModelReport};
 pub use write::write_model;
 pub(crate) use write::{model_files, put, replace};
