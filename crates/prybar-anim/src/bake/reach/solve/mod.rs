@@ -6,34 +6,41 @@ mod two;
 
 use glam::DVec3;
 
+use super::done::Bent;
 use super::Limb;
 use crate::math::{arc, axis_angle, Rigid};
 
-pub struct Want {
-    pub end: Rigid,
-    /// How far the limb has left its own pose, 0 to 1.
-    pub sure: f64,
-    /// Degrees to turn it around the line from its start to its end.
-    pub roll: f64,
+/// Bends `limb` in `world` to have its end at `end`. Gives how far it
+/// stays off.
+pub fn bend(limb: &Limb, (world, base): (&mut [Rigid], &[Rigid]), end: Rigid, bent: Bent) -> f64 {
+    let own = whole(limb, world, base, bent.sure);
+    let (root, last) = (world[limb.joints[0]], own.len() - 1);
+    let line = end.pos - root.pos;
+    let swing = arc(own[last], line);
+    let swung = own.iter().map(|p| swing * *p).collect();
+    let hinge = swing * root.rot * limb.hinge;
+    let mut at: Vec<DVec3> = if last == 2 {
+        two::two(swung, line, hinge * bent.sure)
+    } else {
+        many::many(swung, line, hinge)
+    };
+    let around = axis_angle(at[last], bent.roll);
+    for p in &mut at {
+        *p = root.pos + around * *p;
+    }
+    turn::follow(limb, world, (&own, &at, around * swing), end.rot);
+    at[last].distance(end.pos)
 }
 
-/// Bends `limb` in `world`. Gives how far the end stays off.
-pub fn bend(limb: &Limb, world: &mut [Rigid], want: &Want) -> f64 {
-    let own: Vec<DVec3> = limb.joints.iter().map(|&j| world[j].pos).collect();
-    let (root, last) = (own[0], own.len() - 1);
-    let line = want.end.pos - root;
-    let swing = arc(own[last] - root, line);
-    let from_root = own.iter().map(|p| swing * (*p - root)).collect();
-    let hinge = swing * world[limb.joints[0]].rot * limb.hinge;
-    let mut at: Vec<DVec3> = if last == 2 {
-        two::two(from_root, line, hinge * want.sure)
-    } else {
-        many::many(from_root, line, hinge)
-    };
-    let around = axis_angle(at[last], want.roll);
-    for p in &mut at {
-        *p = root + around * *p;
+/// The joints as they are, from the first one. Bones that keys or a holder
+/// pulled off each other come together as in `base` while the limb leaves
+/// its own pose: a hand that something else holds says nothing about the arm.
+fn whole(limb: &Limb, world: &[Rigid], base: &[Rigid], sure: f64) -> Vec<DVec3> {
+    let mut out = vec![DVec3::ZERO];
+    for (n, w) in limb.joints.windows(2).enumerate() {
+        let now = world[w[1]].pos - world[w[0]].pos;
+        let usual = world[w[0]].rot * base[w[0]].sees(base[w[1]]).pos;
+        out.push(out[n] + now.lerp(usual, sure));
     }
-    turn::follow(limb, world, (&own, &at, around * swing), want.end.rot);
-    at[last].distance(want.end.pos)
+    out
 }

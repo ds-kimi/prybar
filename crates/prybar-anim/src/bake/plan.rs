@@ -5,6 +5,7 @@ use super::hold::Taken;
 use super::key::{tracks, Track};
 use super::names::Names;
 use super::reach::{self, Limb};
+use super::settle::Closing;
 use super::shape::{self, Fingers};
 use crate::spec::End;
 use crate::{Error, Spec, MAX_FPS, MAX_FRAMES, MAX_SECONDS};
@@ -20,6 +21,8 @@ pub struct Plan<'a> {
     pub taken: Vec<Taken>,
     pub limbs: Vec<Limb>,
     pub hands: Vec<Fingers>,
+    /// What the end lacks, once that is known.
+    pub closing: Option<Closing>,
     pub looping: bool,
     pub end: End,
     pub warnings: Vec<String>,
@@ -52,6 +55,7 @@ impl<'a> Plan<'a> {
             limbs: reach::all(spec, model, &names)?,
             hands: shape::all(spec, (ir, length.seconds), &names, &mut warnings)?,
             warnings,
+            closing: None,
             taken: Taken::all(spec, &names, length.seconds)?,
             bones: &ir.bones,
             base,

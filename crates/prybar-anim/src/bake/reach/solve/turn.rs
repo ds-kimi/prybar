@@ -1,11 +1,10 @@
-// limits: allow fns -- one limb put in place, in steps
 use glam::{DQuat, DVec3};
 
 use super::Limb;
 use crate::math::{arc, around, axis_angle, Rigid};
 
 /// Puts the bones of a limb where its joints went, `whole` being the
-/// turn of all of it, and the end as `end` says.
+/// turn of all of it, and the end as `end` says. `own` is where they were.
 pub fn follow(
     limb: &Limb,
     world: &mut [Rigid],
@@ -16,19 +15,10 @@ pub fn follow(
     let turns = turns(own, at, whole);
     let line = at[last] - at[last - 1];
     let more = wrung(turns[last - 1] * world[limb.end()].rot, end, line);
-    let long = (own[last - 1], own[last]);
-    let mut on = 0;
-    for &m in &limb.members {
-        if let Some(j) = limb.joints.iter().position(|&j| j == m) {
-            on = j;
-        }
-        let shares = limb.twists.contains(&m);
-        let near = shares.then(|| carrier(own, world[m].pos));
-        let on = near.unwrap_or(on);
-        let share = if shares && on == last - 1 { more } else { 0.0 };
-        let share = axis_angle(line, share * part(long, world[m].pos));
-        let turn = share * turns[on.min(last - 1)];
-        let pos = at[on] + turn * (world[m].pos - own[on]);
+    let joints: Vec<DVec3> = limb.joints.iter().map(|&j| world[j].pos).collect();
+    for (&m, &(on, share)) in limb.members.iter().zip(&limb.rides) {
+        let turn = axis_angle(line, more * share) * turns[on.min(last - 1)];
+        let pos = at[on] + turn * (world[m].pos - joints[on]);
         let rot = (turn * world[m].rot).normalize();
         world[m] = Rigid { pos, rot };
     }
@@ -55,23 +45,4 @@ fn turns(own: &[DVec3], at: &[DVec3], whole: DQuat) -> Vec<DQuat> {
         out.push((more * before).normalize());
     }
     out
-}
-
-/// The long bone something is on, whatever its parent is: bones that share
-/// the turn of a forearm often hang on the upper arm. The last one at a
-/// joint between two.
-fn carrier(own: &[DVec3], pos: DVec3) -> usize {
-    let off = |i: usize| {
-        let (from, to) = (own[i], own[i + 1]);
-        pos.distance(from.lerp(to, part((from, to), pos)))
-    };
-    let near = |a: usize, b: usize| if off(b) <= off(a) + 1e-3 { b } else { a };
-    (0..own.len() - 1).reduce(near).unwrap_or(0)
-}
-
-/// How far along a long bone, 0 to 1.
-fn part((from, to): (DVec3, DVec3), pos: DVec3) -> f64 {
-    let line = to - from;
-    let far = (pos - from).dot(line) / line.length_squared().max(1e-12);
-    far.clamp(0.0, 1.0)
 }

@@ -1,5 +1,5 @@
-use super::goal::held;
-use super::{Goal, Limb, Place};
+use super::done::Bent;
+use super::Limb;
 use crate::bake::names::Space;
 use crate::math::Rigid;
 
@@ -16,41 +16,43 @@ pub enum Now {
         link: Rigid,
         /// Where it set out, on the same. `None`: from its own pose.
         start: Option<Rigid>,
-        roll: f64,
+        was: Bent,
     },
-    /// On its way back to its own pose, seen from above the limb.
-    Back { goal: usize, from: Rigid, roll: f64 },
+    /// On its way back to its own pose, from a place seen from the first bone
+    /// as it is in that pose.
+    Back { goal: usize, from: Rigid, was: Bent },
 }
 
 impl Now {
     /// What it does from `t` on. `world` is the pose at `t` before that,
-    /// `above` what the limb hangs on, and `then` where the end was at the
-    /// times its goals look back to.
+    /// `root` the first bone as it is without the limb being bent, and
+    /// `then` where the end was at the times its goals look back to.
     pub fn next(
         &self,
         limb: &Limb,
-        (world, above, then): (&[Rigid], Rigid, &[Rigid]),
+        (world, root, then): (&[Rigid], Rigid, &[Rigid]),
         t: f64,
     ) -> Now {
-        let Some(goal) = limb.goals.iter().rposition(|g| g.start <= t) else {
+        let goal = limb.goals.iter().rposition(|g| g.start <= t);
+        let Some(goal) = goal.filter(|&g| t < limb.goals[g].back) else {
             return Now::Free;
         };
-        let (g, end) = (&limb.goals[goal], world[limb.end()]);
-        let roll = self.roll(limb, t);
+        let (g, was) = (&limb.goals[goal], self.bent(limb, t));
+        let here = g.seen(limb, world);
         match self {
-            _ if t >= g.back => Now::Free,
             Now::Goes { goal: n, .. } if *n == goal && t < g.till => self.clone(),
             Now::Back { goal: n, .. } if *n == goal => self.clone(),
-            _ if t >= g.till => Now::Back {
+            Now::Goes { goal: n, .. } if *n == goal => Now::Back {
                 goal,
-                from: above.sees(end),
-                roll,
+                from: root.sees(world[limb.end()]),
+                was,
             },
+            _ if t >= g.till => g.left_at_once(goal, g.link(here, then[goal]), (world, root)),
             _ => Now::Goes {
                 goal,
-                link: g.link(g.seen(limb, world), then[goal]),
-                start: (!matches!(self, Now::Free)).then(|| g.seen(limb, world)),
-                roll,
+                link: g.link(here, then[goal]),
+                start: (!matches!(self, Now::Free)).then_some(here),
+                was,
             },
         }
     }
@@ -63,30 +65,6 @@ impl Now {
                 _ => None,
             },
             _ => None,
-        }
-    }
-}
-
-impl Goal {
-    /// The end of its limb, seen from what carries the goal.
-    pub fn seen(&self, limb: &Limb, world: &[Rigid]) -> Rigid {
-        held(self.to, world).then(self.on).sees(world[limb.end()])
-    }
-
-    fn link(&self, here: Rigid, then: Rigid) -> Rigid {
-        let place = match self.place {
-            Place::Like(place) => place,
-            Place::Then(_) => then,
-            _ => here,
-        };
-        let rot = (self.turn * place.rot).normalize();
-        let pos = match self.place {
-            Place::At(v) => v - rot * self.point,
-            _ => place.pos,
-        };
-        Rigid {
-            pos: pos + self.by,
-            rot,
         }
     }
 }

@@ -1,9 +1,19 @@
-use super::goal::goal;
-use super::limb::limb;
+//! The limbs and goals of a spec, their bones found.
+
+mod goal;
+mod limb;
+mod rides;
+mod times;
+mod tree;
+
+pub use goal::held;
+
 use super::{Limb, Place};
 use crate::bake::base::Base;
 use crate::bake::names::Names;
 use crate::{Error, Spec};
+use goal::goal;
+use limb::limb;
 use prybar_mdl::ir::ModelIr;
 
 /// The limbs a spec bends, each with all its goals.
@@ -17,13 +27,14 @@ pub fn all(
         let at = format!("reach[{i}]");
         let end = names.bone(&format!("{at}.bone"), &r.bone)?;
         let root = r.root.as_ref();
-        let root = root.map(|n| names.bone(&format!("{at}.root"), n));
-        let root = root.transpose()?;
+        let root = root
+            .map(|n| names.bone(&format!("{at}.root"), n))
+            .transpose()?;
         let goal = goal((&at, r), end, (model.0, model.2), names)?;
         if let Some(known) = out.iter_mut().find(|l| l.1.end() == end) {
-            if known.0 != root {
-                let why = format!("{:?} bends from another \"root\" elsewhere", r.bone);
-                return Err(Error::spec(at, why));
+            let other = known.0 != root;
+            if other && limb(model, (&at, end, root))?.joints != known.1.joints {
+                return Err(Error::spec(at, "bends from another \"root\" than before"));
             }
             known.1.goals.push(goal);
             continue;
@@ -32,15 +43,14 @@ pub fn all(
         limb.goals.push(goal);
         out.push((root, limb));
     }
-    let mut out: Vec<Limb> = out.into_iter().map(|l| l.1).collect();
-    out.iter_mut().try_for_each(in_turn)?;
-    apart(&out, names)?;
-    Ok(out)
+    let out = out.into_iter().map(|l| in_turn(l.1));
+    let out = out.collect::<Result<Vec<Limb>, Error>>()?;
+    apart(&out, names).map(|()| out)
 }
 
 /// Sorts the goals of a limb. None sets out before the one before it was
 /// reached.
-fn in_turn(limb: &mut Limb) -> Result<(), Error> {
+fn in_turn(mut limb: Limb) -> Result<Limb, Error> {
     limb.goals.sort_by(|a, b| a.from.total_cmp(&b.from));
     for i in 1..limb.goals.len() {
         let before = limb.goals[i - 1].from;
@@ -57,7 +67,7 @@ fn in_turn(limb: &mut Limb) -> Result<(), Error> {
             return Err(Error::spec(format!("{}.like.t", goal.at), why));
         }
     }
-    Ok(())
+    Ok(limb)
 }
 
 /// Two limbs cannot bend the same bone.

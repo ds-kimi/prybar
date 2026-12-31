@@ -8,12 +8,20 @@ use crate::math::{along, axis_angle, slerp, Rigid};
 
 /// Where one bone is without its keys, and the spaces they may be in.
 pub struct Around<'a> {
-    pub carried: Rigid,
-    pub parent: Rigid,
-    pub world: &'a [Rigid],
+    carried: Rigid,
+    parent: Rigid,
+    world: &'a [Rigid],
 }
 
-impl Around<'_> {
+impl<'a> Around<'a> {
+    pub fn new(carried: Rigid, parent: Rigid, world: &'a [Rigid]) -> Self {
+        Around {
+            carried,
+            parent,
+            world,
+        }
+    }
+
     fn space(&self, s: Option<Space>) -> Rigid {
         match s {
             None => self.carried,

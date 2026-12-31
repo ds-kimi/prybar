@@ -2,9 +2,9 @@ use glam::{DQuat, DVec3};
 use prybar_mdl::ir::ModelIr;
 
 use super::times::times;
-use super::{Goal, Place};
 use crate::bake::local::on_parents;
 use crate::bake::names::{Names, Space};
+use crate::bake::reach::{Goal, Place};
 use crate::bake::stored::moment;
 use crate::math::{axis_angle, Rigid};
 use crate::spec::{hint, Reach};
@@ -18,7 +18,7 @@ pub fn goal(
 ) -> Result<Goal, Error> {
     let (to, on) = carrier(at, r.to.as_deref().unwrap_or("model"), ir, names)?;
     let place = place((at, r), end, ir, (to, on))?;
-    let [start, from, till, back] = times((at, r), seconds)?;
+    let [start, from, bent, till, back] = times((at, r), seconds)?;
     let turns = r.turn.iter().map(|t| axis_angle(t.axis.0, t.deg));
     Ok(Goal {
         at: at.into(),
@@ -33,6 +33,7 @@ pub fn goal(
         ease: r.ease,
         start,
         from,
+        bent,
         till,
         back,
     })

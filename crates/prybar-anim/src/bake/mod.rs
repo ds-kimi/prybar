@@ -6,6 +6,7 @@
 //! follows it.
 
 mod base;
+mod finish;
 mod frames;
 mod hold;
 mod key;
@@ -55,9 +56,7 @@ pub fn bake(ir: &ModelIr, spec: &Spec) -> Result<Baked, Error> {
     }
     spec.check()?;
     let mut plan = Plan::new(ir, spec)?;
-    let (mut frames, holds) = frames::all(&mut plan)?;
-    let late = settle::settle(&plan, &mut frames, &holds);
-    plan.warnings.extend(late);
+    let frames = finish::finished(&mut plan)?;
     let own = frames.iter().map(|f| under_parents(&ir.bones, f));
     let own: Vec<_> = own.collect();
     Ok(Baked {

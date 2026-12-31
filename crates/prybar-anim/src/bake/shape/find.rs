@@ -58,6 +58,7 @@ fn close(f: &mut Fingers, spec: &Spec, seconds: f64) {
         let first = f.points[0].clone();
         f.points.push(Formed {
             t: seconds,
+            ease: Ease::InOut,
             ..first
         });
     }

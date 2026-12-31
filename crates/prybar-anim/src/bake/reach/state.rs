@@ -1,5 +1,4 @@
 use super::{Limb, Now, Place};
-use crate::bake::frames::above;
 use crate::bake::plan::Plan;
 use crate::math::Rigid;
 
@@ -18,20 +17,20 @@ impl Limbs {
             now: vec![Now::Free; plan.limbs.len()],
             then: plan.limbs.iter().map(none).collect(),
         };
-        limbs.change(plan, base, 0.0);
+        limbs.change(plan, (base, base), 0.0);
         limbs
     }
 
-    /// Goes through what changes at `t`. `world` is the pose until then.
-    pub fn change(&mut self, plan: &Plan<'_>, world: &[Rigid], t: f64) {
+    /// Goes through what changes at `t`. `world` is the pose until then, and
+    /// `own` the same without any limb bent.
+    pub fn change(&mut self, plan: &Plan<'_>, (world, own): (&[Rigid], &[Rigid]), t: f64) {
         for (l, limb) in plan.limbs.iter().enumerate() {
             for (goal, then) in limb.goals.iter().zip(&mut self.then[l]) {
                 if matches!(goal.place, Place::Then(at) if at == t) {
                     *then = goal.seen(limb, world);
                 }
             }
-            let above = above(plan, limb, world);
-            self.now[l] = self.now[l].next(limb, (world, above, &self.then[l]), t);
+            self.now[l] = self.now[l].next(limb, (world, own[limb.joints[0]], &self.then[l]), t);
         }
     }
 }

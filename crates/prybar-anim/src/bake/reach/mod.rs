@@ -5,14 +5,12 @@
 
 mod done;
 mod find;
-mod goal;
-mod limb;
+mod link;
 mod now;
 mod place;
 mod short;
 mod solve;
 mod state;
-mod times;
 
 pub use find::all;
 pub use now::Now;
@@ -33,8 +31,9 @@ pub struct Limb {
     /// All bones the limb places: the joints, what is between them, and
     /// those that share its turn. In order; parents come first.
     pub members: Vec<usize>,
-    /// Members that share the turn of the end, on the last long bone.
-    pub twists: Vec<usize>,
+    /// For each of them the joint it goes with, and how much of the turn of
+    /// the end it shares.
+    pub rides: Vec<(usize, f64)>,
     /// The axis it usually bends around, in the first bone's own axes.
     pub hinge: DVec3,
     /// In order of time.
@@ -56,9 +55,10 @@ pub struct Goal {
     pub through: Vec<DVec3>,
     pub roll: f64,
     pub ease: Ease,
-    /// Sets out, is there, lets go, and is back.
+    /// Sets out, is there, has the bend it should, lets go, and is back.
     pub start: f64,
     pub from: f64,
+    pub bent: f64,
     pub till: f64,
     pub back: f64,
 }

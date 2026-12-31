@@ -66,14 +66,12 @@ impl Holds {
                 continue;
             }
             self.entry[i] = entry;
-            // Before its keys: they stay on top, whoever holds it.
-            let mut world = placed.world.clone();
-            world[i] = placed.carried[i];
             let f = entry.map(|e| &plan.taken[e]);
+            let world = placed.taken(i, f.is_some());
             next[i] = Some(Hold::new(f, (i, bone), (&world, &placed.base), t));
         }
         self.now = next;
-        self.limbs.change(plan, &placed.world, t);
+        self.limbs.change(plan, (&placed.world, &placed.own), t);
         self.order = order(plan, (&self.now, &self.limbs.now), t)?;
         Ok(())
     }

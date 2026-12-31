@@ -1,37 +1,35 @@
-use super::goal::held;
-use super::solve::{bend, Want};
+use super::solve::bend;
 use super::{Goal, Limb, Now};
 use crate::math::{along, Rigid};
 
 impl Now {
-    /// Bends a limb whose bones are in `world` as they are without it.
-    /// Tells how far the end stays from its goal once it should be there.
-    pub fn place(&self, limb: &Limb, world: &mut [Rigid], above: Rigid, t: f64) -> f64 {
-        let own = world[limb.end()];
-        let (end, sure) = match self {
+    /// Bends a limb whose bones are in `world` as they are without it, and
+    /// in `base` as long as they should be. Tells how far the end stays from
+    /// its goal once it should be there.
+    pub fn place(&self, limb: &Limb, world: &mut [Rigid], base: &[Rigid], t: f64) -> f64 {
+        let (root, own) = (world[limb.joints[0]], world[limb.end()]);
+        let (end, there) = match self {
             Now::Free => return 0.0,
             Now::Goes {
                 goal, link, start, ..
             } => {
                 let g = &limb.goals[*goal];
-                let on = held(g.to, world).then(g.on);
-                let k = g.there(t);
+                let on = g.carrier(world);
                 let from = start.map_or(own, |s| on.then(s));
                 let to = on.then(*link);
-                let sure = if start.is_some() { 1.0 } else { k.min(1.0) };
-                (g.way(on, (from, to), k), sure)
+                (g.way(on, (from, to), g.along(t, g.from)), t >= g.from)
             }
             Now::Back { goal, from, .. } => {
                 let k = limb.goals[*goal].left(t);
-                (above.then(*from).toward(own, k), 1.0 - k)
+                (root.then(*from).toward(own, k), false)
             }
         };
-        let roll = self.roll(limb, t);
-        let off = bend(limb, world, &Want { end, sure, roll });
-        match self {
-            Now::Goes { goal, .. } if t >= limb.goals[*goal].from => off,
-            // The straight way there may pass where it cannot be.
-            _ => 0.0,
+        let off = bend(limb, (world, base), end, self.bent(limb, t));
+        // The straight way there may pass where it cannot be.
+        if there {
+            off
+        } else {
+            0.0
         }
     }
 }
