@@ -9,11 +9,13 @@ mod find;
 mod pin;
 mod place;
 mod row;
+mod slip;
 mod state;
 mod step;
 mod taut;
 
 pub use find::all;
+pub use slip::slipped;
 pub use state::{Chains, Moving};
 pub use taut::taut;
 
