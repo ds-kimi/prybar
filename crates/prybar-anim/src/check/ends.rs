@@ -1,5 +1,6 @@
 use super::{found, Check, Finding};
 use crate::beats::off;
+use crate::rig::Role;
 use crate::{Clip, Known};
 
 /// Units and degrees that show when a clip starts again.
@@ -39,7 +40,12 @@ pub fn not_back(k: &Known, clip: &Clip, _: Option<usize>) -> Vec<Finding> {
         return Vec::new();
     }
     let (mut moved, mut out) = (0, Vec::new());
+    let walks = !k.with_role(Role::Foot).is_empty();
     for (i, parent) in k.parents.iter().enumerate() {
+        // A body that walks ends somewhere else.
+        if walks && parent.is_none() {
+            continue;
+        }
         let p = clip.seen(i, *parent);
         let far = |o: (f64, f64)| o.0 > AWAY.0 || o.1 > AWAY.1;
         if !p.iter().any(|x| far(off(&p[0], x))) {

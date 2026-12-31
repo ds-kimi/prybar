@@ -38,34 +38,23 @@ fn depth((lo, hi): Block, p: DVec3) -> f64 {
 /// Finger joints inside the block of what a hand can hold. Coarse: a block
 /// is larger than what is in it, so only what is deeper than ever counts.
 pub fn crossing(k: &Known, clip: &Clip, own: Option<usize>) -> Vec<Finding> {
-    let mut out = Vec::new();
-    let parts = loose(k)
-        .into_iter()
-        .flat_map(|l| [vec![l.head], l.parts].concat());
-    for part in parts {
-        let Some(b) = block(k.ir, part) else { continue };
-        for i in k.with_role(Role::Finger) {
-            let inside = |r: &Rigid| depth(b, r.pos);
-            let usual = k
-                .own((i, Some(part)), own)
-                .iter()
-                .map(inside)
-                .fold(0.0, f64::max);
+    let parts = loose(k).into_iter();
+    let parts = parts.flat_map(|l| [vec![l.head], l.parts].concat());
+    let one = |part: usize| {
+        let b = block(k.ir, part);
+        let name = &k.rig.bones[part].name;
+        let hint = format!("is inside {name}, deeper than in any sequence of the model");
+        let fingers = k.with_role(Role::Finger).into_iter();
+        fingers.filter_map(move |i| {
+            let inside = |r: &Rigid| b.map_or(0.0, |b| depth(b, r.pos));
+            let seen = k.own((i, Some(part)), own);
+            let usual = seen.iter().map(inside).fold(0.0, f64::max);
             let path = clip.seen(i, Some(part));
             let deep = path.iter().map(inside).enumerate();
-            let deep = deep.max_by(|a, b| a.1.total_cmp(&b.1));
-            if let Some((f, d)) = deep.filter(|d| d.1 > usual + DEEPER) {
-                let name = &k.rig.bones[part].name;
-                let hint = format!("is inside {name}, deeper than in any sequence of the model");
-                out.push(found(
-                    (k, clip),
-                    Check::Crossing,
-                    (i, f),
-                    (d, "units"),
-                    hint,
-                ));
-            }
-        }
-    }
-    out
+            let (f, d) = deep.max_by(|a, b| a.1.total_cmp(&b.1))?;
+            let what = (Check::Crossing, (i, f), (d, "units"));
+            (d > usual + DEEPER).then(|| found((k, clip), what.0, what.1, what.2, hint.clone()))
+        })
+    };
+    parts.flat_map(one).collect()
 }

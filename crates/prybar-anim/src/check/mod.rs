@@ -5,6 +5,7 @@
 mod deep;
 mod ends;
 mod feet;
+mod floor;
 mod grip;
 mod joint;
 mod jump;
@@ -70,7 +71,7 @@ pub fn check(k: &Known, clip: &Clip, own: Option<usize>) -> Vec<Finding> {
         ends::loop_gap,
         ends::not_back,
         feet::slide,
-        feet::floor,
+        floor::floor,
         grip::lost,
         grip::left,
         joint::bend,

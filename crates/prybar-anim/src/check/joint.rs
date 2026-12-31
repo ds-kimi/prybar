@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use glam::{DQuat, DVec3};
 
 use super::{found, Check, Finding};
@@ -8,7 +10,9 @@ use crate::{Clip, Known};
 /// Degrees a limb is bent before its direction means something.
 const BENT: f64 = 20.0;
 /// Degrees past the nearest pose of the model's own sequences.
-const PAST: f64 = 50.0;
+const PAST: f64 = 75.0;
+/// Other sequences needed to know what a joint can do.
+const KNOWN: usize = 10;
 /// Frames looked at.
 const FRAMES: usize = 150;
 
@@ -59,14 +63,14 @@ pub fn bend(k: &Known, clip: &Clip, own: Option<usize>) -> Vec<Finding> {
 /// A joint of a body turned further than ever in the model's own sequences.
 pub fn range(k: &Known, clip: &Clip, own: Option<usize>) -> Vec<Finding> {
     let joint = |r: Role| !matches!(r, Role::Finger | Role::Twist | Role::Pelvis);
+    let others: BTreeSet<_> = k.shown.of.iter().filter(|s| Some(**s) != own).collect();
+    if others.len() < KNOWN {
+        return Vec::new();
+    }
     let step = clip.world.len().div_ceil(FRAMES).max(1);
     let one = |i: usize| {
         let on = k.parents[i].filter(|_| k.rig.bones[i].role.is_some_and(joint))?;
         let seen: Vec<DQuat> = k.own((i, Some(on)), own).iter().map(|r| r.rot).collect();
-        // Too few to know what it can do.
-        if seen.len() < 30 {
-            return None;
-        }
         let near = |r: &Rigid| {
             let best = seen
                 .iter()
