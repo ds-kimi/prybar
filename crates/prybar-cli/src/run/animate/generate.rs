@@ -10,6 +10,8 @@ pub fn generate(a: &AnimateGenerateArgs, out: &Output) -> Result<u8> {
         seconds: a.seconds,
         seed: a.seed,
         seeds: a.seeds,
+        provider: a.provider.parse()?,
+        yes: a.yes,
         path: a.path.clone(),
         out: a.out.clone(),
         like: a.like.clone(),

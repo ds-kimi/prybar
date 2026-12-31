@@ -4933,12 +4933,14 @@ dependencies = [
 name = "prybar-tools"
 version = "0.8.0"
 dependencies = [
+ "base64 0.23.1",
  "proptest",
  "serde",
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
  "toml 0.8.23",
+ "ureq",
  "winreg 0.55.0",
 ]
 

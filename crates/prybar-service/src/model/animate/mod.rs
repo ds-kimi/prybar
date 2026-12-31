@@ -14,6 +14,7 @@ mod shared;
 
 pub use generate::{
     generate, motion_ready, motion_setup, GenerateOptions, Generated, GeneratedClip, MotionSetup,
+    Provider as MotionProvider,
 };
 pub use input::SpecInput;
 pub use look::{beats, checked, Checked, Found, Told};

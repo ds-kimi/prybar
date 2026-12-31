@@ -24,6 +24,22 @@ pub struct Game {
     pub packer: Option<Packer>,
 }
 
+/// Programs that make motions from text.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Motion {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kimodo: Option<KimodoFiles>,
+}
+
+/// A `kmd-generate` of kimodo.cpp the user built, and its two weight files.
+/// Only named here: no command takes a program.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KimodoFiles {
+    pub program: PathBuf,
+    pub model: PathBuf,
+    pub text: PathBuf,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Config {
     /// The Blender that reads `.blend` files, when it is not where
@@ -31,6 +47,8 @@ pub struct Config {
     /// before tables.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blender: Option<PathBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<Motion>,
     #[serde(default)]
     pub games: Vec<Game>,
 }

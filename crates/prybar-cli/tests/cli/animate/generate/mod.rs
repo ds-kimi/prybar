@@ -1,4 +1,7 @@
 mod failed;
+mod kimodo;
+mod online;
+mod way_out;
 
 use crate::fixture::{json, prybar};
 use assert_cmd::Command;

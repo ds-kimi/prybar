@@ -5,11 +5,14 @@ mod ask;
 mod draw;
 mod judge;
 mod name;
+mod offer;
+mod provider;
 mod report;
 mod setup;
 mod write;
 
 pub use ask::GenerateOptions;
+pub use provider::Provider;
 pub use report::{Generated, GeneratedClip};
 pub use setup::{motion_ready, motion_setup, MotionSetup};
 
@@ -17,26 +20,26 @@ use crate::model::{failure, open};
 use crate::{Result, ServiceError};
 use prybar_anim::takes_motion;
 use prybar_tools::motion;
-use std::path::Path;
-use std::sync::atomic::AtomicBool;
 
-/// Makes `o.seeds` clips of one prompt. With `o.like` each is put on that
-/// model, checked and drawn, and the one with the fewest findings is first.
+/// Makes clips of one prompt. With `o.like` each is put on that model,
+/// checked and drawn, and the one with the fewest findings is first.
+/// Nothing is sent to a service without `o.yes`.
 pub fn generate(o: &GenerateOptions, progress: &(dyn Fn(&str) + Sync)) -> Result<Generated> {
-    ask::check(o)?;
-    let (program, model) = setup::needed()?;
+    let size = ask::check(o)?;
+    offer::agreed(o, size)?;
+    let maker = o.provider.open()?;
     // Before the work, not after: a mistyped model or folder.
     if let Some(like) = &o.like {
         takes_motion(&open(like)?).map_err(|e| ServiceError::invalid(like, e))?;
     }
-    let mut out = Generated::new(o);
+    let mut out = Generated::new(o, size);
     write::free(o, &out)?;
     let asked = std::mem::take(&mut out.clips);
     for clip in asked {
         progress(&format!("making seed {}", clip.seed));
-        // What stops one, such as a broken helper, stops the next too: keep
-        // what there is.
-        if let Err(e) = one(o, (&program, &model), &clip, &mut out) {
+        // What stops one, such as a broken helper or no credit, stops the
+        // next too: keep what there is.
+        if let Err(e) = one(o, &*maker, &clip, &mut out, progress) {
             out.failures
                 .push(failure(&format!("seed {}", clip.seed), &e));
             break;
@@ -51,18 +54,19 @@ pub fn generate(o: &GenerateOptions, progress: &(dyn Fn(&str) + Sync)) -> Result
 
 fn one(
     o: &GenerateOptions,
-    (program, model): (&Path, &Path),
+    maker: &dyn motion::Provider,
     clip: &GeneratedClip,
     out: &mut Generated,
+    progress: &(dyn Fn(&str) + Sync),
 ) -> Result<()> {
     let ask = motion::Ask {
         prompt: &o.prompt,
-        seconds: o.seconds,
+        seconds: out.seconds,
         seed: clip.seed,
         path: &o.path,
     };
-    let made = motion::run(program, model, &ask, &AtomicBool::new(false));
-    let made = made.map_err(|e| ServiceError::Tool(e.to_string()))?;
+    let made = maker.make(&ask, &|m| progress(m));
+    let made = made.map_err(crate::tools::tool_error)?;
     write::write(clip, &out.name, &made.bvh)?;
     out.model = made.model;
     out.unknown_words = made.unknown_words;

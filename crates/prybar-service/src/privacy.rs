@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use crate::{Result, ServiceError};
 
-const MOTION: &str = "`animate setup --yes` downloads one file from huggingface.co; `animate generate` runs on this machine and sends nothing, neither prompts nor models";
+const MOTION: &str = "`animate setup --yes` downloads one file from huggingface.co; `animate generate` runs on this machine and sends nothing, neither prompts nor models. Only with `--provider uthana` (uthana.com) or `--provider meshy` (api.meshy.ai), and only after `--yes`, that company gets the prompt, the length and your API key for it; models, their names and paths are never sent";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PrivacyReport {

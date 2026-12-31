@@ -1,0 +1,41 @@
+//! Against a server on this machine that plays the service. No key is spent
+//! and nothing leaves.
+
+mod key;
+mod meshy;
+mod server;
+mod uthana;
+
+use std::time::Duration;
+
+use super::wait::Patience;
+use super::Key;
+use crate::motion::{Ask, Made, Provider};
+
+const SECRET: &str = "msy_SeCrEt-123";
+const CLIP: &str = "HIERARCHY\nROOT Hips\n";
+
+fn key() -> Key {
+    Key::new(SECRET).unwrap()
+}
+
+fn quick() -> Patience {
+    Patience {
+        every: Duration::from_millis(1),
+        most: Duration::from_millis(400),
+    }
+}
+
+/// The clip, or what the user is told, which never has the key.
+fn make(p: &dyn Provider) -> Result<Made, String> {
+    let ask = Ask {
+        prompt: "a person \"waves\"",
+        seconds: 4.5,
+        ..Ask::default()
+    };
+    p.make(&ask, &|_| {}).map_err(|e| {
+        let said = format!("{e} {e:?}");
+        assert!(!said.contains(SECRET), "{said}");
+        e.to_string()
+    })
+}

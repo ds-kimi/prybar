@@ -79,11 +79,11 @@ pub fn motion_setup(progress: &mut dyn FnMut(u64, Option<u64>)) -> Result<Motion
 }
 
 /// The helper and the model file, or what is missing.
-pub fn needed() -> Result<(PathBuf, PathBuf)> {
+pub fn needed() -> Result<motion::Local> {
     let now = motion_ready()?;
     let model = now.model_file;
     match now.program.filter(|_| now.model_installed) {
-        Some(program) => Ok((program, model)),
+        Some(program) => Ok(motion::Local { program, model }),
         None => Err(ServiceError::NotFound(format!(
             "the motion model is not set up (`prybar animate setup` tells more): {}",
             now.next.join("; ")

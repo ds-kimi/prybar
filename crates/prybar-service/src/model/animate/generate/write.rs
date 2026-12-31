@@ -24,9 +24,9 @@ fn strip(c: &GeneratedClip) -> PathBuf {
     c.bvh.with_extension("png")
 }
 
-/// The clip, once it can be read, and a spec that uses it.
+/// The clip, and a spec that uses it. One that cannot be read is written
+/// too: it may have cost money.
 pub fn write(clip: &GeneratedClip, name: &str, bvh: &[u8]) -> Result<()> {
-    Bvh::parse(bvh).map_err(|e| ServiceError::Tool(format!("the generated clip: {e}")))?;
     let file = clip.bvh.file_name().unwrap_or_default().to_string_lossy();
     let spec = json!({ "v": 1, "name": name, "base": { "bvh": file }, "end": "stay" });
     let put =
@@ -39,5 +39,7 @@ pub fn write(clip: &GeneratedClip, name: &str, bvh: &[u8]) -> Result<()> {
         _ => {}
     }
     put(&clip.bvh, bvh)?;
+    let read = Bvh::parse(bvh);
+    read.map_err(|e| ServiceError::Tool(format!("{}: {e}", clip.bvh.display())))?;
     put(&clip.spec, format!("{spec:#}\n").as_bytes())
 }
