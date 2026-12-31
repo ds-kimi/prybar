@@ -1,5 +1,5 @@
 use super::search::{Found, Part};
-use super::{skip, Query, LINK};
+use super::{skip, Query, LINK, NOT_UNICODE};
 use std::path::Path;
 use walkdir::{DirEntry, WalkDir};
 
@@ -43,7 +43,7 @@ fn visit(entry: &DirEntry, base: &Path, query: &Query, part: &mut Part) {
                 size: m.len(),
             }),
             (Err(e), _) => part.skipped.push(skip(at, e)),
-            (_, None) => part.skipped.push(skip(at, "name is not valid Unicode")),
+            (_, None) => part.skipped.push(skip(at, NOT_UNICODE)),
         }
     }
 }

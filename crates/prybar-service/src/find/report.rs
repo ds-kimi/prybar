@@ -37,7 +37,7 @@ impl Origin {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Hit {
-    /// What other commands take: the file, or `<package>:<path>`.
+    /// The file, or `<package>:<path>`, as model commands take it.
     #[serde(rename = "ref")]
     pub reference: String,
     /// Path inside the game, addon or package, with `/`.

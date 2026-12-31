@@ -52,14 +52,19 @@ prybar --json find oildrum -g garrysmod --ext mdl
 A plain word matches anywhere in the path; with `*` or `?` the pattern covers the whole path (`models/*drum*.mdl`).
 Case and slash direction do not matter. `--limit` is 200 by default and at most 5000; `total` counts every match.
 
-Each hit has a `ref` that `inspect`, `render`, `decompile` and the others take as it is, with `path`, `size`,
-`origin` (`game_folder`, `game_vpk`, `addon_folder`, `addon_gma`, `addon_vpk`), `container` and, for an addon folder,
-`addon`. Hits are sorted by path. A path found in several places is listed once for each: the order does **not** say
+Each hit has a `ref`: the file, or `<package>:<path>`. `inspect`, `render`, `decompile`, `skin` and the other model
+commands take the `ref` of a `.mdl` as it is. `texture` reads a loose `.vtf`, not one inside a package: use
+`texture <model> --material <name>`, or `unpack` the package. A hit also has `path`, `size`, `origin` (`game_folder`,
+`game_vpk`, `addon_folder`, `addon_gma`, `addon_vpk`), `container` and, for an addon folder, `addon`. Hits are sorted by path. A path found in several places is listed once for each: the order does **not** say
 which one the game loads.
 
 `searched` counts the places read per origin. `skipped` lists what was not read and why (broken packages, unreadable
 folders, links inside a game or addon folder); it does not change the exit code. No match is exit 0 with `total: 0`,
 an unknown game exit 2, a configured game whose folder is gone exit 3. Folders whose name starts with `.` are left out.
+
+Not searched: other folders of the game (only `materials`, `models`, `sound`, `particles`, `maps`, `lua`, `scripts`,
+`resource` and `gamemodes` are), `custom/`, packages inside an addon folder (Left 4 Dead 2 keeps its Workshop items
+in `addons/workshop/`), and the content of `.bsp` maps.
 
 ## Model inputs
 

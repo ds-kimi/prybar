@@ -62,6 +62,7 @@ pub fn find_in(game: &Game, req: &FindRequest) -> Result<FindReport> {
 
 /// Why a link inside a place is in `skipped`.
 const LINK: &str = "link, not followed";
+const NOT_UNICODE: &str = "name is not valid Unicode";
 
 fn skip(at: &Path, reason: impl std::fmt::Display) -> Skipped {
     Skipped {

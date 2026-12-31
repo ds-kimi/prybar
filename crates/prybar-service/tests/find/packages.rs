@@ -1,4 +1,5 @@
 use crate::support::{find, game, pack, seen};
+use prybar_io::Writer;
 use prybar_service::find::Origin;
 use prybar_service::package::Package;
 use prybar_service::source::ModelRef;
@@ -53,4 +54,20 @@ fn data_parts_of_a_split_vpk_are_not_opened() {
     let r = find(&dir, "a.mdl");
     assert_eq!(seen(&r), ["addon_vpk models/a.mdl"]);
     assert!(r.skipped.is_empty(), "{:?}", r.skipped);
+}
+
+/// Nothing opens `a.gma:models/a.mdl` when the addon says `models\a.mdl`.
+#[test]
+fn names_a_ref_cannot_give_are_counted_not_listed() {
+    let (_tmp, dir) = game(&["addons/readme.txt"]);
+    let mut w = Writer::new();
+    w.put_bytes(b"GMAD").put(3u8).put(0u64).put(0u64).put(0u8);
+    w.put_cstr("n").put_cstr("{}").put_cstr("a").put(1i32);
+    w.put(1u32).put_cstr(r"models\a.mdl").put(0i64).put(0u32);
+    w.put(0u32);
+    std::fs::write(dir.join("addons/odd.gma"), w.into_inner()).unwrap();
+    let r = find(&dir, "models/a.mdl");
+    assert_eq!((r.total, r.skipped.len()), (0, 1));
+    assert!(r.skipped[0].reason.starts_with("1 matches"));
+    assert!(find(&dir, "other").skipped.is_empty());
 }

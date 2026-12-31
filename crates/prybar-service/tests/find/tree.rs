@@ -1,4 +1,4 @@
-use crate::support::{find, game, seen, write};
+use crate::support::{find, game, pack, seen, write};
 use prybar_service::find::Origin;
 
 #[test]
@@ -17,7 +17,10 @@ fn addons_and_downloads_are_not_the_game_folder() {
     );
     assert_eq!(r.hits[0].addon, None);
     assert_eq!(r.hits[1].addon.as_deref(), Some("x"));
-    assert_eq!(r.hits[1].container, dir.join("addons/x").to_string_lossy());
+    assert_eq!(
+        r.hits[1].container,
+        dir.join("addons").join("x").to_string_lossy()
+    );
     let on_disk = std::fs::read_to_string(&r.hits[1].reference).unwrap();
     assert_eq!(on_disk, "addons/x/models/a.mdl");
 }
@@ -32,4 +35,12 @@ fn one_path_in_two_addons_is_two_hits() {
     assert_eq!(addons, ["a", "b"]);
     assert_eq!(r.searched[&Origin::AddonFolder], 2);
     assert_eq!(r.searched[&Origin::GameVpk], 0);
+}
+
+#[test]
+fn the_shared_folder_as_the_game_is_searched_once() {
+    let (tmp, _) = game(&[]);
+    let dir = tmp.path().join("sourceengine");
+    pack(&dir.join("hl2_misc_dir.vpk"), &["models/a.mdl"]);
+    assert_eq!(find(&dir, "a.mdl").total, 1);
 }

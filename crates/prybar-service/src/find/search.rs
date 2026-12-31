@@ -1,9 +1,9 @@
 use super::places::Place;
 use super::walk::walk;
-use super::{skip, Query};
+use super::{skip, Query, NOT_UNICODE};
 use crate::deps::Skipped;
 use crate::package::{classify, EntryInfo, Format, Package};
-use crate::Result;
+use crate::{Result, ServiceError};
 use rayon::prelude::*;
 use std::path::Path;
 
@@ -40,17 +40,25 @@ pub fn search(place: &Place, query: &Query) -> Part {
     })
 }
 
+/// A few packers store `\` in names. A ref is read back with `/`, so one
+/// to such a file would open nothing: they are counted, not listed.
 fn package(at: &Path, query: &Query) -> Result<Part> {
-    let found = entries(at)?
-        .into_iter()
-        .map(|e| Found {
-            path: e.path.replace('\\', "/"),
-            size: e.size,
-        })
-        .filter(|f| query.matches(&f.path));
+    // JSON and refs are text: a lossy package name would name no file.
+    if at.to_str().is_none() {
+        return Err(ServiceError::invalid(at.display(), NOT_UNICODE));
+    }
+    let wanted = |e: &EntryInfo| query.matches(&e.path.replace('\\', "/"));
+    let matched = entries(at)?.into_iter().filter(wanted);
+    let (odd, good): (Vec<_>, Vec<_>) = matched.partition(|e| e.path.contains('\\'));
+    let note = format!("{} matches with `\\` in their name; unpack it", odd.len());
+    let found = good.into_iter().map(|e| Found {
+        path: e.path,
+        size: e.size,
+    });
     Ok(Part {
         found: found.collect(),
-        ..Part::default()
+        skipped: odd.first().map(|_| skip(at, note)).into_iter().collect(),
+        failed: false,
     })
 }
 

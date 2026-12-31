@@ -67,6 +67,8 @@ pub fn places(game_dir: &Path, skipped: &mut Vec<Skipped>) -> Result<Vec<Place>>
         addons(dir, &mut out, skipped);
     }
     out.sort_by(|a, b| (a.origin, &a.container).cmp(&(b.origin, &b.container)));
+    // A game folder called `sourceengine` is its own shared folder.
+    out.dedup_by(|a, b| a.container == b.container);
     Ok(out)
 }
 
