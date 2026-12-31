@@ -145,6 +145,7 @@ Only the desktop app sends anonymous analytics (launch and crash events, no IDs,
 | [docs/gui/README.md](docs/gui/README.md) | desktop app: run, keys, 3D preview, Textures screen and skins |
 | [docs/agents/blender.md](docs/agents/blender.md) | edit or make a model in Blender, for agents (works with a Blender MCP server) |
 | [docs/agents/skins.md](docs/agents/skins.md) | reskin a model step by step, for agents |
+| [docs/motion-models.md](docs/motion-models.md) | animations from a sentence: which motion model for your computer, licences, prices |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | build, test, fuzz, bench |
 
 ## License

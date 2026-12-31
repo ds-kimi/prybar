@@ -17,7 +17,7 @@ pub fn agreed(o: &GenerateOptions, (seconds, clips): (f64, u32)) -> Result<()> {
             "meshy.ai",
             MESHY,
             format!("{} credits, and a paid plan", 3 * clips),
-            "https://www.meshy.ai/terms",
+            "https://www.meshy.ai/terms-of-use",
         ),
         _ => return Ok(()),
     };
