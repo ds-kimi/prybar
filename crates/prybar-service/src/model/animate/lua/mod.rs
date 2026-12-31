@@ -3,6 +3,7 @@
 
 mod fill;
 mod safe;
+mod stamp;
 mod write;
 
 #[cfg(test)]
@@ -35,7 +36,10 @@ pub fn kind(ir: &ModelIr, seq: &Sequence) -> Kind {
     let name = ir.name.to_ascii_lowercase().replace('\\', "/");
     let file = name.rsplit('/').next().unwrap_or(&name);
     let act = seq.activity_name.as_str();
-    if act.starts_with("ACT_VM_") || file.starts_with("v_") || name.starts_with("weapons/c_") {
+    // `c_arms` are the hands of a player, not a weapon.
+    let held =
+        name.starts_with("weapons/") && file.starts_with("c_") && !file.starts_with("c_arms");
+    if act.starts_with("ACT_VM_") || file.starts_with("v_") || held {
         return Kind::Weapon;
     }
     let spine = |b: &prybar_mdl::ir::Bone| b.name.eq_ignore_ascii_case("ValveBiped.Bip01_Spine");

@@ -10,7 +10,7 @@ SWEP.Base = "weapon_base"
 SWEP.Spawnable = true
 SWEP.ViewModel = "{MODEL}"
 SWEP.WorldModel = "models/weapons/w_pistol.mdl"
-SWEP.UseHands = false -- true for a c_ model, which takes the player's hands
+SWEP.UseHands = {HANDS} -- a c_ model takes the player's hands
 
 SWEP.Primary.ClipSize = 17
 SWEP.Primary.DefaultClip = 68

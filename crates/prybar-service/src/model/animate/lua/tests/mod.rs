@@ -16,7 +16,7 @@ fn made(name: &str, activity: &str, flags: i32) -> (Kind, String) {
     let mut ir = model(name, activity);
     ir.sequences[0].flags = flags;
     let kind = kind(&ir, &ir.sequences[0]);
-    let text = script(&ir, &ir.sequences[0], kind).1;
+    let text = script(&ir, (&ir.sequences[0], kind), &mut Default::default()).1;
     assert!(!text.contains('{'), "{text}");
     parses(&text);
     (kind, text)

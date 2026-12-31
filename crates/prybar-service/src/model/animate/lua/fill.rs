@@ -1,6 +1,7 @@
-use super::safe::{class, plain, quoted};
+use super::safe::{class, plain, quoted, unique};
 use super::Kind;
 use prybar_mdl::ir::{ModelIr, Sequence};
+use std::collections::HashSet;
 
 /// Activities the game's own reload understands.
 const RELOADS: [&str; 3] = [
@@ -11,12 +12,19 @@ const RELOADS: [&str; 3] = [
 
 /// The class name and the script for `seq` of `ir`. Names come from a model
 /// file: in code they are escaped, elsewhere cut to safe letters.
-pub fn script(ir: &ModelIr, seq: &Sequence, kind: Kind) -> (String, String) {
+pub fn script(
+    ir: &ModelIr,
+    (seq, kind): (&Sequence, Kind),
+    taken: &mut HashSet<String>,
+) -> (String, String) {
     let model = ir.name.replace('\\', "/");
     let file = model.rsplit('/').next().unwrap_or(&model);
-    let class = class(&format!("{}_{}", file.trim_end_matches(".mdl"), seq.name));
+    let named = format!("{}_{}", file.trim_end_matches(".mdl"), seq.name);
+    let class = unique(class(&named), taken);
     let template = match kind {
-        Kind::Weapon => include_str!("weapon.lua").replace("{HOOK}\n", &hook(seq)),
+        Kind::Weapon => include_str!("weapon.lua")
+            .replace("{HANDS}", &file.starts_with("c_").to_string())
+            .replace("{HOOK}\n", &hook(seq)),
         Kind::Gesture => include_str!("gesture.lua").to_owned(),
         Kind::Entity => entity(seq.flags & 1 != 0),
     };

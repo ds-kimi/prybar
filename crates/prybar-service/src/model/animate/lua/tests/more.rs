@@ -7,7 +7,7 @@ use crate::model::animate::lua::{kind, write, Kind};
 fn entities_and_gestures() {
     let (what, once) = made("props/door.mdl", "", 0);
     assert_eq!(what, Kind::Entity);
-    assert!(once.contains("function ENT:Use()"));
+    assert!(once.contains("function ENT:Use()") && once.contains("ENT:SpawnFunction"));
     let looping = made("props/fan.mdl", "", 1).1;
     assert!(!looping.contains("ENT:Use()") && looping.contains("play(self)"));
 
@@ -15,7 +15,12 @@ fn entities_and_gestures() {
     assert_eq!(kind(&ir, &ir.sequences[0]), Kind::Entity);
     ir.bones[0].name = "ValveBiped.Bip01_Spine".into();
     assert_eq!(kind(&ir, &ir.sequences[0]), Kind::Gesture);
-    let text = script(&ir, &ir.sequences[0], Kind::Gesture).1;
+    let text = script(
+        &ir,
+        (&ir.sequences[0], Kind::Gesture),
+        &mut Default::default(),
+    )
+    .1;
     assert!(text.contains("AddVCDSequenceToGestureSlot"));
     parses(&text);
 }
@@ -25,14 +30,17 @@ fn names_of_a_model_stay_inside_their_strings() {
     assert_eq!(quoted("a\"b\\\n{"), "a\\034b\\092\\010\\123");
     let mut ir = model("x\"\n.mdl", "ACT_VM_RELOAD\nos.exit()");
     ir.sequences[0].name = "\"]] {MODEL}\nos.exit()".into();
-    let (class, text) = script(&ir, &ir.sequences[0], Kind::Entity);
+    let of = (&ir.sequences[0], Kind::Entity);
+    let mut taken = Default::default();
+    let (class, text) = script(&ir, of, &mut taken);
+    assert_eq!(script(&ir, of, &mut taken).0, format!("{class}_2"));
     assert!(class.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
     assert!(!text.lines().any(|l| l.starts_with("os.exit")));
     parses(&text);
 }
 
 #[test]
-fn a_script_changed_by_hand_stays() {
+fn only_a_script_changed_by_hand_stays() {
     let dir = tempfile::tempdir().unwrap();
     let ir = model("props/door.mdl", "");
     let names = [ir.sequences[0].name.as_str()];
@@ -44,5 +52,11 @@ fn a_script_changed_by_hand_stays() {
     assert!(again.is_empty() && notes.len() == 1);
     assert_eq!(std::fs::read(&first[0]).unwrap(), b"mine");
     write(&ir, &names, (dir.path(), true), &mut notes).unwrap();
+    assert_ne!(std::fs::read(&first[0]).unwrap(), b"mine");
+    // One written here and left alone follows the sequence.
+    let mut looping = ir.clone();
+    looping.sequences[0].flags |= 1;
+    let new = write(&looping, &names, (dir.path(), false), &mut notes).unwrap();
+    assert!(new == first && notes.len() == 1);
     assert_ne!(std::fs::read(&first[0]).unwrap(), b"mine");
 }

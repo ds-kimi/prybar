@@ -20,6 +20,16 @@ local function play(entity)
 end
 
 if SERVER then
+    -- The spawn menu needs this.
+    function ENT:SpawnFunction(ply, tr, class)
+        if not tr.Hit then return end
+        local entity = ents.Create(class)
+        entity:SetPos(tr.HitPos + tr.HitNormal * 16)
+        entity:Spawn()
+        entity:Activate()
+        return entity
+    end
+
     function ENT:Initialize()
         self:SetModel("{MODEL}")
         -- A model without a collision model gets its box instead.
