@@ -41,8 +41,9 @@ impl<'a> Plan<'a> {
                 format!("{name:?} is moved by the engine itself, so its keys will not be seen in the game")
             })
         };
+        let driven: Vec<String> = ir.bones.iter().zip(&tracks).filter_map(driven).collect();
         Ok(Plan {
-            warnings: ir.bones.iter().zip(&tracks).filter_map(driven).collect(),
+            warnings: base.travels().into_iter().chain(driven).collect(),
             taken: Taken::all(spec, &names, length.seconds)?,
             bones: &ir.bones,
             base,

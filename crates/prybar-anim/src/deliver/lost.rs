@@ -5,7 +5,7 @@ use super::LAYER;
 use crate::Baked;
 
 /// Tells what sequence `i` loses, or keeps in a way that may not fit.
-pub fn lost(ir: &ModelIr, i: usize, baked: &Baked, keeps: bool, warnings: &mut Vec<String>) {
+pub fn lost((ir, i): (&ModelIr, usize), baked: &Baked, keeps: bool, warnings: &mut Vec<String>) {
     let (seq, anim) = (&ir.sequences[i], pose::animation(ir, i));
     let mut warn = |when: bool, what: &str| {
         if when {
@@ -16,6 +16,10 @@ pub fn lost(ir: &ModelIr, i: usize, baked: &Baked, keeps: bool, warnings: &mut V
     warn(
         flags & LAYER != 0,
         "was a layer added onto other poses; the new one is a pose of its own",
+    );
+    warn(
+        !seq.auto_layers.is_empty(),
+        "had other sequences layered on it; the new one has none",
     );
     warn(
         seq.anims.len() > 1,

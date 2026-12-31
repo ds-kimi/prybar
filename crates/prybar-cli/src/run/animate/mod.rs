@@ -38,7 +38,7 @@ fn make(a: &AnimateMakeArgs, out: &Output) -> Result<u8> {
         overwrite: a.overwrite,
     };
     let progress = |m: &str| out.progress(&format!("compiling {m}"));
-    let made = model::animate(&a.spec, &opts, &progress)?;
+    let made = model::animate(&a.specs, &opts, &progress)?;
     out.emit(&made, text::text);
     let compiled = made.project.and_then(|p| p.compile);
     Ok(compiled.map_or(0, |c| c.item.code))

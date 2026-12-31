@@ -1,47 +1,62 @@
-use super::read::{frames, spec};
+use super::lines;
+use super::read::{spec, Shared};
 use super::{AnimateOptions, Animated, SequenceMade};
 use crate::import::{compile_one, deliver};
 use crate::model::export::write_gltf;
 use crate::model::render::games;
-use crate::model::{model_files, open, ExportFormat};
+use crate::model::{open, ExportFormat};
 use crate::texture::{GltfTextures, Sources};
 use crate::{Result, ServiceError};
+use prybar_anim::Spec;
 use prybar_mdl::ModelIr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-/// Makes the animation the spec file `path` describes and writes the model
-/// with it as a studiomdl project. A failed compile is no failure of the
-/// call: see `compile` of the project.
-pub fn make(path: &Path, o: &AnimateOptions, progress: &(dyn Fn(&str) + Sync)) -> Result<Animated> {
-    let out = match (&o.out, o.check) {
-        (_, true) => None,
-        (Some(out), _) => Some(out),
-        (None, _) => {
-            return Err(ServiceError::Usage(
-                "an output folder is needed unless only checking".into(),
-            ))
-        }
-    };
-    let spec = spec(path)?;
+/// Makes the animations the spec files describe, one after the other, and
+/// writes the model with all of them as a studiomdl project. A failed
+/// compile is no failure of the call: see `compile` of the project.
+pub fn make(
+    specs: &[PathBuf],
+    o: &AnimateOptions,
+    progress: &(dyn Fn(&str) + Sync),
+) -> Result<Animated> {
+    if specs.is_empty() || (o.out.is_none() && !o.check) {
+        let why = "give a spec, and an output folder unless only checking";
+        return Err(ServiceError::Usage(why.into()));
+    }
     let mut ir = open(&o.like)?;
-    let bad = |e| ServiceError::invalid(path.display(), e);
-    let baked = frames(&ir, &o.like, &spec).map_err(bad)?;
-    let done = prybar_anim::deliver(&mut ir, &spec, &baked).map_err(bad)?;
+    let notes = ir.notes.clone();
     let mut made = Animated {
-        qc_lines: lines(&ir, &done.name),
-        sequence: SequenceMade::new(&baked, done.name, done.replaced),
-        warnings: baked.warnings.into_iter().chain(done.warnings).collect(),
+        sequences: add(&mut ir, &o.like, specs)?,
+        notes,
         project: None,
         glb: None,
     };
-    let Some(out) = out else { return Ok(made) };
-    write(ir, (path, out), o, &mut made, progress)?;
+    let qc = lines::qc(&ir);
+    for s in &mut made.sequences {
+        s.qc_lines = lines::of(&qc, &s.name);
+    }
+    if let Some(out) = o.out.as_deref().filter(|_| !o.check) {
+        let input: Vec<String> = specs.iter().map(|p| p.display().to_string()).collect();
+        write(ir, (&input.join(", "), out), o, &mut made, progress)?;
+    }
     Ok(made)
+}
+
+/// Every spec in `ir`, the model `like`.
+fn add(ir: &mut ModelIr, like: &str, specs: &[PathBuf]) -> Result<Vec<SequenceMade>> {
+    let read: Vec<Spec> = specs.iter().map(|p| spec(p)).collect::<Result<_>>()?;
+    let shared = Shared::new(ir, like, &read);
+    let one = |(path, spec): (&PathBuf, &Spec)| {
+        let done = shared.add(ir, spec);
+        let (baked, done) = done.map_err(|e| ServiceError::invalid(path.display(), e))?;
+        Ok(SequenceMade::new(baked, done))
+    };
+    specs.iter().zip(&read).map(one).collect()
 }
 
 fn write(
     ir: ModelIr,
-    (path, out): (&Path, &Path),
+    (input, out): (&str, &Path),
     o: &AnimateOptions,
     made: &mut Animated,
     progress: &(dyn Fn(&str) + Sync),
@@ -50,8 +65,11 @@ fn write(
     let name = name.rsplit_once('.').map_or(name, |n| n.0);
     let unsafe_name = || ServiceError::invalid(&o.like, "unsafe model name");
     let dir = prybar_io::safe_join(out, name).ok_or_else(unsafe_name)?;
+    if !o.overwrite {
+        lines::keeps(&dir, &ir)?;
+    }
     let glb = o.glb.then(|| glb(&ir, &o.like));
-    let mut project = deliver(ir, (&path.display().to_string(), &dir), o.overwrite)?;
+    let mut project = deliver(ir, (input, &dir), o.overwrite)?;
     if let Some(doc) = glb {
         made.glb = Some(write_gltf(&doc, &dir, name, ExportFormat::Glb)?.0);
     }
@@ -66,28 +84,4 @@ fn glb(ir: &ModelIr, like: &str) -> prybar_gltf::Document {
     let sources = Sources::for_model(like, &games());
     let mut textures = GltfTextures { sources: &sources };
     prybar_gltf::export_with(ir, &prybar_gltf::Options::default(), &mut textures)
-}
-
-/// The block of the sequence in the QC that will be written, after that of
-/// its animation, which its second line names.
-fn lines(ir: &ModelIr, name: &str) -> Vec<String> {
-    let files = model_files(ir, false);
-    let qc = files.iter().find(|f| f.0.to_lowercase().ends_with(".qc"));
-    let text = qc
-        .map(|q| String::from_utf8_lossy(&q.1))
-        .unwrap_or_default();
-    let block = |kind: &str, name: &str| -> Vec<String> {
-        let named = |l: &&str| l.starts_with(kind) && l.split('"').nth(1) == Some(name);
-        let from = text.lines().skip_while(|l| !named(l));
-        let all = from
-            .clone()
-            .take_while(|l| *l != "}")
-            .chain(from.clone().find(|l| *l == "}"));
-        all.map(str::to_owned).collect()
-    };
-    let sequence = block("$sequence ", name);
-    let plays = sequence.get(1).and_then(|l| l.split('"').nth(1));
-    let mut out = plays.map_or(Vec::new(), |a| block("$animation ", a));
-    out.extend(sequence);
-    out
 }

@@ -1,5 +1,5 @@
 use crate::import::ImportedModel;
-use prybar_anim::Baked;
+use prybar_anim::{Baked, Delivered};
 use serde::Serialize;
 use std::path::PathBuf;
 
@@ -19,15 +19,14 @@ pub struct AnimateOptions {
     pub overwrite: bool,
 }
 
-/// What a spec made of a model.
+/// What specs made of a model.
 #[derive(Debug, Clone, Serialize)]
 pub struct Animated {
-    pub sequence: SequenceMade,
-    /// What is likely not meant.
+    /// One per spec, in their order.
+    pub sequences: Vec<SequenceMade>,
+    /// What reading the model had to say.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub warnings: Vec<String>,
-    /// The sequence and its animation in the QC.
-    pub qc_lines: Vec<String>,
+    pub notes: Vec<String>,
     /// The project, unless it was only a check.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project: Option<ImportedModel>,
@@ -46,18 +45,25 @@ pub struct SequenceMade {
     pub max_frames: usize,
     #[serde(rename = "loop")]
     pub looping: bool,
+    /// What is likely not meant.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<String>,
+    /// The sequence and its animation in the QC.
+    pub qc_lines: Vec<String>,
 }
 
 impl SequenceMade {
-    pub fn new(baked: &Baked, name: String, replaced: bool) -> Self {
+    pub fn new(baked: Baked, done: Delivered) -> Self {
         SequenceMade {
-            name,
-            replaced,
+            name: done.name,
+            replaced: done.replaced,
             seconds: (baked.seconds() * 1e3).round() / 1e3,
             fps: baked.fps,
             frames: baked.frames.len(),
             max_frames: prybar_anim::MAX_FRAMES,
             looping: baked.looping,
+            warnings: baked.warnings.into_iter().chain(done.warnings).collect(),
+            qc_lines: Vec::new(),
         }
     }
 }

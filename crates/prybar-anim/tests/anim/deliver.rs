@@ -8,7 +8,7 @@ fn put(ir: &mut ModelIr, body: &str) -> Result<Delivered, String> {
     let json = format!("{{\"v\": 1, {body}}}");
     let spec = Spec::parse(json.as_bytes()).map_err(|e| e.to_string())?;
     let baked = bake(ir, &spec).map_err(|e| e.to_string())?;
-    deliver(ir, &spec, &baked).map_err(|e| e.to_string())
+    deliver((ir, None), &spec, &baked).map_err(|e| e.to_string())
 }
 
 fn old() -> ModelIr {

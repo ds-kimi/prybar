@@ -13,7 +13,7 @@ pub enum AnimateCommand {
     /// likely role, arms and legs, loose parts that go together (what to
     /// put in `follow`), hinges and slides, sequences with their events.
     Rig(AnimateRigArgs),
-    /// Make the sequence a spec describes and write the model with it as
+    /// Make the sequences the specs describe and write the model with it as
     /// a studiomdl project; `--compile` runs studiomdl on it.
     Make(AnimateMakeArgs),
     /// Print the format of a spec with an example of every block.
@@ -37,8 +37,10 @@ pub struct AnimateRigArgs {
 
 #[derive(Debug, Args)]
 pub struct AnimateMakeArgs {
-    /// The spec, a JSON file (see `prybar animate schema`).
-    pub spec: PathBuf,
+    /// Specs, JSON files (see `prybar animate schema`): one sequence each,
+    /// all put into the one model.
+    #[arg(required = true)]
+    pub specs: Vec<PathBuf>,
     /// Model to animate (.mdl or `package:path.mdl`). A sequence of the
     /// spec's name is replaced, everything else stays.
     #[arg(long)]
@@ -58,7 +60,8 @@ pub struct AnimateMakeArgs {
     /// Also write the model with its sequences as .glb, for Blender.
     #[arg(long)]
     pub glb: bool,
-    /// Replace a QC in the output folder that was changed by hand.
+    /// Replace a QC in the output folder that was changed by hand, or that
+    /// has sequences of an earlier run which this one does not make.
     #[arg(long)]
     pub overwrite: bool,
 }

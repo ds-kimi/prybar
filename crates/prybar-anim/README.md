@@ -11,7 +11,7 @@ a door, a reload and a wave are the same thing here.
   relative to its parent and roots in model space. `prybar_scene::pose::store`
   turns that into what a model stores.
 
-- `deliver(&mut ir, &spec, &baked)`: the sequence in the model, over the one of the same name.
+- `deliver((&mut ir, all), &spec, &baked)`: the sequence in the model, over the one of the same name.
 - `spec::SCHEMA`: the format with examples, as JSON (`prybar animate schema`).
 
 ## Format

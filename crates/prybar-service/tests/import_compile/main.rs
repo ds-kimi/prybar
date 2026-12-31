@@ -151,7 +151,10 @@ fn animated(dir: &Path) {
     };
     for (script, code) in [(BAD, 6), (GOOD, 0)] {
         std::fs::write(dir.join("studiomdl.sh"), script).unwrap();
-        let project = animate(&spec, &opts, &|_| ()).unwrap().project.unwrap();
+        let project = animate(std::slice::from_ref(&spec), &opts, &|_| ())
+            .unwrap()
+            .project
+            .unwrap();
         assert_eq!(project.compile.unwrap().item.code, code);
     }
 }

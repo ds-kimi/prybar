@@ -1,6 +1,7 @@
 //! Animations made from a written spec, on a model there is. What moves is
 //! worked out by `prybar-anim`; what is read and written is here.
 
+mod lines;
 mod made;
 mod make;
 mod read;

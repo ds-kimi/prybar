@@ -1,4 +1,4 @@
-// limits: allow fns -- one helper for four short runs of one command
+// limits: allow fns -- one helper for short runs of one command
 use super::fixture::{json, model, prybar};
 use serde_json::Value;
 use std::path::Path;
@@ -33,7 +33,7 @@ fn a_spec_becomes_a_project() {
     let to = ["-o", out.to_str().unwrap(), "--glb"];
     let r = make(tmp.path(), NOD, &to, 0);
     assert_eq!(
-        (&r["sequence"]["frames"], &r["sequence"]["replaced"]),
+        (&r["sequences"][0]["frames"], &r["sequences"][0]["replaced"]),
         (&31.into(), &false.into())
     );
     let qc = std::fs::read_to_string(r["project"]["qc"].as_str().unwrap()).unwrap();
@@ -43,17 +43,48 @@ fn a_spec_becomes_a_project() {
         "  loop",
     ] {
         assert!(qc.lines().any(|l| l == line), "{line}\n{qc}");
-        assert!(r["qc_lines"].as_array().unwrap().iter().any(|l| l == line));
+        assert!(r["sequences"][0]["qc_lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|l| l == line));
     }
     assert!(Path::new(r["glb"].as_str().unwrap()).is_file());
-    // Frame 15 is the key: the root 5 units up, in model space.
-    let smd = std::fs::read_to_string(out.join("a/nod.smd")).unwrap();
+    moves(&out.join("a/nod.smd"));
+}
+
+/// Frame 15 is the key: the root 5 units up, in model space.
+fn moves(smd: &Path) {
+    let smd = std::fs::read_to_string(smd).unwrap();
     let at = |frame: &str| -> f32 {
         let line = smd.lines().skip_while(|l| *l != frame).nth(1).unwrap();
         line.split_whitespace().nth(3).unwrap().parse().unwrap()
     };
     assert!((at("time 15") - at("time 0") - 5.0).abs() < 1e-4);
     assert!((at("time 30") - at("time 0")).abs() < 1e-5);
+}
+
+/// A second one alone would lose the first; both at once are one project.
+#[test]
+fn two_specs_are_one_project() {
+    let tmp = tempdir().unwrap();
+    let out = tmp.path().join("out");
+    let to = ["-o", out.to_str().unwrap()];
+    make(tmp.path(), NOD, &to, 0);
+    let first = tmp.path().join("first.json");
+    std::fs::write(&first, NOD).unwrap();
+    let shake = NOD.replace("\"nod\"", "\"shake\"");
+    let r = make(tmp.path(), &shake, &to, 2);
+    assert!(r["error"]["message"].as_str().unwrap().contains("\"nod\""));
+    let r = make(
+        tmp.path(),
+        &shake,
+        &[first.to_str().unwrap(), to[0], to[1]],
+        0,
+    );
+    assert_eq!(r["sequences"][1]["name"], "nod");
+    let qc = std::fs::read_to_string(r["project"]["qc"].as_str().unwrap()).unwrap();
+    assert!(qc.contains("$sequence \"nod\"") && qc.contains("$sequence \"shake\""));
 }
 
 /// Written again it is ours; changed by hand it is not.

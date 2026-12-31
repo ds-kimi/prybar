@@ -13,7 +13,7 @@ prybar [--json] [--quiet] <command> [args]
 | `render <model> -o <png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice]... [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background transparent\|#rrggbb[aa]] [--view +x,-y,top,3d\|quad\|all] [--show attachments,origin,bones,hitboxes,hull,eye,illum] [--mark name=x,y,z]... [--ruler] [--focus <name\|x,y,z>] [--span units] [--slice units] [--plain] [--no-includes] [--with <folder>]` | One model to a PNG with the CPU renderer (no GPU, no window); same materials as `export`; a `--sequence` the model lacks is looked for in its `$includemodel` files. `--view` names exact views without perspective by the side the camera is on (`quad` = +x, -y, top, 3d; `all` = the six); `--show` and `--mark` draw positions (cross = visible, hollow square = hidden behind the model) and list them under `report.markers`; `--ruler` adds a numbered unit grid; `--focus` and `--span` zoom in; `--slice N` leaves out what is more than N units in front of the focus, to see inside; `--plain` is light grey without textures, for dark parts |
 | `measure <model> [--show attachments,origin,bones,...] [--openings +x] [--probe +x:1.05,4.3]... [--point name=x,y,z[:aim][@bone]]... [--focus <name\|x,y,z>] [--bodygroup part=choice] [--lod N] [--sequence S] [--frame F] [--no-includes]` | Positions as numbers, no file written: `markers` (model space, bone space, axes, `$attachment` line), `openings` (round ones: center, radius, tilt, depth, bone), `probes` (surfaces at a spot of an exact view, in its ruler's units), `points` (nearest surface, offset from the attachment of that name, `$attachment` line). Lists attachments and origin when asked for nothing |
 | `animate rig <model> [--sequence S] [--frame F] [--no-includes]` | What there is to animate: `bones` (place, axes, likely role), `limbs`, `follow` (loose parts that go together), `moves` (hinges and slides), `sequences` with their events |
-| `animate make <spec.json> --like <model> -o <dir> [--compile -g game] [--check-only] [--glb] [--overwrite]` | The sequence a spec describes, in a studiomdl project of the model. See [Animate](#animate) |
+| `animate make <spec.json>... --like <model> -o <dir> [--compile -g game] [--check-only] [--glb] [--overwrite]` | The sequences the specs describe, in one studiomdl project of the model. See [Animate](#animate) |
 | `animate schema` | The format of a spec, with an example of every block |
 | `deps <inputs...> [-r] [-g game] [--with <folder>]` | Every file a model needs (companions, materials, textures, `$includemodel`s, animation-event sounds) with where each was found (`loose`, `package`, `game_folder`, `game_vpk`) or `missing`; `-g` searches one configured game instead of all |
 | `bundle <inputs...> -o <dir\|out.gma\|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]` | Copies exactly those files into a game-layout folder or packs them (`--with`: a folder searched first, e.g. `skin apply` output, whose files replace the originals); exit 7 when files are missing unless `--allow-missing`; refuses a non-empty `-o` without `--overwrite`; `--skip-game` leaves out stock game content |
@@ -176,12 +176,14 @@ bones move when. `animate schema` prints the format;
 
 A sequence of the spec's name (in any case) is replaced and keeps its
 events, activity and fades unless the spec gives its own; another name adds
-one. A `base` may be a sequence of an `$includemodel` file. The report has
-`sequence` (`replaced`, `seconds`, `fps`, `frames`, `max_frames`, `loop`),
-`warnings`, `qc_lines`, `project` (as a model of `import`, with `compile`)
-and `glb`. Exit codes: 4 for a spec or model that cannot work, with the place
-in the spec (`keys[2].bone: ...`); 2 when the QC in the output folder was
-changed by hand (`--overwrite` replaces it); 6 when studiomdl failed.
+one. A `base` may be a sequence of an `$includemodel` file. Several specs go
+into one project, in order; a later one may use an earlier one as its base.
+The report has `sequences` (each with `replaced`, `seconds`, `fps`, `frames`,
+`max_frames`, `loop`, `warnings`, `qc_lines`), `notes`, `project` (as a model
+of `import`, with `compile`) and `glb`. Exit codes: 4 for a spec or model that
+cannot work, with the place in the spec (`keys[2].bone: ...`); 2 when the QC in
+the output folder was changed by hand or has sequences this run does not make
+(`--overwrite` replaces it); 6 when studiomdl failed.
 
 ## Output
 
