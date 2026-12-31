@@ -4,6 +4,7 @@
 //! file; what touches the disk or runs a tool is here.
 
 mod compile;
+mod deliver;
 mod env;
 mod files;
 mod jobs;
@@ -15,6 +16,7 @@ mod project;
 mod told;
 
 pub use compile::Compiled;
+pub(crate) use deliver::{compile as compile_one, deliver};
 pub use files::Folder;
 pub use jobs::{named as inputs, readable};
 pub use marks::Marks;

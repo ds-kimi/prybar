@@ -3,7 +3,8 @@
 //! [`rig::describe`] tells what a model is made of: its bones, what they
 //! probably are, the limbs, and which loose parts belong together. A
 //! [`Spec`] says what should move and when; [`bake()`] turns it into one
-//! pose per frame. Nothing here knows kinds of objects (weapon, door,
+//! pose per frame, and [`deliver()`] adds that to the model as a sequence.
+//! Nothing here knows kinds of objects (weapon, door,
 //! body): there are only bones, times and turns.
 //!
 //! Pure: no disk, no network. Specs and models are untrusted: everything
@@ -11,6 +12,7 @@
 //! frames on every system.
 
 mod bake;
+mod deliver;
 mod error;
 mod limits;
 mod math;
@@ -18,9 +20,10 @@ pub mod rig;
 pub mod spec;
 
 pub use bake::{bake, Baked};
+pub use deliver::{deliver, Delivered};
 pub use error::Error;
 pub use limits::{
-    MAX_BONES, MAX_BYTES, MAX_FOLLOWS, MAX_FPS, MAX_FRAMES, MAX_KEYS, MAX_NAME, MAX_NAMES,
-    MAX_NUMBER, MAX_SECONDS,
+    MAX_ANIMATIONS, MAX_BONES, MAX_BYTES, MAX_EVENTS, MAX_FOLLOWS, MAX_FPS, MAX_FRAMES, MAX_KEYS,
+    MAX_NAME, MAX_NAMES, MAX_NUMBER, MAX_SECONDS,
 };
 pub use spec::Spec;

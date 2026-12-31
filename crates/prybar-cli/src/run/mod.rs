@@ -1,5 +1,6 @@
 //! One handler per command; each returns the exit code.
 
+mod animate;
 mod compile;
 mod deps;
 mod download;
@@ -26,6 +27,7 @@ pub fn run(cmd: Command, out: &Output) -> u8 {
         Command::Import(a) => import::import(&a, out),
         Command::Render(a) => scene::render(&a, out),
         Command::Measure(a) => scene::measure(&a, out),
+        Command::Animate(a) => animate::animate(&a, out),
         Command::Deps(a) => deps::deps(&a, out),
         Command::Bundle(a) => deps::bundle(&a, out),
         Command::Find(a) => find::find(&a, out),

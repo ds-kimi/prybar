@@ -1,0 +1,27 @@
+{
+  "about": "Units, seconds, degrees. Axes are those of render --ruler and measure. Fields without a default are needed. Unknown fields are errors. Amounts in keys count from the pose without keys, not from the key before.",
+  "fields": {
+    "v": "1",
+    "name": "name of the sequence; one the model has is replaced",
+    "seconds": "length; optional when base is a whole sequence",
+    "fps": "1 to 120; default the base sequence's, else 30",
+    "loop": "true: ends as it starts",
+    "end": "stay (default) or base: back in the base pose at the end",
+    "base": "{sequence} plays all of it, with speed (2 = twice as fast) or fit: true (takes exactly seconds); {sequence, frame} is one still pose; bind pose when absent",
+    "names": "short names for bones; model and parent are taken",
+    "follow": "[{bones, to, from, till, keep, seat}]: bones go where `to` (a bone, or model) goes, without a jump; keep: motion lets what they do in the base go on; seat: seconds to slide to where the base has them on `to`",
+    "keys": "[{t, bone, turn, move, at, in, ease}]: turn is {axis, deg} or a list of them, axis is x, y, z, -x, -y, -z or [x, y, z]; move is [x, y, z] units; at is a position; in is whose axes: model, parent or a bone, default the bone's own (at: model); ease is linear, in, out, inout (default), hold or snap",
+    "events": "[{t, sound}], [{t, name, options}] with muzzle_flash, eject_brass or AE_..., or [{t, id, options}]; absent: those of the replaced sequence stay",
+    "activity": "such as ACT_VM_RELOAD; absent: that of the replaced sequence stays",
+    "fade_in": "seconds of blending from the sequence before, default 0.2 or as replaced",
+    "fade_out": "the same at the end"
+  },
+  "examples": {
+    "keys": { "v": 1, "name": "open", "seconds": 1.5, "keys": [ { "t": 1.2, "ease": "out", "bone": "door", "turn": { "axis": "z", "deg": 95 } } ] },
+    "key in a space": { "v": 1, "name": "lift", "seconds": 1, "keys": [ { "t": 0.5, "bone": "gun", "move": [0, 0, 2], "turn": [ { "axis": "x", "deg": -20 }, { "axis": "z", "deg": 5 } ], "in": "model" } ] },
+    "loop": { "v": 1, "name": "spin", "seconds": 2, "loop": true, "keys": [ { "t": 2, "ease": "linear", "bone": "wheel", "turn": { "axis": "x", "deg": 360 } } ] },
+    "base": { "v": 1, "name": "reload_fast", "base": { "sequence": "reload", "speed": 1.4 } },
+    "follow": { "v": 1, "name": "swap", "seconds": 2, "end": "base", "base": { "sequence": "idle", "frame": 0 }, "names": { "mag": "Object11", "left": "Bip01 L Hand" }, "follow": [ { "bones": ["slide", "mag"], "to": "gun" }, { "bones": ["mag"], "to": "left", "from": 0.5, "till": 1.4 }, { "bones": ["mag"], "to": "gun", "from": 1.4, "seat": 0.1 } ], "keys": [ { "t": 0.4, "bone": "gun", "turn": { "axis": "x", "deg": -20 }, "in": "model" } ] },
+    "game": { "v": 1, "name": "fire", "seconds": 0.5, "activity": "ACT_VM_PRIMARYATTACK", "fade_in": 0, "fade_out": 0.1, "events": [ { "t": 0, "name": "muzzle_flash" }, { "t": 0, "sound": "Weapon_Pistol.Single" }, { "t": 0.1, "id": 6001, "options": "1" } ] }
+  }
+}

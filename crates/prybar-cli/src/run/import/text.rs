@@ -37,7 +37,7 @@ fn model(s: &mut String, m: &ImportedModel) {
     }
 }
 
-fn compiled(s: &mut String, c: &Compiled) {
+pub fn compiled(s: &mut String, c: &Compiled) {
     match (&c.mdl, c.item.status) {
         (Some(mdl), ItemStatus::Ok) => {
             let _ = writeln!(s, "     compiled {}", mdl.display());

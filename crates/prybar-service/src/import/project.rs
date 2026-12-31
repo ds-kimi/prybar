@@ -10,7 +10,7 @@ pub struct Project {
     pub qc: String,
     pub files: Vec<(String, Vec<u8>)>,
     /// The QC and what it includes, whatever their endings.
-    scripts: Vec<String>,
+    pub(super) scripts: Vec<String>,
     /// Whether the QC is someone's, copied as it was.
     pub copied: bool,
 }

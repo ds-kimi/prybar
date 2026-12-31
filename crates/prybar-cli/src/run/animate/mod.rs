@@ -1,0 +1,45 @@
+mod text;
+
+use crate::cli::{AnimateArgs, AnimateCommand, AnimateMakeArgs, AnimateRigArgs};
+use crate::output::Output;
+use prybar_service::model::{self, AnimateOptions};
+use prybar_service::{Result, ServiceError};
+
+pub fn animate(a: &AnimateArgs, out: &Output) -> Result<u8> {
+    match &a.command {
+        AnimateCommand::Rig(a) => rig(a, out),
+        AnimateCommand::Make(a) => make(a, out),
+        AnimateCommand::Schema => {
+            let schema = serde_json::from_str::<serde_json::Value>(model::ANIMATE_SCHEMA);
+            let schema = schema.map_err(|e| ServiceError::invalid("schema", e))?;
+            out.emit(&schema, |_| model::ANIMATE_SCHEMA.to_owned());
+            Ok(0)
+        }
+    }
+}
+
+fn rig(a: &AnimateRigArgs, out: &Output) -> Result<u8> {
+    let stand = (a.sequence.as_deref(), a.frame);
+    out.emit(
+        &model::rig(&a.model, stand, a.no_includes)?,
+        crate::run::pretty,
+    );
+    Ok(0)
+}
+
+/// A project that did not compile gives studiomdl's exit code.
+fn make(a: &AnimateMakeArgs, out: &Output) -> Result<u8> {
+    let opts = AnimateOptions {
+        like: a.like.clone(),
+        out: a.out.clone(),
+        game: a.game.clone().filter(|_| a.compile),
+        check: a.check_only,
+        glb: a.glb,
+        overwrite: a.overwrite,
+    };
+    let progress = |m: &str| out.progress(&format!("compiling {m}"));
+    let made = model::animate(&a.spec, &opts, &progress)?;
+    out.emit(&made, text::text);
+    let compiled = made.project.and_then(|p| p.compile);
+    Ok(compiled.map_or(0, |c| c.item.code))
+}

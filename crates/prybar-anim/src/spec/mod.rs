@@ -5,6 +5,7 @@
 
 mod axis;
 mod check;
+mod event;
 mod follow;
 mod key;
 mod near;
@@ -12,6 +13,7 @@ mod read;
 mod turns;
 
 pub use axis::Axis;
+pub use event::Event;
 pub use follow::{Follow, Keep};
 pub use key::{Ease, Key, Turn};
 pub(crate) use near::hint;
@@ -21,6 +23,9 @@ use std::collections::BTreeMap;
 
 /// The only version there is.
 pub const VERSION: u32 = 1;
+
+/// The format with an example of every block, as JSON.
+pub const SCHEMA: &str = include_str!("schema.json");
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Spec {
@@ -38,6 +43,12 @@ pub struct Spec {
     pub follow: Vec<Follow>,
     pub keys: Vec<Key>,
     pub end: End,
+    /// Absent: those of the sequence it replaces.
+    pub events: Option<Vec<Event>>,
+    pub activity: Option<String>,
+    /// Seconds in which the game blends from and to other sequences.
+    pub fade_in: Option<f64>,
+    pub fade_out: Option<f64>,
 }
 
 /// A sequence of the model: one still `frame`, or all of it.

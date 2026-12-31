@@ -5,6 +5,8 @@ mod jobs;
 mod one;
 mod save;
 
+pub(super) use save::write as write_gltf;
+
 use super::batch::{failure, Placed};
 use super::Failure;
 use crate::source::{expand, Batch, Origin};

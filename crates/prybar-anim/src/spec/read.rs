@@ -26,6 +26,10 @@ struct File {
     keys: Vec<Value>,
     #[serde(default)]
     end: End,
+    events: Option<Vec<Value>>,
+    activity: Option<String>,
+    fade_in: Option<f64>,
+    fade_out: Option<f64>,
 }
 
 impl Spec {
@@ -33,14 +37,13 @@ impl Spec {
     /// only known when it is baked.
     pub fn parse(json: &[u8]) -> Result<Spec, Error> {
         if json.len() > MAX_BYTES {
-            let mib = MAX_BYTES / 1024 / 1024;
-            return Err(Error::Limit(format!("The spec is over {mib} MiB")));
+            return Err(Error::Limit("The spec is over 16 MiB".into()));
         }
         let broken = |e| Error::spec("spec", explain(&e));
         let file: File = serde_json::from_slice(json).map_err(broken)?;
+        let version = || format!("version {} is not known, only {VERSION}", file.v);
         if file.v != VERSION {
-            let problem = format!("version {} is not known, only {VERSION}", file.v);
-            return Err(Error::spec("v", problem));
+            return Err(Error::spec("v", version()));
         }
         check::counts(file.keys.len(), file.follow.len(), file.names.len())?;
         let base: Option<Base> = file.base.map(|b| one("base", b)).transpose()?;
@@ -54,6 +57,10 @@ impl Spec {
             follow: list("follow", file.follow)?,
             keys: list("keys", file.keys)?,
             end: file.end,
+            events: file.events.map(|e| list("events", e)).transpose()?,
+            activity: file.activity,
+            fade_in: file.fade_in,
+            fade_out: file.fade_out,
         };
         spec.check()?;
         Ok(spec)
