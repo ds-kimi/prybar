@@ -49,7 +49,9 @@ pub fn places(game_dir: &Path, gmod: bool, skipped: &mut Vec<Skipped>) -> Result
         return Err(ServiceError::NotFound(format!("game folder {at}")));
     }
     let top = children(game_dir).map_err(|e| ServiceError::io(game_dir, e))?;
-    let content = |p: &PathBuf| CONTENT.iter().any(|c| named(p, c)) && p.is_dir();
+    // A link that cannot be followed is no folder, but must be reported.
+    let folder = |p: &PathBuf| p.is_dir() || p.is_symlink();
+    let content = |p: &PathBuf| CONTENT.iter().any(|c| named(p, c)) && folder(p);
     let (links, trees): (Vec<PathBuf>, Vec<PathBuf>) =
         (top.iter().filter(|p| content(p)).cloned()).partition(|p| p.is_symlink());
     skipped.extend(links.iter().map(|p| skip(p, LINK)));
@@ -60,7 +62,7 @@ pub fn places(game_dir: &Path, gmod: bool, skipped: &mut Vec<Skipped>) -> Result
         trees: Some(trees),
     }];
     out.extend(game_vpks(game_dir).map(|p| Place::package(Origin::GameVpk, p)));
-    for dir in top.iter().filter(|p| named(p, "addons") && p.is_dir()) {
+    for dir in top.iter().filter(|p| named(p, "addons") && folder(p)) {
         addons(dir, &mut out, skipped);
     }
     if gmod {

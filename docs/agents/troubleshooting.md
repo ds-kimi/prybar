@@ -13,7 +13,7 @@
 
 ## `find` misses a file
 
-Read `skipped` first: broken packages, unreadable folders, links that were not followed and legacy Workshop items the game has not unpacked (`workshop download <game> <id>`) are listed there, and do not change the exit code. Not searched: `custom/`, `download/`, packages inside an addon folder (Left 4 Dead 2 keeps its Workshop items in `addons/workshop/`), the content of `.bsp` maps and other games' Workshop folders. In the game folder only the content folders (`materials`, `models`, `sound`, `particles`, `maps`, `lua`, `scripts`, `resource`, `gamemodes`) are searched. Workshop items are searched for Garry's Mod only, and only when `game_dir` sits below a `steamapps` folder.
+Read `skipped` first: broken packages, unreadable folders, links that were not followed and legacy Workshop items the game has not unpacked (`workshop download <game> <id>`) are listed there, and do not change the exit code. On Windows, a program started over SSH may not follow junctions made by a normal user: linked addon folders then show up as `cannot be opened: ... (os error 448)`; run prybar from the desktop session instead. Not searched: `custom/`, `download/`, packages inside an addon folder (Left 4 Dead 2 keeps its Workshop items in `addons/workshop/`), the content of `.bsp` maps and other games' Workshop folders. In the game folder only the content folders (`materials`, `models`, `sound`, `particles`, `maps`, `lua`, `scripts`, `resource`, `gamemodes`) are searched. Workshop items are searched for Garry's Mod only, and only when `game_dir` sits below a `steamapps` folder.
 
 ## Path refusals (`not an absolute local path`)
 

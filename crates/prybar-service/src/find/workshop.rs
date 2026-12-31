@@ -1,6 +1,6 @@
-use super::addons::ends;
+use super::addons::{ends, unusable};
 use super::places::{children, Place};
-use super::{skip, Origin, GONE};
+use super::{skip, Origin};
 use crate::deps::Skipped;
 use std::path::{Path, PathBuf};
 
@@ -26,7 +26,7 @@ pub fn workshop(game_dir: &Path, out: &mut Vec<Place>, skipped: &mut Vec<Skipped
 fn is_folder(path: &Path, skipped: &mut Vec<Skipped>) -> bool {
     let found = path.is_dir();
     if !found && path.is_symlink() && !path.exists() {
-        skipped.push(skip(path, GONE));
+        skipped.push(unusable(path));
     }
     found
 }
