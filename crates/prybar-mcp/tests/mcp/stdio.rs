@@ -1,8 +1,9 @@
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
+use std::path::Path;
 use std::process::{Command, Stdio};
 
-const TOOLS: [&str; 33] = [
+const TOOLS: [&str; 34] = [
     "inspect_model",
     "decompile_model",
     "export_model",
@@ -11,6 +12,7 @@ const TOOLS: [&str; 33] = [
     "measure_model",
     "model_deps",
     "bundle_model",
+    "find_files",
     "list_package",
     "unpack_package",
     "pack_package",
@@ -80,21 +82,18 @@ fn check_tools(tools: &Value) {
     }
 }
 
-/// The same binary, asked to do the work over stdio.
-#[test]
-fn stdio_runs_an_import() {
-    let tmp = tempfile::tempdir().unwrap();
-    let file = super::import::glb(tmp.path());
+/// One tool call to the real binary with its own config file; returns the
+/// structured content.
+pub fn ask(config: &Path, tool: &str, args: Value) -> Value {
     let script = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../scripts/mcp/handshake.jsonl"
     );
     let ask = serde_json::json!({ "jsonrpc": "2.0", "id": 9, "method": "tools/call",
-        "params": { "name": "import_model",
-            "arguments": { "inputs": [file], "out": tmp.path().join("out") } } });
+        "params": { "name": tool, "arguments": args } });
     let mut child = Command::new(env!("CARGO_BIN_EXE_prybar-mcp"))
         .env("PRYBAR_NO_UPDATE_CHECK", "1")
-        .env("PRYBAR_CONFIG", tmp.path().join("config.toml"))
+        .env("PRYBAR_CONFIG", config)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -104,11 +103,18 @@ fn stdio_runs_an_import() {
     writeln!(stdin, "{ask}").unwrap();
     let lines = BufReader::new(child.stdout.take().unwrap()).lines();
     let mut answers = lines.map(|l| serde_json::from_str::<Value>(&l.unwrap()).unwrap());
-    let answer = answers.find(|a| a["id"] == 9).unwrap();
+    let mut answer = answers.find(|a| a["id"] == 9).unwrap();
     drop(stdin);
     let _ = child.wait();
-    assert_eq!(
-        answer["result"]["structuredContent"]["imported"], 1,
-        "{answer}"
-    );
+    answer["result"]["structuredContent"].take()
+}
+
+/// The same binary, asked to do the work over stdio.
+#[test]
+fn stdio_runs_an_import() {
+    let tmp = tempfile::tempdir().unwrap();
+    let file = super::import::glb(tmp.path());
+    let args = serde_json::json!({ "inputs": [file], "out": tmp.path().join("out") });
+    let v = ask(&tmp.path().join("config.toml"), "import_model", args);
+    assert_eq!(v["imported"], 1, "{v}");
 }
