@@ -40,7 +40,7 @@ Copy this list and tick it off.
 - **The end settles**: back in the base pose at about 90 % of the time, the rest nearly still.
 - **Out of the picture is a tool.** An empty magazine falls out of view, the hand comes back with "another" one. Same bone.
 - **Turn the work towards the eye.** The player sees a pistol from behind and above, so the arm hides the well, the base and the falling magazine. Tip the opening 15 to 45 degrees towards the free hand and lift the weapon before something goes in or out.
-- **A wait is not a hold.** While the other hand is out of the picture, let the weapon sink, tip and come up again to meet it. Compare the total turn and the still time with the reference: a stock pistol reload turns by 260 degrees in all and is still for 5 % of its time.
+- **A wait is not a hold.** While the other hand is out of the picture, let the weapon sink, tip and come up again to meet it. Compare the total turn and the still time with the reference: the own reload of the Glock used below turns it by 260 degrees in all and leaves it still for 5 % of the time.
 - **A mistake reads in five parts**: a contact beside the goal that stops dead, a knock through both hands on that frame, 0.1 to 0.2 s of nothing, a short way back with a new angle on both sides, then the same move again, harder. Find where the parts touch first (`--focus` on the edge, from the side); one that slides in anyway looks like a glitch.
 
 ## Timing and weight
