@@ -12,15 +12,18 @@ pub enum Origin {
     AddonFolder,
     AddonGma,
     AddonVpk,
+    /// A Workshop item, or the game's unpacked copy of a legacy one.
+    Workshop,
 }
 
 impl Origin {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::GameFolder,
         Self::GameVpk,
         Self::AddonFolder,
         Self::AddonGma,
         Self::AddonVpk,
+        Self::Workshop,
     ];
 
     /// The name JSON output uses.
@@ -31,6 +34,7 @@ impl Origin {
             Self::AddonFolder => "addon_folder",
             Self::AddonGma => "addon_gma",
             Self::AddonVpk => "addon_vpk",
+            Self::Workshop => "workshop",
         }
     }
 }
@@ -46,7 +50,7 @@ pub struct Hit {
     pub origin: Origin,
     /// Folder or package on disk that holds the file.
     pub container: String,
-    /// Addon folder name, when the file is in one.
+    /// Addon folder name or Workshop id, when there is one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub addon: Option<String>,
 }

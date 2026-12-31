@@ -8,12 +8,13 @@ mod query;
 mod report;
 mod search;
 mod walk;
+mod workshop;
 
 pub use report::{FindReport, Hit, Origin};
 
 use crate::deps::Skipped;
 use crate::{Result, ServiceError};
-use prybar_tools::config::Game;
+use prybar_tools::config::{Game, Packer};
 use query::Query;
 use rayon::prelude::*;
 use std::path::Path;
@@ -49,7 +50,7 @@ pub fn find_in(game: &Game, req: &FindRequest) -> Result<FindReport> {
     let dir =
         std::path::absolute(&game.game_dir).map_err(|e| ServiceError::io(&game.game_dir, e))?;
     let mut skipped = Vec::new();
-    let places = places::places(&dir, &mut skipped)?;
+    let places = places::places(&dir, is_gmod(game), &mut skipped)?;
     let parts = places.par_iter().map(|p| search::search(p, &query));
     let parts: Vec<search::Part> = parts.collect();
     let mut report = collect::collect(&places, parts, req.limit);
@@ -58,6 +59,12 @@ pub fn find_in(game: &Game, req: &FindRequest) -> Result<FindReport> {
     report.skipped.extend(skipped);
     report.skipped.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(report)
+}
+
+/// The only game that loads GMAs, whatever name the user gave it.
+fn is_gmod(game: &Game) -> bool {
+    let folder = game.game_dir.file_name();
+    game.packer == Some(Packer::Gma) || folder.is_some_and(|n| n.eq_ignore_ascii_case("garrysmod"))
 }
 
 /// Why a link inside a place is in `skipped`.

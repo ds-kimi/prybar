@@ -71,7 +71,7 @@ pub enum Command {
     /// Copy a model and everything it needs into a folder, or pack it into a .gma or .vpk.
     Bundle(BundleArgs),
     /// Find files by name in everything a game can load: its folders,
-    /// VPKs and addons. Model refs go straight into `inspect`,
+    /// VPKs, addons and Workshop items. Model refs go straight into `inspect`,
     /// `render`, `decompile` and the other model commands.
     Find(FindArgs),
     /// List the files in a VPK, GMA, APK or HFS package.
