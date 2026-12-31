@@ -62,6 +62,7 @@ The agent guides are compiled into the server and served as Markdown resources (
 | URI | Source |
 |---|---|
 | `prybar://guides/skins` | `docs/agents/skins.md`: reskin tutorial, read before any texture or skin change |
+| `prybar://guides/animate` | `plugins/prybar/skills/prybar/animate.md`: animation tutorial with tested specs, read before you make one |
 | `prybar://guides/blender` | `docs/agents/blender.md`: Blender tutorial, read before any Blender, glTF or `.blend` work |
 | `prybar://guides/textures` | `docs/agents/textures.md`: VTF formats, sizes, normal maps, flags |
 | `prybar://guides/usecases` | `docs/agents/usecases.md`: recipes |

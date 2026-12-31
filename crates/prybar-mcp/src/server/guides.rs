@@ -10,8 +10,9 @@ const SCHEME: &str = "prybar://guides/";
 const SPEC: &str = "prybar://animate/schema";
 
 /// `(name, description, text)`; the URI is `prybar://guides/<name>`.
-const GUIDES: [(&str, &str, &str); 8] = [
+const GUIDES: [(&str, &str, &str); 9] = [
     ("skins", "Tutorial: reskin a model (list_skins, extract_skins, edit, skin_status, apply_skins, render before and after, ship) and the mistakes to avoid. Read first for any texture or skin change.", include_str!("../../../../docs/agents/skins.md")),
+    ("animate", "Tutorial: make an animation (reload, swing, door, wave, rope, tail): the loop from the rig to a finished sequence, what makes motion look right, traps, and a tested spec per kind. Read first for any animation work.", include_str!("../../../../plugins/prybar/skills/prybar/animate.md")),
     ("blender", "Tutorial: edit a model in Blender and put it back in the game, or bring in a new one, with a Blender MCP server, a shell or by hand: exact Blender Python for import and export, object names (body groups, LODs, collision, attachments), limits. Read first for any Blender, glTF or .blend work.", include_str!("../../../../docs/agents/blender.md")),
     ("textures", "VTF formats (DXT1, DXT5, BGRA8888), sizes, normal maps, flags, and encode_texture with `like`.", include_str!("../../../../docs/agents/textures.md")),
     ("usecases", "Recipes with exact CLI and MCP calls for every task.", include_str!("../../../../docs/agents/usecases.md")),

@@ -1,6 +1,7 @@
 use super::order::order;
 use super::{Hold, Taken};
 use crate::bake::chain::{Chain, Chains};
+use crate::bake::finish::further;
 use crate::bake::frames::place;
 use crate::bake::local::on_parents;
 use crate::bake::plan::Plan;
@@ -16,6 +17,8 @@ pub struct Holds {
     pub chains: Chains,
     /// The bones in the order to place them.
     pub order: Vec<usize>,
+    /// The furthest each limb was off its goal, and when.
+    pub missed: Vec<(f64, f64)>,
     /// Which `follow` entry each hold is.
     entry: Vec<Option<usize>>,
     /// Times at which that may change, the next one last.
@@ -46,6 +49,7 @@ impl Holds {
         Ok(Holds {
             order: order(plan, (&now, &limbs.now), 0.0)?,
             limbs,
+            missed: vec![(0.0, 0.0); plan.limbs.len()],
             chains: Chains::new(plan, after, &base),
             entry,
             now,
@@ -65,6 +69,8 @@ impl Holds {
     /// Bones change hands where they are, so nothing jumps.
     fn change(&mut self, plan: &Plan<'_>, t: f64) -> Result<(), Error> {
         let placed = place(plan, self, t);
+        // A hand that lets go at once is at its goal at no other time.
+        further(&mut self.missed, placed.missed.iter().copied(), t);
         let mut next = self.now.clone();
         for (i, bone) in plan.bones.iter().enumerate() {
             let entry = active(plan, i, t);

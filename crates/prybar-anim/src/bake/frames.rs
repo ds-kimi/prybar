@@ -67,7 +67,6 @@ pub fn all(plan: &Plan<'_>, after: Option<Chains>) -> Result<Made, Error> {
     let mut holds = Holds::new(plan, after)?;
     let length = plan.length;
     let mut frames = Vec::with_capacity(length.frames);
-    let mut most = vec![(0.0, 0.0); plan.limbs.len()];
     let mut taut = vec![(0.0, 0.0); plan.chains.len()];
     let mut ends = [Vec::new(), Vec::new()];
     for i in 0..length.frames {
@@ -79,16 +78,16 @@ pub fn all(plan: &Plan<'_>, after: Option<Chains>) -> Result<Made, Error> {
         let placed = place(plan, &holds, t);
         let short = placed.chains.iter().flatten().map(|c| c.short);
         further(&mut taut, short, t);
-        further(&mut most, placed.missed.into_iter(), t);
+        further(&mut holds.missed, placed.missed.into_iter(), t);
         frames.push(placed.world);
         holds.chains.now = placed.chains;
         ends[usize::from(i > 0)] = placed.own;
     }
     Ok(Made {
         frames,
+        most: holds.missed.clone(),
         holds,
         ends,
-        most,
         taut,
     })
 }
