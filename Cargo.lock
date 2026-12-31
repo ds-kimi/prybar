@@ -4634,6 +4634,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "prybar-anim"
+version = "0.8.0"
+dependencies = [
+ "glam",
+ "libm",
+ "proptest",
+ "prybar-mdl",
+ "prybar-scene",
+ "prybar-testkit",
+ "serde",
+ "serde_json",
+ "strsim",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "prybar-apk"
 version = "0.8.0"
 dependencies = [

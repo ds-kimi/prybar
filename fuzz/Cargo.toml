@@ -14,6 +14,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 prybar-vpk = { path = "../crates/prybar-vpk" }
+prybar-anim = { path = "../crates/prybar-anim" }
 prybar-gma = { path = "../crates/prybar-gma" }
 prybar-apk = { path = "../crates/prybar-apk" }
 prybar-hfs = { path = "../crates/prybar-hfs" }
@@ -157,6 +158,13 @@ bench = false
 [[bin]]
 name = "render"
 path = "fuzz_targets/render.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "anim_spec"
+path = "fuzz_targets/anim_spec.rs"
 test = false
 doc = false
 bench = false
