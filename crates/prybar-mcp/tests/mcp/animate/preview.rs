@@ -48,6 +48,7 @@ async fn render_model_explains_mistakes_over_time() {
         (json!({ "strip": 4 }), "need a sequence"),
         (json!({ "strip": 4, "frame": 2 }), "frame"),
         (json!({ "gif": mdl }), ".gif"),
+        (json!({ "gif": tmp.path().join("bare") }), ".gif"),
     ] {
         let mut args = args;
         (args["model"], args["inline"]) = (json!(mdl), json!(true));

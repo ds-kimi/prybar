@@ -33,7 +33,7 @@ pub fn options(a: &LookArgs, motion: MotionOptions) -> Result<RenderOptions> {
 }
 
 pub fn motion(m: &MotionArgs) -> Result<MotionOptions> {
-    let gif = m.gif.as_deref().map(|g| guard::picture("gif", g, "gif"));
+    let gif = m.gif.as_deref().map(|g| guard::gif("gif", g));
     Ok(MotionOptions {
         strip: m.strip,
         from: m.from,

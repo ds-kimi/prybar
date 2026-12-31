@@ -1,6 +1,6 @@
-use super::{ask, nod};
+use super::{ask, moving, nod};
 use crate::model::model;
-use serde_json::json;
+use serde_json::{json, Value};
 
 #[tokio::test]
 async fn with_out_it_writes_the_project() {
@@ -25,40 +25,56 @@ async fn with_out_it_writes_the_project() {
     assert!(!ask("animate_model", one).await.0);
 }
 
-#[tokio::test]
-async fn mistakes_are_explained() {
+/// Every one of `cases` fails and says so.
+async fn refused(cases: Vec<(Value, &str)>) {
     let tmp = tempfile::tempdir().unwrap();
     let mdl = model(tmp.path(), "a");
-    let mut lost = nod("nod");
+    for (mut args, say) in cases {
+        args["model"] = json!(mdl);
+        let (err, v, _) = ask("animate_model", args).await;
+        let why = v["error"].as_str().unwrap_or_default();
+        assert!(err && why.contains(say), "{say}: {v}");
+    }
+}
+
+#[tokio::test]
+async fn mistakes_are_explained() {
+    let (good, mut lost) = (nod("nod"), nod("nod"));
     lost["keys"][0]["bone"] = json!("rot");
-    let good = nod("nod");
-    for (args, say) in [
+    let out = std::env::temp_dir();
+    let compile = json!({ "specs": [good], "compile": true });
+    let (mut no_out, mut no_game) = (compile.clone(), compile);
+    no_out["game"] = json!("g");
+    no_game["out"] = json!(out);
+    let look = |p: Value| json!({ "specs": [good], "preview": p });
+    refused(vec![
         (json!({ "specs": [good, lost] }), "specs[1]"),
         (json!({ "specs": [] }), "1 to 16"),
         (json!({ "spec_files": ["nod.json"] }), "spec_files[0]"),
-        (
-            json!({ "specs": [good], "compile": true, "game": "g" }),
-            "out",
-        ),
-        (
-            json!({ "specs": [good], "compile": true, "out": tmp.path() }),
-            "game",
-        ),
-        (
-            json!({ "specs": [good], "preview": { "size": 4096 } }),
-            "size",
-        ),
-        (
-            json!({ "specs": [good], "preview": { "file": "/a.txt" } }),
-            "preview.file",
-        ),
-    ] {
-        let mut args = args;
-        args["model"] = json!(mdl);
-        let (err, v, _) = ask("animate_model", args).await;
-        assert!(
-            err && v["error"].as_str().unwrap().contains(say),
-            "{say}: {v}"
-        );
-    }
+        (no_out, "out"),
+        (no_game, "game"),
+        (look(json!({ "size": 4096 })), "size"),
+        (look(json!({ "file": out.join("a.txt") })), "preview.file"),
+    ])
+    .await;
+}
+
+/// An animation-only model: no picture, but the checks and notes are told.
+#[tokio::test]
+async fn nothing_to_draw_is_still_checked() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mdl = moving(tmp.path());
+    std::fs::write(mdl.with_extension("phy"), b"broken").unwrap();
+    let mut spec = nod("nod");
+    let (_, rig, _) = ask("describe_rig", json!({ "model": mdl })).await;
+    spec["keys"][0]["bone"] = rig["bones"][0]["name"].clone();
+    let args = json!({ "model": mdl, "specs": [spec] });
+    let (err, v, images) = ask("animate_model", args).await;
+    assert!(!err && images == 0, "{v}");
+    assert_eq!(v["sequences"][0]["name"], "nod");
+    assert!(v["picture"]["error"]
+        .as_str()
+        .unwrap()
+        .contains("no meshes"));
+    assert!(v["notes"].to_string().contains(".phy ignored"), "{v}");
 }

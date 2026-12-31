@@ -5,26 +5,34 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
-/// Draws first: a picture that cannot be made leaves no project behind.
+/// Draws first: a mistake in how to draw leaves no project behind. A model
+/// with nothing to draw is no mistake, the rest is still told.
 pub fn run(w: &Work) -> Result<(Value, Option<Vec<u8>>)> {
     let mut told = json!({});
     let mut png = None;
     if let Some((o, file)) = &w.picture {
         let (r, made) = model::drawn(&w.specs, &w.opts.like, o)?;
-        told["sequences"] = value(&made)?;
-        told["picture"] = saved(&r, o, file.as_ref())?;
-        png = Some(r.png);
+        merge(&mut told, &made)?;
+        told["picture"] = match &r {
+            Ok(r) => saved(r, o, file.as_ref())?,
+            Err(e) => json!({ "error": e.to_string() }),
+        };
+        png = r.ok().map(|r| r.png);
     }
     if w.beats {
         told["beats"] = value(&model::beats(&w.opts.like, None, &w.specs)?)?;
     }
     if w.opts.out.is_some() {
-        let made = value(&model::animate(&w.specs, &w.opts, &|_| {})?)?;
-        for (key, part) in made.as_object().into_iter().flatten() {
-            told[key] = part.clone();
-        }
+        merge(&mut told, &model::animate(&w.specs, &w.opts, &|_| {})?)?;
     }
     Ok((told, png))
+}
+
+fn merge(told: &mut Value, made: &model::Animated) -> Result<()> {
+    for (key, part) in value(made)?.as_object().into_iter().flatten() {
+        told[key] = part.clone();
+    }
+    Ok(())
 }
 
 /// Writes the picture where asked, and says what is on it.
