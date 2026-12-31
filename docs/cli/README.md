@@ -174,8 +174,9 @@ bones move when. `animate schema` prints the format;
    in the air.
 2. Write the spec: `keys` move bones, `follow` hands parts from one to
    another, `reach` sends a hand or foot to a place and bends the limb (or
-   keeps it planted), `hand` shapes the fingers. `animate preview spec.json --like gun.mdl -o look.png`, and
-   look at it.
+   keeps it planted), `hand` shapes the fingers, `chain` lets
+   ropes and tails hang and swing. `animate preview spec.json --like gun.mdl
+   -o look.png`, and look at it.
 3. `animate make spec.json --like gun.mdl -o work`: QC and SMDs in
    `work/gun/`, all other sequences as they were. `--compile -g <game>` runs
    studiomdl, `--glb` adds the model as glTF for Blender.

@@ -5,10 +5,9 @@ use crate::math::across;
 const ROUNDS: usize = 300;
 const NEAR: f64 = 1e-5;
 
-/// Any number of bones from the origin to `line` (FABRIK): pulled to the
+/// Any number of bones as `long` as given, from the origin to `line` (FABRIK): pulled to the
 /// goal from the end, back to the origin from the start, until both hold.
-pub fn many(mut at: Vec<DVec3>, line: DVec3, hinge: DVec3) -> Vec<DVec3> {
-    let long: Vec<f64> = at.windows(2).map(|w| w[0].distance(w[1])).collect();
+pub fn many(mut at: Vec<DVec3>, long: &[f64], line: DVec3, hinge: DVec3) -> Vec<DVec3> {
     let last = at.len() - 1;
     let total: f64 = long.iter().sum();
     let along = line.normalize_or_zero();

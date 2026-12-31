@@ -47,6 +47,7 @@ Unknown fields are errors.
 | `keys` | `t`, `bone`, and at least one of `turn`, `move`, `at`. |
 | `reach` | Ends of limbs that go to a place while the bones above bend, see below. |
 | `hand` | `t`, `bone`, `shape`, `amount`, `ease`: the fingers below `bone`. The shape is `open`, `fist` (the straightest and the most bent hand of all sequences of the model), `base`, or one moment: `{"sequence": "reload", "frame": 35}`, or `t` in seconds. `amount`, 0 to 1, is how far from the base pose. |
+| `chain` | Bones in a row that hang and swing, see below. |
 | `events` | `t` and one of `sound` (a sound script name), `name` (`muzzle_flash`, `eject_brass` or an `AE_...` name) or `id` (a number); the last two take `options`. Absent: those of the replaced sequence stay. |
 | `activity`, `fade_in`, `fade_out` | As in a QC. Absent: as in the replaced sequence, else none, 0.2 and 0.2. |
 
@@ -88,6 +89,31 @@ hand would hang on what hangs on it, which is an error. Bones never get
 longer: an end that cannot get to its goal stays short of it, and a warning
 says when and by how much.
 
+A chain: a rope, a cable, a tail, a strap. Its bones keep their lengths and
+turn along the row, and do not fold back on each other: 120 degrees from one
+to the next is the most, or what they have in their own pose.
+
+| Field | Meaning |
+|---|---|
+| `bones`, or `from` and `to` | The row, in order; or its ends when each is the parent of the next. |
+| `pins` | What does not hang free: `bone`; `to` (a bone or `model`) and `at` in its axes, or without `at` where it is when taken; without `to` its own pose and keys. `from`, `till`; `blend` (0.1): seconds to come to `at`. Absent: the first bone in its own pose. |
+| `gravity` | 1 is the game's (600 units/s²). Default 1, or 0 with a `stiffness`. |
+| `stiffness` | 0, a rope, to 1, a rod: springs back to its own pose, the tip last. That makes a tail lag behind the body. |
+| `damping` | 0 to 1, default 0.1: how soon it comes to rest. |
+| `floor` | Height in the model it lies on. |
+| `start` | `rest` (default): it has hung there for a while. One that nothing holds at 0 s, no pin, `stiffness` or `floor`, falls from its own pose. `base`: falls from its own pose. |
+
+Hand over hand is a pin per grip with `from` and `till`. Either a hand holds
+the rope (a pin `to` the hand) or it goes along with it (a `reach` to a bone
+of the rope); both for one hand are an error. Pins further apart or
+closer than the bones between allow change their lengths, with a warning. Nothing collides but the floor.
+
+A rope and the body that pulls it are two models in the game, and two models
+cannot share a sequence. Make two with the same `seconds` and `fps`: in the
+one of the body the hands `reach` places in the `model`; in the one of the
+rope the same places, at the same times, are pins or keys of its bones. Both
+props then stand in the same place and play at the same moment.
+
 ## Order
 
 For each bone, after those it depends on: its base pose on its parent, or
@@ -125,6 +151,7 @@ and a hammer that end where they did not start.
 ## Limits
 
 60 s, 120 fps, 4096 frames, 128 bones, 1000 keys, 256 follows, 256 names,
-256 reaches, 256 hand shapes, 64 places in a `through`, 16 MiB.
+256 reaches, 256 hand shapes, 64 places in a `through`,
+64 chains of 64 bones and 64 pins, 16 MiB.
 Frames are computed in double precision without the C library's trigonometry
 and rounded to six digits, so they are the same on every system.

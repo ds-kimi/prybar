@@ -1,6 +1,6 @@
 //! Limbs that go to places, and what is at their end.
 
-mod body;
+pub mod body;
 mod carry;
 mod change;
 mod hand;

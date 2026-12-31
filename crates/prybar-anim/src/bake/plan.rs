@@ -1,6 +1,7 @@
 use prybar_mdl::ir::{Bone, ModelIr};
 
 use super::base::Base;
+use super::chain::{self, Chain};
 use super::hold::Taken;
 use super::key::{tracks, Track};
 use super::names::Names;
@@ -21,6 +22,7 @@ pub struct Plan<'a> {
     pub taken: Vec<Taken>,
     pub limbs: Vec<Limb>,
     pub hands: Vec<Fingers>,
+    pub chains: Vec<Chain>,
     /// What the end lacks, once that is known.
     pub closing: Option<Closing>,
     pub looping: bool,
@@ -41,18 +43,16 @@ impl<'a> Plan<'a> {
         let base = Base::new(ir, spec.base.as_ref())?;
         let length = length(spec, &base)?;
         let tracks = tracks(spec, &names, length.seconds)?;
-        let driven = |(b, t): (&Bone, &Track)| {
-            let keyed = !(t.moves.is_empty() && t.turns.is_empty());
-            (keyed && b.procedural.is_some()).then(|| {
-                let name = &b.name;
-                format!("{name:?} is moved by the engine itself, so its keys will not be seen in the game")
-            })
-        };
-        let driven: Vec<String> = ir.bones.iter().zip(&tracks).filter_map(driven).collect();
-        let mut warnings: Vec<String> = base.travels().into_iter().chain(driven).collect();
+        let mut warnings: Vec<String> = base
+            .travels()
+            .into_iter()
+            .chain(driven(&ir.bones, &tracks))
+            .collect();
         let model = (ir, &base, length.seconds);
+        let limbs = reach::all(spec, model, &names)?;
         Ok(Plan {
-            limbs: reach::all(spec, model, &names)?,
+            chains: chain::all(spec, &names, &limbs, length.seconds)?,
+            limbs,
             hands: shape::all(spec, (ir, length.seconds), &names, &mut warnings)?,
             warnings,
             closing: None,
@@ -65,6 +65,20 @@ impl<'a> Plan<'a> {
             end: spec.end,
         })
     }
+}
+
+/// Tells about keys on bones that do not listen to them.
+fn driven(bones: &[Bone], tracks: &[Track]) -> Vec<String> {
+    let one = |(b, t): (&Bone, &Track)| {
+        let keyed = !(t.moves.is_empty() && t.turns.is_empty());
+        (keyed && b.procedural.is_some()).then(|| {
+            let name = &b.name;
+            format!(
+                "{name:?} is moved by the engine itself, so its keys will not be seen in the game"
+            )
+        })
+    };
+    bones.iter().zip(tracks).filter_map(one).collect()
 }
 
 fn length(spec: &Spec, base: &Base<'_>) -> Result<Length, Error> {

@@ -2,7 +2,8 @@ use serde::de::value::MapAccessDeserializer;
 use serde::de::{Error, MapAccess, Unexpected, Visitor};
 use serde::{Deserialize, Deserializer};
 
-use super::{Ease, Like};
+use super::Like;
+use crate::spec::Ease;
 
 /// The shape of a hand at one time: the fingers below `bone`.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]

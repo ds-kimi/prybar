@@ -15,6 +15,7 @@ mod state;
 pub use find::all;
 pub use now::Now;
 pub use short::short;
+pub use solve::many;
 pub use state::Limbs;
 
 use glam::{DQuat, DVec3};

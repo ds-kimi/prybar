@@ -33,6 +33,19 @@ impl Limbs {
             self.now[l] = self.now[l].next(limb, (world, own[limb.joints[0]], &self.then[l]), t);
         }
     }
+
+    /// Bends the limb whose last bone `i` is: the bones of one come one after
+    /// the other. Gives which it is and how far it stays off its goal.
+    pub fn place(
+        &self,
+        plan: &Plan<'_>,
+        i: usize,
+        (world, base): (&mut [Rigid], &[Rigid]),
+        t: f64,
+    ) -> Option<(usize, f64)> {
+        let l = plan.limbs.iter().position(|l| l.last() == i)?;
+        Some((l, self.now[l].place(&plan.limbs[l], world, base, t)))
+    }
 }
 
 impl Limb {

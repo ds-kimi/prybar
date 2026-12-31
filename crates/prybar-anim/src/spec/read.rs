@@ -4,7 +4,9 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 use super::{check, near::explain, Base, End, Spec, VERSION};
-use crate::{Error, MAX_BYTES, MAX_EVENTS, MAX_FOLLOWS, MAX_HANDS, MAX_KEYS, MAX_REACHES};
+use crate::{
+    Error, MAX_BYTES, MAX_CHAINS, MAX_EVENTS, MAX_FOLLOWS, MAX_HANDS, MAX_KEYS, MAX_REACHES,
+};
 
 /// The file as it is, its lists still unread so an error in one can say
 /// which entry it is about.
@@ -28,6 +30,8 @@ struct File {
     reach: Vec<Value>,
     #[serde(default)]
     hand: Vec<Value>,
+    #[serde(default)]
+    chain: Vec<Value>,
     #[serde(default)]
     end: End,
     events: Option<Vec<Value>>,
@@ -69,6 +73,7 @@ impl File {
             keys: list(("keys", MAX_KEYS), self.keys)?,
             reach: list(("reach", MAX_REACHES), self.reach)?,
             hand: list(("hand", MAX_HANDS), self.hand)?,
+            chain: list(("chain", MAX_CHAINS), self.chain)?,
             end: self.end,
             events: self
                 .events

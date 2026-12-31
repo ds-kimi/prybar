@@ -9,7 +9,7 @@ use crate::Error;
 
 /// The bones so that each comes after those it depends on: its parent or
 /// holder, and the bones whose axes its keys use. The bones of a limb come
-/// in one row, after what any of them and its goal need.
+/// in one row, as those of a chain do, after what any of them and its goal need.
 pub fn order(
     plan: &Plan<'_>,
     (now, limbs): (&[Option<Hold>], &[Now]),
@@ -18,7 +18,7 @@ pub fn order(
     let by = |i: usize| now[i].as_ref().map_or(Space::Parent, |h| h.by);
     let needs = (0..now.len()).map(|i| needs(plan, i, by(i)));
     let mut needs: Vec<Vec<usize>> = needs.collect();
-    let rows = rows(plan, limbs, &mut needs);
+    let rows = rows(plan, limbs, &mut needs, t);
     let mut done = vec![false; now.len()];
     let mut out = Vec::with_capacity(now.len());
     while out.len() < now.len() {

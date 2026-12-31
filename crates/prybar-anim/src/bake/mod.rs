@@ -6,6 +6,7 @@
 //! follows it.
 
 mod base;
+mod chain;
 mod finish;
 mod frames;
 mod hold;
