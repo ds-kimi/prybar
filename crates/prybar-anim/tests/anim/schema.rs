@@ -31,7 +31,9 @@ fn the_bones_examples_are_good_too() {
 #[test]
 fn the_guide_has_only_good_recipes() {
     const GUIDE: &str = include_str!("../../../../plugins/prybar/skills/prybar/animate.md");
-    let blocks: Vec<&str> = GUIDE.split("```json\n").skip(1).collect();
+    // A checkout on Windows may have other line ends.
+    let guide = GUIDE.replace("\r\n", "\n");
+    let blocks: Vec<&str> = guide.split("```json\n").skip(1).collect();
     assert!(blocks.len() > 10);
     for block in blocks {
         let json = block.split("```").next().unwrap();
