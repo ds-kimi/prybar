@@ -20,10 +20,11 @@ fn key() -> Key {
     Key::new(SECRET).unwrap()
 }
 
+/// Fetching has 20 times `every` in all, and Windows sleeps 15 ms or more.
 fn quick() -> Patience {
     Patience {
-        every: Duration::from_millis(1),
-        most: Duration::from_millis(400),
+        every: Duration::from_millis(50),
+        most: Duration::from_secs(3),
     }
 }
 
