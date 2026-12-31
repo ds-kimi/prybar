@@ -1,6 +1,6 @@
 use glam::DVec3;
 
-use super::step::{share, Acts};
+use super::{share, Acts};
 
 /// The least distance between the ends of two bones in a row, over their
 /// length: they bend by about 120 degrees at most.

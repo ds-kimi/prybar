@@ -4,7 +4,6 @@
 //! the pose they spring back to and where a pin without a holder keeps
 //! them. Then the row goes on from where it was in the frame before.
 
-mod bend;
 mod exact;
 mod find;
 mod pin;

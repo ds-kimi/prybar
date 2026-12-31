@@ -1,15 +1,17 @@
-use glam::{DQuat, DVec3};
+mod rest;
+mod turn;
+
+use glam::DVec3;
 
 use super::state::Moving;
 use super::step::Acts;
 use super::{Chain, Pin};
-use crate::math::{arc, Rigid};
+use crate::math::Rigid;
 
 /// Steps per second.
 const STEPS: f64 = 240.0;
-/// Seconds it hangs before the start, and how much sooner it is calm then.
-const HANGS: f64 = 8.0;
-const CALM: f64 = 4.0;
+/// Units each point is moved aside before a chain comes to rest.
+const LEAN: f64 = 0.01;
 
 impl Chain {
     /// Moves the chain on to `t` and puts its bones, now in `world` as they
@@ -22,21 +24,22 @@ impl Chain {
     ) -> Moving {
         let mut next = self.next(world, taken, t);
         let long: Vec<f64> = next.own.windows(2).map(|w| w[0].distance(w[1])).collect();
+        let rest = was.is_none().then(|| self.rest(&next, &long)).flatten();
         let mut now = was.cloned().unwrap_or_else(|| Moving {
-            t: if self.rests { t - HANGS } else { t },
+            t: t - rest.map_or(0.0, |r| r.long),
             ..next.clone()
         });
-        self.go(
-            &mut now,
-            &next,
-            &long,
-            if was.is_none() { CALM } else { 0.0 },
-        );
+        if rest.is_some() {
+            // Made straight up it would stand on its end for ever.
+            let lean = |(i, p): (usize, &mut DVec3)| p.x += LEAN * i as f64;
+            now.at.iter_mut().enumerate().for_each(lean);
+        }
+        self.go(&mut now, &next, &long, rest.map(|r| r.drag));
         if was.is_none() {
             now.before.clone_from(&now.at);
         }
         let (at, short) = self.exact(&now.at, &next.pins, &long);
-        self.turn(world, &next.own, &at);
+        next.turn = Some(self.turn(world, &next.own, &at, now.turn));
         (next.at, next.before) = (now.at, now.before);
         (next.h, next.short) = (now.h, short);
         next
@@ -58,12 +61,14 @@ impl Chain {
             t,
             h: 1.0,
             short: 0.0,
+            turn: None,
         }
     }
 
     /// Goes from `now` to the time of `next`; what holds it and where it
-    /// would be by itself change evenly on the way.
-    fn go(&self, now: &mut Moving, next: &Moving, long: &[f64], calm: f64) {
+    /// would be by itself change evenly on the way. `calm` is its drag while
+    /// it comes to rest.
+    fn go(&self, now: &mut Moving, next: &Moving, long: &[f64], calm: Option<f64>) {
         let steps = ((next.t - now.t) * STEPS - 1e-6).ceil().max(0.0);
         let h = (next.t - now.t) / steps.max(1.0);
         for n in 1..=steps as usize {
@@ -78,25 +83,25 @@ impl Chain {
                 long,
                 h,
                 speed: h / now.h,
-                calm,
+                drag: calm.unwrap_or(self.drag),
                 // Limp at first: a loop could not come undone.
-                firm: calm == 0.0 || k > 0.6,
+                firm: calm.is_none() || k > 0.6,
             };
-            self.step(&mut now.at, &mut now.before, &acts);
-            now.h = h;
+            self.advance(now, &acts);
         }
     }
 
-    /// Puts each bone at its point, turned along the row.
-    fn turn(&self, world: &mut [Rigid], own: &[DVec3], at: &[DVec3]) {
-        let mut turn = DQuat::IDENTITY;
-        for (i, &b) in self.bones.iter().enumerate() {
-            let more = arc(turn * (own[i + 1] - own[i]), at[i + 1] - at[i]);
-            turn = (more * turn).normalize();
-            world[b] = Rigid {
-                pos: at[i],
-                rot: (turn * world[b].rot).normalize(),
-            };
+    /// One step. In a tiny one, up to a pin that starts just before a frame,
+    /// putting lengths right would count as great speed: it keeps the old.
+    fn advance(&self, now: &mut Moving, acts: &Acts<'_>) {
+        let ways = now.at.iter().zip(&now.before).map(|(a, b)| *a - *b);
+        let ways: Vec<DVec3> = ways.collect();
+        self.step(&mut now.at, &mut now.before, acts);
+        if acts.h > 0.4 / STEPS {
+            now.h = acts.h;
+            return;
         }
+        let ends = now.before.iter_mut().zip(now.at.iter().zip(ways));
+        ends.for_each(|(before, (at, way))| *before = *at - way);
     }
 }

@@ -1,4 +1,4 @@
-use glam::DVec3;
+use glam::{DQuat, DVec3};
 
 use super::Chain;
 use crate::bake::plan::Plan;
@@ -16,8 +16,10 @@ pub struct Moving {
     pub t: f64,
     /// Length of the last step.
     pub h: f64,
-    /// How much too short it is for its pins.
+    /// By how much its pins do not fit it.
     pub short: f64,
+    /// How its first bone is turned from its own pose.
+    pub turn: Option<DQuat>,
 }
 
 /// All chains at the time reached so far.

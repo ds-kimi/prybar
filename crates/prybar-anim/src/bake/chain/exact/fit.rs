@@ -1,0 +1,39 @@
+use glam::DVec3;
+
+use crate::bake::reach::many;
+
+/// The part of its length a bone may be off before it is put right.
+const OFF: f64 = 0.001;
+
+/// Puts lengths right between the bones `held`, and says by how much the two
+/// that fit worst are too far apart or too close. Those stay on their pins.
+pub fn fit(at: &mut [DVec3], held: &[usize], long: &[f64]) -> f64 {
+    let mut worst = 0.0f64;
+    for w in held.windows(2) {
+        let (at, long) = (&mut at[w[0]..=w[1]], &long[w[0]..w[1]]);
+        let far = at[0].distance(at[at.len() - 1]);
+        let all: f64 = long.iter().sum();
+        let longest = long.iter().copied().fold(0.0, f64::max);
+        // However the others fold, the longest one reaches past them.
+        let wrong = (far - all).max(2.0 * longest - all - far);
+        worst = worst.max(wrong);
+        if wrong < 0.0 && off(at, long) {
+            between(at, long);
+        }
+    }
+    worst
+}
+
+/// Puts lengths right without moving either end.
+fn between(at: &mut [DVec3], long: &[f64]) {
+    let (from, line) = (at[0], at[at.len() - 1] - at[0]);
+    let row = at.iter().map(|p| *p - from).collect();
+    let row = many(row, long, line, DVec3::ZERO);
+    at.iter_mut().zip(row).for_each(|(o, p)| *o = p + from);
+}
+
+fn off(at: &[DVec3], long: &[f64]) -> bool {
+    let bones = at.windows(2).zip(long);
+    let mut offs = bones.map(|(w, long)| (w[0].distance(w[1]) - long).abs() > long * OFF);
+    offs.any(|off| off)
+}

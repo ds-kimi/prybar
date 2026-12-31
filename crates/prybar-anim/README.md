@@ -101,12 +101,12 @@ to the next is the most, or what they have in their own pose.
 | `stiffness` | 0, a rope, to 1, a rod: springs back to its own pose, the tip last. That makes a tail lag behind the body. |
 | `damping` | 0 to 1, default 0.1: how soon it comes to rest. |
 | `floor` | Height in the model it lies on. |
-| `start` | `rest` (default): it has hung there for a while. `base`: falls from its own pose. |
+| `start` | `rest` (default): it has hung there for a while. One that nothing holds at 0 s, no pin, `stiffness` or `floor`, falls from its own pose. `base`: falls from its own pose. |
 
 Hand over hand is a pin per grip with `from` and `till`. Either a hand holds
 the rope (a pin `to` the hand) or it goes along with it (a `reach` to a bone
-of the rope); both for one hand are an error. Pins further apart than the
-chain is long stretch it, with a warning. Nothing collides but the floor.
+of the rope); both for one hand are an error. Pins further apart or
+closer than the bones between allow change their lengths, with a warning. Nothing collides but the floor.
 
 A rope and the body that pulls it are two models in the game, and two models
 cannot share a sequence. Make two with the same `seconds` and `fps`: in the

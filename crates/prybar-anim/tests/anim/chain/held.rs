@@ -62,7 +62,7 @@ fn pins_too_far_apart_are_told() {
                {\"bone\": \"rope0\"}, {\"bone\": \"rope4\", \"to\": \"model\", \"at\": [11, -12, 10]}]}]";
     let b = made(&ir, ask);
     assert!(
-        b.warnings[0].contains("3.00 units too short"),
+        b.warnings[0].contains("3.00 units too far apart"),
         "{:?}",
         b.warnings
     );

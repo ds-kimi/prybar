@@ -1,7 +1,9 @@
+mod bend;
+
 use glam::DVec3;
 
-use super::bend::bends;
 use super::Chain;
+use bend::bends;
 
 /// Rounds in which lengths are put right in each step.
 const ROUNDS: usize = 24;
@@ -17,8 +19,8 @@ pub struct Acts<'a> {
     pub h: f64,
     /// Over the length of the step before.
     pub speed: f64,
-    /// Extra loss of speed, to come to rest.
-    pub calm: f64,
+    /// The part of its speed it loses in a second.
+    pub drag: f64,
     /// Whether bones do not fold back on each other.
     pub firm: bool,
 }
@@ -27,12 +29,11 @@ impl Chain {
     /// One step of `h` seconds: `at` goes on as it went since `before`.
     pub fn step(&self, at: &mut [DVec3], before: &mut [DVec3], acts: &Acts<'_>) {
         let h = acts.h;
-        let keeps = 1.0 / (1.0 + (self.drag + acts.calm) * h);
+        let keeps = 1.0 / (1.0 + acts.drag * h);
         let turn = std::f64::consts::TAU * self.spring;
-        let count = at.len() as f64;
         for i in 0..at.len() {
             // Softer toward the tip, which then comes last.
-            let soft = 1.0 - 0.7 * i as f64 / count;
+            let soft = 1.0 - 0.7 * i as f64 / acts.own.len() as f64;
             let back = (acts.own[i] - at[i]) * (turn * turn * soft);
             let pull = back - DVec3::Z * self.fall;
             let far = (at[i] - before[i]) * (acts.speed * keeps) + pull * (h * h);
@@ -51,6 +52,8 @@ impl Chain {
                 bends(at, acts);
             }
             lengths(at, acts);
+            // Lengths and bends push into it.
+            at.iter_mut().for_each(|p| p.z = p.z.max(self.floor));
         }
         put(at, acts.pins);
     }
