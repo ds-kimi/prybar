@@ -3,6 +3,10 @@ use prybar_mdl::ir::Pose;
 
 use super::slerp;
 
+/// Past any map; a position out there is broken, and a few of them added
+/// up would no longer fit a model file.
+const FAR: f32 = 1e7;
+
 /// A place and a direction: takes points of a bone into the space above it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rigid {
@@ -49,7 +53,7 @@ impl From<Pose> for Rigid {
         let len = rot.length_squared();
         let fine = rot.is_finite() && len.is_finite() && len > 1e-8;
         Rigid {
-            pos: if pos.is_finite() {
+            pos: if pos.is_finite() && pos.abs().max_element() < FAR {
                 pos.as_dvec3()
             } else {
                 DVec3::ZERO

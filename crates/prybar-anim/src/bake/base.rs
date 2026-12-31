@@ -13,6 +13,8 @@ pub enum Base<'a> {
         seq: usize,
         /// The last stored frame.
         last: f64,
+        /// Its own frames per second.
+        fps: f64,
         /// Stored frames per second of the new animation; `None` when it
         /// takes up all of it.
         rate: Option<f64>,
@@ -38,12 +40,13 @@ impl<'a> Base<'a> {
             }
             return Ok(Base::Still(read(ir, seq, f)));
         }
-        let rate = f64::from(pose::rate(anim)) * b.speed.unwrap_or(1.0);
+        let fps = f64::from(pose::rate(anim));
         Ok(Base::Whole {
             ir,
             seq,
             last,
-            rate: (!b.fit).then_some(rate),
+            fps,
+            rate: (!b.fit).then_some(fps * b.speed.unwrap_or(1.0)),
             loops: ir.sequences[seq].flags & 1 != 0,
         })
     }
@@ -58,6 +61,7 @@ impl<'a> Base<'a> {
                 last,
                 rate,
                 loops,
+                ..
             } => {
                 let frame = rate.map_or(t / seconds * last, |r| t * r);
                 // A hair past the end is the end, not the start again.
@@ -88,8 +92,9 @@ fn find<'a>(ir: &'a ModelIr, name: &str) -> Result<(usize, &'a Animation), Error
     Ok((seq, anim.ok_or_else(empty)?))
 }
 
-/// Stored frames are taken as they are when `frame` is one of them, but
-/// for the rounding of the time it came from.
+/// Every bone at a fractional `frame`, one of the stored ones when it is
+/// that but for the rounding of the time it came from. Blended here and
+/// not by `pose::sample`, whose sine is not the same on every system.
 fn read(ir: &ModelIr, seq: usize, frame: f64) -> Vec<Rigid> {
     let near = frame.round();
     let frame = if (frame - near).abs() < 1e-3 {
@@ -97,6 +102,17 @@ fn read(ir: &ModelIr, seq: usize, frame: f64) -> Vec<Rigid> {
     } else {
         frame
     };
-    let poses = pose::sample(ir, seq, frame as f32).unwrap_or_default();
-    poses.into_iter().map(Rigid::from).collect()
+    let stored = |i: f64| {
+        let anim = pose::animation(ir, seq);
+        let poses = anim.and_then(|a| pose::frame(&ir.bones, a, i as usize, false));
+        poses.unwrap_or_default().into_iter().map(Rigid::from)
+    };
+    let last = pose::animation(ir, seq).map_or(0, |a| a.frames.len().saturating_sub(1));
+    let from = frame.clamp(0.0, last as f64).floor();
+    let to = (from + 1.0).min(last as f64);
+    let k = (frame - from).clamp(0.0, 1.0);
+    let pairs = stored(from).zip(stored(to));
+    pairs
+        .map(|(a, b)| if k == 0.0 { a } else { a.toward(b, k) })
+        .collect()
 }

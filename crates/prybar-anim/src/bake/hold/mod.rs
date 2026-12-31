@@ -29,19 +29,34 @@ pub struct Hold {
 }
 
 impl Hold {
-    /// Where bone `i` is at `t`, before its keys. `above` is its parent.
+    /// Bone `i` as it is in `world` from `t` on, held as `f` says or let
+    /// go when `None`: then it stays with its parent.
+    pub fn new(
+        f: Option<&Taken>,
+        bone: (usize, &Bone),
+        (world, base): (&[Rigid], &[Rigid]),
+        t: f64,
+    ) -> Hold {
+        let by = f.map_or(Space::Parent, |f| f.by);
+        Hold {
+            by,
+            link: seen(by, bone, world),
+            was: seen(by, bone, base),
+            since: t,
+            keep: f.map_or(Keep::Offset, |f| f.keep),
+            seat: f.and_then(|f| f.seat),
+        }
+    }
+
+    /// Where bone `i` is at `t`, before its keys.
     pub fn carry(
         &self,
         i: usize,
-        (above, bone): (Rigid, &Bone),
+        bone: &Bone,
         (world, base): (&[Rigid], &[Rigid]),
         t: f64,
     ) -> Rigid {
-        let holder = match self.by {
-            Space::Model => Rigid::IDENTITY,
-            Space::Parent => above,
-            Space::Bone(b) => world[b],
-        };
+        let holder = holder(self.by, (i, bone), world);
         let wanted = match self.keep {
             Keep::Offset => self.was,
             Keep::Motion => seen(self.by, (i, bone), base),
@@ -62,10 +77,14 @@ impl Hold {
 
 /// Bone `i` seen from what holds it, in one pose of the model.
 pub fn seen(by: Space, (i, bone): (usize, &Bone), world: &[Rigid]) -> Rigid {
+    holder(by, (i, bone), world).sees(world[i])
+}
+
+pub fn holder(by: Space, (i, bone): (usize, &Bone), world: &[Rigid]) -> Rigid {
     let holder = match by {
         Space::Model => None,
-        Space::Parent => parent(bone, i).map(|p| world[p]),
-        Space::Bone(b) => Some(world[b]),
+        Space::Parent => parent(bone, i),
+        Space::Bone(b) => Some(b),
     };
-    holder.unwrap_or(Rigid::IDENTITY).sees(world[i])
+    holder.map_or(Rigid::IDENTITY, |h| world[h])
 }

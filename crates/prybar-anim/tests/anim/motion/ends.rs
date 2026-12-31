@@ -1,4 +1,4 @@
-use super::model::{at, made, near};
+use crate::model::{at, made, near};
 
 const PUSH: &str =
     "\"seconds\": 1, \"keys\": [{\"t\": 0.4, \"bone\": \"gun\", \"move\": [3, 0, 0]}]";

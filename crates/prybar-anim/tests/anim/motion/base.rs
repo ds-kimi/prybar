@@ -1,7 +1,7 @@
 use glam::{Quat, Vec3};
 use prybar_scene::pose;
 
-use super::model::{made, model};
+use crate::model::{made, model};
 
 /// Also through what a model file stores, where roots are turned.
 #[test]

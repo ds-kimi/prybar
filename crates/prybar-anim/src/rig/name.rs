@@ -37,12 +37,12 @@ const WORDS: &[(Role, &[&str])] = &[
         Role::Finger,
         &["finger", "thumb", "pinky", "=index", "=middle", "=ring"],
     ),
-    (Role::Toe, &["toe"]),
+    (Role::Toe, &["=toe"]),
     (Role::Forearm, &["forearm", "lowerarm", "elbow"]),
     (Role::UpperArm, &["upperarm", "uparm", "bicep"]),
     (Role::Clavicle, &["clavicle", "collar", "shoulder"]),
     (Role::Hand, &["=hand", "=palm", "=wrist"]),
-    (Role::Calf, &["calf", "shin", "lowerleg", "knee"]),
+    (Role::Calf, &["=calf", "=shin", "lowerleg", "=knee"]),
     (Role::Thigh, &["thigh", "upleg", "upperleg", "=hip"]),
     (Role::Foot, &["=foot", "ankle"]),
     (Role::Pelvis, &["pelvis", "=hips"]),
@@ -69,14 +69,16 @@ pub fn read(name: &str, leaf: bool) -> (Option<Role>, Option<Side>) {
         side = Some(this);
         false
     });
-    let joined = words.concat();
+    // `Upper Arm` is one word to us, but no more than two are.
+    let pairs = words.windows(2).map(|w| w.concat());
+    let words: Vec<String> = words.iter().cloned().chain(pairs).collect();
     let has = |w: &&str| match w.strip_prefix('=') {
-        Some(whole) => words.iter().any(|w| w == whole),
-        None => joined.contains(w),
+        Some(whole) => words.iter().any(|x| x == whole),
+        None => words.iter().any(|x| x.starts_with(w) || x.ends_with(w)),
     };
     let role = WORDS.iter().find(|(_, any)| any.iter().any(&has));
     match role.map(|r| r.0) {
-        Some(_) if leaf && HELPERS.iter().any(|w| joined.contains(w)) => (Some(Role::Twist), side),
+        Some(_) if leaf && HELPERS.iter().any(has) => (Some(Role::Twist), side),
         role => (role, side),
     }
 }

@@ -36,19 +36,19 @@ pub fn tracks(spec: &Spec, names: &Names<'_>, seconds: f64) -> Result<Vec<Track>
     for (i, k) in spec.keys.iter().enumerate() {
         let at = format!("keys[{i}]");
         let bone = names.bone(&format!("{at}.bone"), &k.bone)?;
-        super::plan::inside(&format!("{at}.t"), k.t, seconds)?;
+        let t = super::plan::inside(&format!("{at}.t"), k.t, seconds)?;
         let space = k.space.as_deref();
         let space = space.map(|s| space_of((&at, s), names, bone)).transpose()?;
         let (moves, turns) = asks(k, space);
         let own = &mut out[bone];
         for (ask, list) in [(moves, &mut own.moves), (turns, &mut own.turns)] {
             let Some(ask) = ask else { continue };
-            if list.iter().any(|p: &Point| p.t == k.t) {
+            if list.iter().any(|p: &Point| p.t == t) {
                 let why = format!("{:?} already has a key of this kind at {} s", k.bone, k.t);
                 return Err(Error::spec(at, why));
             }
             list.push(Point {
-                t: k.t,
+                t,
                 ease: k.ease,
                 ask,
             });

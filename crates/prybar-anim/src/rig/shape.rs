@@ -1,3 +1,4 @@
+use super::length::{length, longest};
 use super::{under, BoneInfo, Role, Side};
 
 /// Gives roles to hands and feet whose names say nothing: a hand is what
@@ -15,6 +16,8 @@ pub fn guess(bones: &mut [BoneInfo], parents: &[Option<usize>]) {
             .count()
     };
     let hands = (0..bones.len()).filter(|&i| above(i).is_some() && jointed(i) >= 3);
+    // A chest has as many: but its neck and arms are longer than its spine.
+    let hands = hands.filter(|&i| longest(bones, i, parents) < length(bones, i, parents) * 1.2);
     for hand in hands.collect::<Vec<_>>() {
         for finger in (0..bones.len()).filter(|&b| under(b, hand, parents)) {
             set(bones, finger, Role::Finger, hand);

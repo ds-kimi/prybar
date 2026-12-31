@@ -42,7 +42,7 @@ impl Spec {
             let problem = format!("version {} is not known, only {VERSION}", file.v);
             return Err(Error::spec("v", problem));
         }
-        check::counts(file.keys.len(), file.follow.len())?;
+        check::counts(file.keys.len(), file.follow.len(), file.names.len())?;
         let base: Option<Base> = file.base.map(|b| one("base", b)).transpose()?;
         let spec = Spec {
             name: file.name,

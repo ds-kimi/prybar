@@ -1,6 +1,6 @@
 use glam::{Quat, Vec3};
 
-use super::model::{at, made, near};
+use crate::model::{at, made, near};
 
 const STILL: &str = "\"seconds\": 1, \"fps\": 10";
 

@@ -27,8 +27,13 @@ impl Shown {
         let total: usize = all.iter().map(|a| a.1.min(pose::MAX_FRAMES)).sum();
         let step = total.div_ceil(MOST).max(1);
         let most = if ir.bones.len() > MAX_BONES { 0 } else { MOST };
+        let mut before = 0usize;
         for (seq, count) in all {
-            for frame in (0..count.min(pose::MAX_FRAMES)).step_by(step) {
+            // One stride through all of them, or the last would get none.
+            let count = count.min(pose::MAX_FRAMES);
+            let first = before.next_multiple_of(step) - before;
+            before += count;
+            for frame in (first..count).step_by(step) {
                 if poses.len() < most {
                     let locals = pose::sample(ir, seq, frame as f32);
                     poses.push(place(ir, &locals.unwrap_or_default()));

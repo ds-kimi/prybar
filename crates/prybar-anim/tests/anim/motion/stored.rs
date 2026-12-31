@@ -1,4 +1,4 @@
-use super::model::made;
+use crate::model::made;
 
 /// Every kind of block at once. The same numbers must come out on every
 /// system, so they are stored here and not compared with a second run.
@@ -20,5 +20,5 @@ fn the_same_everywhere() {
     let hash = bytes.fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
     });
-    assert_eq!((b.frames.len(), hash), (15, 14_229_165_891_706_126_144));
+    assert_eq!((b.frames.len(), hash), (15, 8_138_848_811_946_807_122));
 }

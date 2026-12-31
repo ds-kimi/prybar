@@ -4,11 +4,15 @@ mod lists;
 mod number;
 
 use super::{Base, End, Spec};
-use crate::{Error, MAX_FOLLOWS, MAX_FPS, MAX_KEYS, MAX_NAME, MAX_SECONDS};
+use crate::{Error, MAX_FOLLOWS, MAX_FPS, MAX_KEYS, MAX_NAME, MAX_NAMES, MAX_SECONDS};
 use number::{name, within};
 
-pub fn counts(keys: usize, follows: usize) -> Result<(), Error> {
-    for (n, max, what) in [(keys, MAX_KEYS, "keys"), (follows, MAX_FOLLOWS, "follow")] {
+pub fn counts(keys: usize, follows: usize, names: usize) -> Result<(), Error> {
+    for (n, max, what) in [
+        (keys, MAX_KEYS, "keys"),
+        (follows, MAX_FOLLOWS, "follow"),
+        (names, MAX_NAMES, "names"),
+    ] {
         if n > max {
             let why = format!("{what} has {n} entries, at most {max} are allowed");
             return Err(Error::Limit(why));
@@ -21,7 +25,7 @@ impl Spec {
     /// Checks every number and name. [`Spec::parse`] and
     /// [`bake`](crate::bake()) do it on their own.
     pub fn check(&self) -> Result<(), Error> {
-        counts(self.keys.len(), self.follow.len())?;
+        counts(self.keys.len(), self.follow.len(), self.names.len())?;
         name("name", &self.name)?;
         if self.name.contains(['"', '\\', '/', '\n', '\r']) {
             let why = "a sequence name cannot hold quotes, slashes or line breaks";

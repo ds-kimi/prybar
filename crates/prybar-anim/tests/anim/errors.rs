@@ -1,6 +1,6 @@
 use super::model::made;
 
-fn fails(body: &str, want: &[&str]) {
+pub fn fails(body: &str, want: &[&str]) {
     let e = made(body).expect_err(body);
     for w in want {
         assert!(e.contains(w), "{body}\n{e}\nlacks {w}");
@@ -68,24 +68,5 @@ fn what_makes_no_sense_is_refused() {
     fails(
         &format!("\"seconds\": 1, \"keys\": [{many}]"),
         &["1001", "1000"],
-    );
-}
-
-#[test]
-fn a_circle_names_both() {
-    let f = |a: &str, b: &str| format!("{{\"bones\": [\"{a}\"], \"to\": \"{b}\", \"from\": 0.5}}");
-    let list = [f("gun", "mag"), f("mag", "gun")].join(",");
-    fails(
-        &format!("\"seconds\": 1, \"follow\": [{list}]"),
-        &["at 0.5 s", "\"gun\"", "\"mag\""],
-    );
-    let own = f("shoulder", "L Hand");
-    fails(
-        &format!("\"seconds\": 1, \"follow\": [{own}]"),
-        &["\"shoulder\"", "depends on"],
-    );
-    fails(
-        &format!("\"seconds\": 1, \"follow\": [{}]", f("gun", "gun")),
-        &["itself"],
     );
 }

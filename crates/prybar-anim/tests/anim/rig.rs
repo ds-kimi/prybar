@@ -39,6 +39,7 @@ fn a_hand_is_found_by_its_shape() {
     let mut ir = model();
     for i in 0..6 {
         let mut b = ir.bones[4].clone();
+        b.position = [2.0, 0.0, 0.0];
         b.parent = if i % 2 == 0 { 4 } else { 4 + i };
         ir.bones.push(b);
     }
@@ -49,4 +50,28 @@ fn a_hand_is_found_by_its_shape() {
     assert_eq!(rig.bones[4].role, Some(Role::Hand));
     assert_eq!(rig.bones[2].role, Some(Role::UpperArm));
     assert!(rig.bones[4].guessed && !rig.bones[0].guessed);
+}
+
+/// Without fingers no bone is a hand, a chest with a neck and two arms
+/// least of all; parts of words are no body parts.
+#[test]
+fn what_only_looks_like_a_body_is_none() {
+    let mut ir = model();
+    let far = |parent, y| prybar_mdl::ir::Bone {
+        parent,
+        position: [0.0, y, 0.0],
+        ..ir.bones[4].clone()
+    };
+    let more: Vec<_> = [4, 5, 4, 7, 4, 9].map(|p| far(p, 12.0)).into();
+    ir.bones.extend(more);
+    for (i, b) in ir.bones.iter_mut().enumerate() {
+        b.name = format!("n{i:03}");
+    }
+    (ir.bones[0].name, ir.bones[1].name) = ("flash_indicator".into(), "slide_to_eject".into());
+    let rig = describe(&ir, None);
+    assert!(
+        rig.bones.iter().all(|b| b.role.is_none()),
+        "{:?}",
+        rig.bones
+    );
 }

@@ -27,17 +27,15 @@ impl Taken {
                     return Err(Error::spec(at, why));
                 }
             }
-            let from = f.from.unwrap_or(0.0);
-            inside(&format!("{at}.from"), from, seconds)?;
-            if let Some(t) = f.till {
-                inside(&format!("{at}.till"), t, seconds)?;
-            }
+            let from = inside(&format!("{at}.from"), f.from.unwrap_or(0.0), seconds)?;
+            let till = f.till.map(|t| inside(&format!("{at}.till"), t, seconds));
+            let till = till.transpose()?.filter(|t| *t < seconds);
             Ok(Taken {
                 bones,
                 by,
                 from,
                 // Held at the very end is held for good.
-                till: f.till.filter(|t| *t < seconds).unwrap_or(f64::INFINITY),
+                till: till.unwrap_or(f64::INFINITY),
                 keep: f.keep,
                 seat: f.seat,
             })

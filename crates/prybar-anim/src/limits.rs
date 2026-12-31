@@ -7,6 +7,8 @@ pub const MAX_FPS: f64 = 120.0;
 pub const MAX_BONES: usize = 128;
 pub const MAX_KEYS: usize = 1000;
 pub const MAX_FOLLOWS: usize = 256;
+/// Short names for bones.
+pub const MAX_NAMES: usize = 256;
 /// The viewport, the renderer and the exports read no more of a sequence.
 pub const MAX_FRAMES: usize = prybar_scene::pose::MAX_FRAMES;
 /// Longer names are refused, which also bounds the search for a near one.

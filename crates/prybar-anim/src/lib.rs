@@ -20,7 +20,7 @@ pub mod spec;
 pub use bake::{bake, Baked};
 pub use error::Error;
 pub use limits::{
-    MAX_BONES, MAX_BYTES, MAX_FOLLOWS, MAX_FPS, MAX_FRAMES, MAX_KEYS, MAX_NAME, MAX_NUMBER,
-    MAX_SECONDS,
+    MAX_BONES, MAX_BYTES, MAX_FOLLOWS, MAX_FPS, MAX_FRAMES, MAX_KEYS, MAX_NAME, MAX_NAMES,
+    MAX_NUMBER, MAX_SECONDS,
 };
 pub use spec::Spec;

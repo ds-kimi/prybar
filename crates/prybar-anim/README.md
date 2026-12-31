@@ -36,7 +36,7 @@ Unknown fields are errors.
 | `end` | `"stay"` (default) or `"base"`: back in the base pose at the end. |
 | `base` | Bind pose when absent. `sequence` alone plays all of it; with `frame` it is that still pose, with `speed` it plays faster, with `"fit": true` it takes exactly `seconds`. |
 | `names` | Short names for bones. `model` and `parent` are taken. |
-| `follow` | `bones` go where `to` goes (a bone, or `model` to stay in place), `from` / `till` in seconds. They keep the place they have when it starts and stay where they are when it stops, so nothing jumps. Of two at once the later counts. `"keep": "motion"` lets their own motion in the base go on; `seat` is the time in which they slide to where the base has them on `to`. |
+| `follow` | `bones` go where `to` goes (a bone, or `model` to stay in place), `from` / `till` in seconds. They keep the place they have when it starts (from 0: the place the base has them in, even if a key moves `to` at once) and stay where they are when it stops, so nothing jumps. Of two at once the later counts. `"keep": "motion"` lets their own motion in the base go on; `seat` is the time in which they slide to where the base has them on `to`. |
 | `keys` | `t`, `bone`, and at least one of `turn`, `move`, `at`. |
 
 A key:
@@ -62,6 +62,6 @@ that names both.
 
 ## Limits
 
-60 s, 120 fps, 4096 frames, 128 bones, 1000 keys, 256 follows, 16 MiB.
+60 s, 120 fps, 4096 frames, 128 bones, 1000 keys, 256 follows, 256 names, 16 MiB.
 Frames are computed in double precision without the C library's trigonometry
 and rounded to six digits, so they are the same on every system.

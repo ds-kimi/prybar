@@ -58,16 +58,16 @@ fn length(spec: &Spec, base: &Base<'_>) -> Result<Length, Error> {
     let own = match base {
         Base::Whole {
             last,
-            rate: Some(r),
+            fps,
+            rate: Some(rate),
             ..
-        } if *last > 0.0 => Some((last / r, *r)),
+        } if *last > 0.0 => Some((last / rate, *fps)),
         _ => None,
     };
     let none = "is missing: only a base that is a whole sequence has a length of its own";
     let seconds = spec.seconds.or(own.map(|o| o.0));
     let seconds = seconds.ok_or_else(|| Error::spec("seconds", none))?;
-    let speed = spec.base.as_ref().and_then(|b| b.speed).unwrap_or(1.0);
-    let fps = spec.fps.or(own.map(|o| (o.1 / speed).clamp(1.0, MAX_FPS)));
+    let fps = spec.fps.or(own.map(|o| o.1.clamp(1.0, MAX_FPS)));
     let fps = fps.unwrap_or(DEFAULT_FPS);
     let frames = (seconds * fps).round() + 1.0;
     if seconds > MAX_SECONDS || frames > MAX_FRAMES as f64 {
@@ -84,11 +84,12 @@ fn length(spec: &Spec, base: &Base<'_>) -> Result<Length, Error> {
     })
 }
 
-/// Refuses a time after the end.
-pub fn inside(at: &str, t: f64, seconds: f64) -> Result<(), Error> {
-    if t > seconds {
-        let why = format!("{t} s is past the end ({seconds} s)");
+/// Refuses a time after the end. Lengths are shown rounded, so one that
+/// is over by a millisecond is the end.
+pub fn inside(at: &str, t: f64, seconds: f64) -> Result<f64, Error> {
+    if t > seconds + 1e-3 {
+        let why = format!("{t} s is past the end ({seconds:.3} s)");
         return Err(Error::spec(at, why));
     }
-    Ok(())
+    Ok(t.min(seconds))
 }

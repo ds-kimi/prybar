@@ -1,4 +1,4 @@
-use super::model::{at, made, near};
+use crate::model::{at, made, near};
 use glam::Quat;
 
 const HANDS: &str = "\"seconds\": 1, \"fps\": 100, \"keys\": [\
