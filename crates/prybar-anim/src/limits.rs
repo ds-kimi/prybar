@@ -1,0 +1,15 @@
+//! What a spec and a model may ask for. All checked before anything is
+//! allocated for it.
+
+pub const MAX_BYTES: usize = 16 * 1024 * 1024;
+pub const MAX_SECONDS: f64 = 60.0;
+pub const MAX_FPS: f64 = 120.0;
+pub const MAX_BONES: usize = 128;
+pub const MAX_KEYS: usize = 1000;
+pub const MAX_FOLLOWS: usize = 256;
+/// The viewport, the renderer and the exports read no more of a sequence.
+pub const MAX_FRAMES: usize = prybar_scene::pose::MAX_FRAMES;
+/// Longer names are refused, which also bounds the search for a near one.
+pub const MAX_NAME: usize = 128;
+/// Any single number, in units or degrees. Far past a Source map.
+pub const MAX_NUMBER: f64 = 100_000.0;

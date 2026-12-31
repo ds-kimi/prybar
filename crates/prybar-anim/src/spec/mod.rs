@@ -1,0 +1,65 @@
+//! What an animation should do, as a person or an agent writes it (JSON).
+//!
+//! Units are Source units, seconds and degrees. The axes are those
+//! `render --ruler` and `measure` show.
+
+mod axis;
+mod check;
+mod follow;
+mod key;
+mod near;
+mod read;
+mod turns;
+
+pub use axis::Axis;
+pub use follow::{Follow, Keep};
+pub use key::{Ease, Key, Turn};
+pub(crate) use near::hint;
+
+use serde::Deserialize;
+use std::collections::BTreeMap;
+
+/// The only version there is.
+pub const VERSION: u32 = 1;
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Spec {
+    pub name: String,
+    /// Length. Only a base that is a whole sequence gives one itself.
+    pub seconds: Option<f64>,
+    /// The base sequence's rate, else 30, when absent.
+    pub fps: Option<f64>,
+    /// Ends as it starts.
+    pub looping: bool,
+    /// What moves when nothing else is asked: the bind pose when absent.
+    pub base: Option<Base>,
+    /// Short names for bones, to use everywhere below.
+    pub names: BTreeMap<String, String>,
+    pub follow: Vec<Follow>,
+    pub keys: Vec<Key>,
+    pub end: End,
+}
+
+/// A sequence of the model: one still `frame`, or all of it.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Base {
+    pub sequence: String,
+    pub frame: Option<f64>,
+    /// Plays the whole sequence this many times faster.
+    pub speed: Option<f64>,
+    /// Plays the whole sequence in exactly the length of the animation.
+    #[serde(default)]
+    pub fit: bool,
+}
+
+/// What happens after the last key.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum End {
+    /// Everything stays where its last key put it.
+    #[default]
+    Stay,
+    /// Everything is back in the base pose at the end.
+    Base,
+}

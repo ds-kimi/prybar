@@ -1,0 +1,1 @@
+{"v":1,"name":"a","base":{"sequence":"swing","speed":0.5},"end":"base","names":{"r":"root"},"follow":[{"bones":["arm"],"to":"model","from":0.1,"till":0.2,"seat":0.05,"keep":"motion"}],"keys":[{"t":0.1,"bone":"r","ease":"snap","turn":[{"axis":"-x","deg":20},{"axis":[1,2,3],"deg":7}],"move":[1,0,0],"in":"model"},{"t":0.2,"bone":"arm","at":[1,2,3],"in":"r"}]}

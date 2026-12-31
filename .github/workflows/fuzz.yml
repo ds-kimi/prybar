@@ -15,6 +15,7 @@ on:
       - "crates/prybar-gltf/**"
       - "crates/prybar-import/**"
       - "crates/prybar-render/**"
+      - "crates/prybar-anim/**"
       - "crates/prybar-vtf/**"
       - "fuzz/**"
   schedule:
@@ -31,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [vpk, gma, apk, hfs, mdl, mdl_ani, vvd, vtx, vdf, phy, mdl_qc, studiomdl_log, vtf, gltf_export, import_gltf, render]
+        target: [vpk, gma, apk, hfs, mdl, mdl_ani, vvd, vtx, vdf, phy, mdl_qc, studiomdl_log, vtf, gltf_export, import_gltf, render, anim_spec]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly

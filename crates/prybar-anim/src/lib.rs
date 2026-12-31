@@ -1,0 +1,26 @@
+//! Animations for Source models from a short written description.
+//!
+//! [`rig::describe`] tells what a model is made of: its bones, what they
+//! probably are, the limbs, and which loose parts belong together. A
+//! [`Spec`] says what should move and when; [`bake()`] turns it into one
+//! pose per frame. Nothing here knows kinds of objects (weapon, door,
+//! body): there are only bones, times and turns.
+//!
+//! Pure: no disk, no network. Specs and models are untrusted: everything
+//! is checked and capped, nothing panics. The same input gives the same
+//! frames on every system.
+
+mod bake;
+mod error;
+mod limits;
+mod math;
+pub mod rig;
+pub mod spec;
+
+pub use bake::{bake, Baked};
+pub use error::Error;
+pub use limits::{
+    MAX_BONES, MAX_BYTES, MAX_FOLLOWS, MAX_FPS, MAX_FRAMES, MAX_KEYS, MAX_NAME, MAX_NUMBER,
+    MAX_SECONDS,
+};
+pub use spec::Spec;

@@ -1,0 +1,67 @@
+# prybar-anim
+
+Animations for Source models from a short description in JSON. Pure: no
+disk, no network. It knows bones, times and turns, and no kinds of objects:
+a door, a reload and a wave are the same thing here.
+
+- `rig::describe(ir, stand)`: bones with their place and axes, what they
+  probably are, limbs, loose parts that go together (what to put in
+  `follow`), the axes bones turn around or slide along, the sequences.
+- `Spec::parse(json)`, then `bake(ir, &spec)`: one pose per frame, every bone
+  relative to its parent and roots in model space. `prybar_scene::pose::store`
+  turns that into what a model stores.
+
+## Format
+
+Units, seconds, degrees. Axes are those of `render --ruler` and `measure`.
+Unknown fields are errors.
+
+```json
+{ "v": 1, "name": "check", "seconds": 2.0, "fps": 30, "end": "base",
+  "base": { "sequence": "idle", "frame": 0 },
+  "names": { "gun": "Box05", "mag": "Object11", "left": "Bip01 L Hand" },
+  "follow": [ { "bones": ["Object04", "mag"], "to": "gun" },
+              { "bones": ["mag"], "to": "left", "from": 0.5, "till": 1.4 },
+              { "bones": ["mag"], "to": "gun", "from": 1.4, "seat": 0.1 } ],
+  "keys": [ { "t": 0.4, "ease": "out", "bone": "gun",
+              "turn": { "axis": "x", "deg": -20 }, "in": "model" } ] }
+```
+
+| Field | Meaning |
+|---|---|
+| `v`, `name` | `1`, and the name of the sequence. |
+| `seconds` | Length. Optional when the base is a whole sequence. |
+| `fps` | Frames per second written, 1 to 120. The base sequence's rate, else 30. |
+| `loop` | `true`: ends as it starts. |
+| `end` | `"stay"` (default) or `"base"`: back in the base pose at the end. |
+| `base` | Bind pose when absent. `sequence` alone plays all of it; with `frame` it is that still pose, with `speed` it plays faster, with `"fit": true` it takes exactly `seconds`. |
+| `names` | Short names for bones. `model` and `parent` are taken. |
+| `follow` | `bones` go where `to` goes (a bone, or `model` to stay in place), `from` / `till` in seconds. They keep the place they have when it starts and stay where they are when it stops, so nothing jumps. Of two at once the later counts. `"keep": "motion"` lets their own motion in the base go on; `seat` is the time in which they slide to where the base has them on `to`. |
+| `keys` | `t`, `bone`, and at least one of `turn`, `move`, `at`. |
+
+A key:
+
+| Field | Meaning |
+|---|---|
+| `turn` | `{"axis": "x", "deg": 20}`, or a list done in that order. The axis is `x`, `y`, `z`, one of them with `-`, or `[x, y, z]`. |
+| `move` | `[x, y, z]` units along the axes. |
+| `at` | A position instead of an amount, in the model unless `in` says otherwise. |
+| `in` | Whose axes: `model`, `parent` or a bone. The bone's own when absent. |
+| `ease` | How it gets here from the key before: `linear`, `in`, `out`, `inout` (default), `hold` (waits, then jumps), `snap` (fast, slightly too far, back). |
+
+Amounts count from the pose the bone would have without keys, not from the
+key before: to stay somewhere, repeat the key. A bone starts without any
+offset unless it has a key at 0. Turns and moves of a bone go their own ways.
+
+## Order
+
+For each bone, after those it depends on: its base pose on its parent, or
+what it follows; then its keys on top. So keys on a slide work while it
+follows a gun that turns. Two bones that depend on each other are an error
+that names both.
+
+## Limits
+
+60 s, 120 fps, 4096 frames, 128 bones, 1000 keys, 256 follows, 16 MiB.
+Frames are computed in double precision without the C library's trigonometry
+and rounded to six digits, so they are the same on every system.
