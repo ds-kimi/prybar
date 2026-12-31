@@ -1,0 +1,1 @@
+{"v":1,"bones":[{"name":"top","parent":"arm","take":[{"box":[[-9,-9,10],[9,9,30]],"part":"body","model":"a"}],"pivot":[1,2,3]},{"name":"rope","chain":5,"axis":"-z"}]}

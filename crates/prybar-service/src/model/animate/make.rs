@@ -1,32 +1,34 @@
+use super::boned::{count, open_with};
 use super::lines;
 use super::shared::Shared;
 use super::{AnimateOptions, Animated, SequenceMade, SpecInput};
 use crate::import::{compile_one, deliver};
 use crate::model::export::write_gltf;
 use crate::model::render::games;
-use crate::model::{open, ExportFormat};
+use crate::model::ExportFormat;
 use crate::texture::{GltfTextures, Sources};
 use crate::{Result, ServiceError};
 use prybar_anim::{Known, Spec};
 use prybar_mdl::ModelIr;
 use std::path::Path;
 
-/// Makes the animations the specs describe, one after the other, and
-/// writes the model with all of them as a studiomdl project. A failed
+/// Adds the bones asked for, makes the animations the specs describe, one
+/// after the other, and writes the model with all of them as a studiomdl project. A failed
 /// compile is no failure of the call: see `compile` of the project.
 pub fn make(
     specs: &[SpecInput],
     o: &AnimateOptions,
     progress: &(dyn Fn(&str) + Sync),
 ) -> Result<Animated> {
-    if specs.is_empty() || (o.out.is_none() && !o.check) {
-        let why = "give a spec, and an output folder unless only checking";
+    if (specs.is_empty() && o.bones.is_none()) || (o.out.is_none() && !o.check) {
+        let why = "give a spec or bones, and an output folder unless only checking";
         return Err(ServiceError::Usage(why.into()));
     }
-    let mut ir = open(&o.like)?;
+    let (mut ir, bones) = open_with(&o.like, o.bones.as_ref())?;
     let notes = ir.notes.clone();
     let mut made = Animated {
-        sequences: add(&mut ir, &o.like, specs)?,
+        sequences: add(&mut ir, (&o.like, count(&bones)), specs)?,
+        bones,
         notes,
         project: None,
         glb: None,
@@ -36,14 +38,19 @@ pub fn make(
         s.qc_lines = lines::of(&qc, &s.name);
     }
     if let Some(out) = o.out.as_deref().filter(|_| !o.check) {
-        let input: Vec<String> = specs.iter().map(SpecInput::label).collect();
+        let input = o.bones.iter().chain(specs);
+        let input: Vec<String> = input.map(SpecInput::label).collect();
         write(ir, (&input.join(", "), out), o, &mut made, progress)?;
     }
     Ok(made)
 }
 
-/// Every spec in `ir`, the model `like`.
-pub fn add(ir: &mut ModelIr, like: &str, specs: &[SpecInput]) -> Result<Vec<SequenceMade>> {
+/// Every spec in `ir`, the model `like` with so many bones added.
+pub fn add(
+    ir: &mut ModelIr,
+    like: (&str, usize),
+    specs: &[SpecInput],
+) -> Result<Vec<SequenceMade>> {
     let read: Vec<Spec> = specs.iter().map(SpecInput::read).collect::<Result<_>>()?;
     let shared = Shared::new(ir, like);
     let known = shared.whole(ir);

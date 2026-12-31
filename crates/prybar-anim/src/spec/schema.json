@@ -31,5 +31,25 @@
     "tail": { "v": 1, "name": "wag", "seconds": 1, "loop": true, "chain": [ { "from": "tail1", "to": "tail6", "stiffness": 0.3 } ], "keys": [ { "t": 0.25, "bone": "tail1", "turn": { "axis": "z", "deg": 20 } }, { "t": 0.75, "bone": "tail1", "turn": { "axis": "z", "deg": -20 } } ] },
     "path": { "v": 1, "name": "swing", "seconds": 0.8, "keys": [ { "t": 0.5, "ease": "in", "bone": "blade", "at": [-20, -30, 10], "point": [0, 0, 24], "through": [ [30, -20, 60], [0, -40, 40] ] } ] },
     "game": { "v": 1, "name": "fire", "seconds": 0.5, "activity": "ACT_VM_PRIMARYATTACK", "fade_in": 0, "fade_out": 0.1, "events": [ { "t": 0, "name": "muzzle_flash" }, { "t": 0, "sound": "Weapon_Pistol.Single" }, { "t": 0.1, "id": 6001, "options": "1" } ] }
+  },
+  "bones": {
+    "about": "A file of its own, for a model whose moving part has no bone: --bones of rig, preview and make, or `bones` of animate_model. Existing animations look the same after. animate bones / describe_rig with what: pieces shows the numbered pieces.",
+    "fields": {
+      "v": "1",
+      "bones": "list, in order: a later one takes vertices from an earlier one. The new bones have the axes of the model.",
+      "name": "name of the bone; a row gets name1, name2 and so on",
+      "take": "what it moves, a list whose entries add up. In one entry everything must be true: pieces (numbers), material, part (body part), model (choice of it), box (two opposite corners). Everything when absent",
+      "parent": "the bone it hangs on; default the one that moved most of it",
+      "pivot": "[x, y, z] it turns around",
+      "edge": "instead: sides of the box around what it takes, [\"-x\", \"-y\"] is an upright edge. The middle of the box when neither is given",
+      "chain": "a row of 2 to 64 bones with blended weights, for a rope: use them in a chain block",
+      "axis": "which way the row goes; default along the longest side, down when that is z",
+      "attachments": "attachments that go with it"
+    },
+    "examples": {
+      "door": { "v": 1, "bones": [ { "name": "door", "take": [ { "pieces": [2, 5] }, { "material": "handle" } ], "edge": ["-x", "-y"], "attachments": ["knob"] } ] },
+      "lid": { "v": 1, "bones": [ { "name": "lid", "take": [ { "box": [ [-20, -20, 30], [20, 20, 40] ] } ], "pivot": [0, 18, 30] } ] },
+      "rope": { "v": 1, "bones": [ { "name": "rope", "chain": 16 } ] }
+    }
   }
 }

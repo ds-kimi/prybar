@@ -31,14 +31,12 @@ fn quoted(line: &str) -> Option<&str> {
     line.split('"').nth(1)
 }
 
-/// An error when the project in `dir` has a sequence `ir` lacks: one made
-/// before from the same model, which would be gone without a word.
+/// An error when the project in `dir` has a sequence or a bone `ir` lacks:
+/// one made before from the same model, which would be gone without a word.
 pub fn keeps(dir: &Path, ir: &ModelIr) -> Result<()> {
-    let has = |name: &str| {
-        ir.sequences
-            .iter()
-            .any(|s| s.name.eq_ignore_ascii_case(name))
-    };
+    let has = |mut all: std::slice::Iter<&str>, n: &str| all.any(|a| a.eq_ignore_ascii_case(n));
+    let sequences: Vec<&str> = ir.sequences.iter().map(|s| s.name.as_str()).collect();
+    let bones: Vec<&str> = ir.bones.iter().map(|b| b.name.as_str()).collect();
     for path in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = path.path();
         let is_qc = path
@@ -47,13 +45,19 @@ pub fn keeps(dir: &Path, ir: &ModelIr) -> Result<()> {
         let old = std::fs::read(&path).ok().filter(|_| is_qc);
         let old = old.unwrap_or_default();
         let old = String::from_utf8_lossy(&old);
-        let sequences = old.lines().filter(|l| l.starts_with("$sequence "));
-        if let Some(gone) = sequences.filter_map(quoted).find(|n| !has(n)) {
-            return Err(ServiceError::Usage(format!(
-                "{} has the sequence {gone:?}, which would be lost: give its spec again with \
-                 the new one, use another output folder, or overwrite",
-                path.display()
-            )));
+        for (kind, now, what) in [
+            ("$sequence ", &sequences, "sequence"),
+            ("$definebone ", &bones, "bone"),
+        ] {
+            let mut names = old.lines().filter(|l| l.starts_with(kind));
+            let gone = names.find_map(|l| quoted(l).filter(|n| !has(now.iter(), n)));
+            if let Some(gone) = gone {
+                return Err(ServiceError::Usage(format!(
+                    "{} has the {what} {gone:?}, which would be lost: give its spec again with \
+                     the new one, use another output folder, or overwrite",
+                    path.display()
+                )));
+            }
         }
     }
     Ok(())

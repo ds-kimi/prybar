@@ -2,7 +2,11 @@ use prybar_service::model::{Animated, SequenceMade};
 use std::fmt::Write;
 
 pub fn text(m: &Animated) -> String {
-    let mut s = String::new();
+    let mut s = m
+        .bones
+        .as_ref()
+        .map(super::bones::added)
+        .unwrap_or_default();
     for q in &m.sequences {
         sequence(&mut s, q);
     }

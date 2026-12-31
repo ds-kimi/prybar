@@ -1,6 +1,7 @@
 //! Specs on small models made by hand.
 
 mod beats;
+mod bones;
 mod chain;
 mod check;
 mod deliver;

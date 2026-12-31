@@ -12,12 +12,19 @@ pub fn preview(a: &AnimatePreviewArgs, out: &Output) -> Result<u8> {
     }
     let opts = scene::options(&a.look, motion)?;
     out.progress(&format!("drawing {}", a.spec.display()));
-    let done = model::preview(&a.spec.clone().into(), &a.like, &opts, &a.out)?;
+    let bones = a.bones.clone().map(Into::into);
+    let like = (&*a.like, bones.as_ref());
+    let done = model::preview(&a.spec.clone().into(), like, &opts, &a.out)?;
     out.emit(&done, |d| {
         let mut s = scene::text(&d.picture);
         for w in &d.made.warnings {
             s += &format!("     warn: {w}\n");
         }
+        s += &d
+            .bones
+            .as_ref()
+            .map(super::bones::added)
+            .unwrap_or_default();
         for n in &d.notes {
             s += &format!("     note: {n}\n");
         }

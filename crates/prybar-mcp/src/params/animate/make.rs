@@ -13,6 +13,8 @@ pub struct AnimateArgs {
     /// Absolute paths of specs in JSON files, taken before `specs`.
     #[serde(default)]
     pub spec_files: Vec<String>,
+    /// Bones to add to the model first, one JSON object `{"v": 1, "bones": [...]}` as under `bones` in the format: for a thing with too few, such as a cupboard whose door is not a bone. describe_rig with `what: "pieces"` shows what there is to take. With `bones` alone, without `specs`, the picture shows them at rest.
+    pub bones: Option<Map<String, Value>>,
     /// Absolute output folder: the studiomdl project goes to `<out>/<model name>/`. Without it nothing is written, except pictures asked for by path.
     pub out: Option<String>,
     /// Run the game's studiomdl on the project. Needs `out` and `game`; writes the MDL into the game folder.

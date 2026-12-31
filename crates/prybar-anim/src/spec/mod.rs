@@ -18,7 +18,7 @@ pub use event::Event;
 pub use follow::{Follow, Keep};
 pub use key::{Ease, Key, Turn};
 pub use limb::{Chain, Hand, Like, Pin, Reach, Shape, Start};
-pub(crate) use near::hint;
+pub(crate) use near::{explain, hint};
 
 use serde::Deserialize;
 use std::collections::BTreeMap;

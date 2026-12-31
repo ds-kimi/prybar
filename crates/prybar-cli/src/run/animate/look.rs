@@ -4,8 +4,9 @@ use prybar_service::model::{self, Checked, Finding, SpecInput, Told};
 use prybar_service::Result;
 
 pub fn beats(a: &AnimateBeatsArgs, out: &Output) -> Result<u8> {
+    let bones = a.bones.clone().map(SpecInput::from);
     let spec: Vec<_> = a.spec.clone().map(SpecInput::from).into_iter().collect();
-    let told = model::beats(&a.model, a.sequence.as_deref(), &spec)?;
+    let told = model::beats((&a.model, bones.as_ref()), a.sequence.as_deref(), &spec)?;
     out.emit(&told, |t: &Told| {
         model::beats_text(&t.beats) + &notes(&t.notes)
     });

@@ -1,3 +1,4 @@
+mod bones;
 mod look;
 mod preview;
 mod text;
@@ -12,6 +13,7 @@ pub fn animate(a: &AnimateArgs, out: &Output) -> Result<u8> {
         AnimateCommand::Rig(a) => rig(a, out),
         AnimateCommand::Make(a) => make(a, out),
         AnimateCommand::Preview(a) => preview::preview(a, out),
+        AnimateCommand::Bones(a) => bones::bones(a, out),
         AnimateCommand::Beats(a) => look::beats(a, out),
         AnimateCommand::Check(a) => look::check(a, out),
         AnimateCommand::Schema => {
@@ -25,10 +27,9 @@ pub fn animate(a: &AnimateArgs, out: &Output) -> Result<u8> {
 
 fn rig(a: &AnimateRigArgs, out: &Output) -> Result<u8> {
     let stand = (a.sequence.as_deref(), a.frame);
-    out.emit(
-        &model::rig(&a.model, stand, a.no_includes)?,
-        crate::run::pretty,
-    );
+    let bones = a.bones.clone().map(SpecInput::from);
+    let like = (&*a.model, bones.as_ref());
+    out.emit(&model::rig(like, stand, a.no_includes)?, crate::run::pretty);
     Ok(0)
 }
 
@@ -38,6 +39,7 @@ fn make(a: &AnimateMakeArgs, out: &Output) -> Result<u8> {
         like: a.like.clone(),
         out: a.out.clone(),
         game: a.game.clone().filter(|_| a.compile),
+        bones: a.bones.clone().map(SpecInput::from),
         check: a.check_only,
         glb: a.glb,
         overwrite: a.overwrite,

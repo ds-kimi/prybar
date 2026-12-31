@@ -13,7 +13,9 @@ pub struct Shared {
 }
 
 impl Shared {
-    pub fn new(ir: &ModelIr, like: &str) -> Self {
+    /// The last `added` bones of `ir` are new: no file knows them, so there
+    /// they count as much as the bone they hang on.
+    pub fn new(ir: &ModelIr, (like, added): (&str, usize)) -> Self {
         if ir.include_models.is_empty() {
             return Shared {
                 all: None,
@@ -22,6 +24,7 @@ impl Shared {
         }
         let mut all = ir.clone();
         let notes = merge(&mut all, &Sources::for_model(like, &games())).notes;
+        super::boned::hang(&mut all, added);
         Shared {
             all: Some(all),
             notes,

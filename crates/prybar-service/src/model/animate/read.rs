@@ -1,5 +1,6 @@
 use crate::{Result, ServiceError};
 use prybar_anim::{Spec, MAX_BYTES};
+use std::borrow::Cow;
 use std::io::Read;
 use std::path::PathBuf;
 
@@ -27,23 +28,23 @@ impl SpecInput {
     }
 
     pub(super) fn read(&self) -> Result<Spec> {
-        let json = match self {
-            SpecInput::File(path) => &bytes(path)?,
-            SpecInput::Text(_, json) => json,
-        };
-        Spec::parse(json).map_err(|e| ServiceError::invalid(self.label(), e))
+        Spec::parse(&self.json()?).map_err(|e| ServiceError::invalid(self.label(), e))
     }
-}
 
-/// The file at `path`, read no further than a spec may be long.
-fn bytes(path: &PathBuf) -> Result<Vec<u8>> {
-    let fail = |e: std::io::Error| match e.kind() {
-        std::io::ErrorKind::NotFound => ServiceError::NotFound(path.display().to_string()),
-        _ => ServiceError::io(path, e),
-    };
-    let file = std::fs::File::open(path).map_err(fail)?;
-    let mut json = Vec::new();
-    let mut some = file.take(MAX_BYTES as u64 + 1);
-    some.read_to_end(&mut json).map_err(fail)?;
-    Ok(json)
+    /// A file is read no further than a spec may be long.
+    pub(super) fn json(&self) -> Result<Cow<'_, [u8]>> {
+        let path = match self {
+            SpecInput::File(path) => path,
+            SpecInput::Text(_, json) => return Ok(json.into()),
+        };
+        let fail = |e: std::io::Error| match e.kind() {
+            std::io::ErrorKind::NotFound => ServiceError::NotFound(path.display().to_string()),
+            _ => ServiceError::io(path, e),
+        };
+        let file = std::fs::File::open(path).map_err(fail)?;
+        let mut json = Vec::new();
+        let mut some = file.take(MAX_BYTES as u64 + 1);
+        some.read_to_end(&mut json).map_err(fail)?;
+        Ok(json.into())
+    }
 }

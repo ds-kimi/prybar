@@ -12,9 +12,10 @@ prybar [--json] [--quiet] <command> [args]
 | `import <inputs>... -o <dir> [-r] [--flat] [-g game] [--compile] [--like <mdl\|qc>] [--name <modelname>] [--units meters\|source] [--up y\|z] [--scale F] [--fps F] [--overwrite] [--no-materials]` | glTF (`.glb`, `.gltf`) or `.blend` to a studiomdl project: QC, SMD, VTA, `materials/`; `--compile` builds the MDL ([Import](#import)) |
 | `render <model> -o <png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice]... [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background transparent\|#rrggbb[aa]] [--view +x,-y,top,3d\|quad\|all] [--show attachments,origin,bones,hitboxes,hull,eye,illum] [--mark name=x,y,z]... [--ruler] [--focus <name\|x,y,z>] [--span units] [--slice units] [--plain] [--no-includes] [--with <folder>] [--strip N] [--from s] [--till s] [--trail <name>]... [--compare S] [--gif <file.gif>]` | One model to a PNG with the CPU renderer (no GPU, no window); same materials as `export`; a `--sequence` the model lacks is looked for in its `$includemodel` files. `--view` names exact views without perspective by the side the camera is on (`quad` = +x, -y, top, 3d; `all` = the six); `--show` and `--mark` draw positions (cross = visible, hollow square = hidden behind the model) and list them under `report.markers`; `--ruler` adds a numbered unit grid; `--focus` and `--span` zoom in; `--slice N` leaves out what is more than N units in front of the focus, to see inside; `--plain` is light grey without textures, for dark parts; the options from `--strip` on show a sequence over time, see [Motion](#motion) |
 | `measure <model> [--show attachments,origin,bones,...] [--openings +x] [--probe +x:1.05,4.3]... [--point name=x,y,z[:aim][@bone]]... [--focus <name\|x,y,z>] [--bodygroup part=choice] [--lod N] [--sequence S] [--frame F] [--no-includes]` | Positions as numbers, no file written: `markers` (model space, bone space, axes, `$attachment` line), `openings` (round ones: center, radius, tilt, depth, bone), `probes` (surfaces at a spot of an exact view, in its ruler's units), `points` (nearest surface, offset from the attachment of that name, `$attachment` line). Lists attachments and origin when asked for nothing |
-| `animate rig <model> [--sequence S] [--frame F] [--no-includes]` | What there is to animate: `bones` (place, axes, likely role), `limbs`, `follow` (loose parts that go together), `moves` (hinges and slides), `sequences` with their events |
-| `animate make <spec.json>... --like <model> -o <dir> [--compile -g game] [--check-only] [--glb] [--overwrite]` | The sequences the specs describe, in one studiomdl project of the model. See [Animate](#animate) |
-| `animate preview <spec.json> --like <model> -o <png> [--compare S] [...]` | What a spec makes, as a picture, before anything is written: a strip of 12 moments, or as the options of `render` say. See [Motion](#motion) |
+| `animate rig <model> [--sequence S] [--frame F] [--bones <bones.json>] [--no-includes]` | What there is to animate: `bones` (place, axes, likely role), `limbs`, `follow` (loose parts that go together), `moves` (hinges and slides), `sequences` with their events |
+| `animate make <spec.json>... --like <model> -o <dir> [--bones <bones.json>] [--compile -g game] [--check-only] [--glb] [--overwrite]` | The sequences the specs describe, in one studiomdl project of the model. See [Animate](#animate) |
+| `animate preview <spec.json> --like <model> -o <png> [--bones <bones.json>] [--compare S] [...]` | What a spec makes, as a picture, before anything is written: a strip of 12 moments, or as the options of `render` say. See [Motion](#motion) |
+| `animate bones <model> [--spec <bones.json>] [-o <png>] [...]` | The connected pieces of the mesh, numbered on a picture, or the new bones of the file. See [Bones for things that have none](#bones-for-things-that-have-none) |
 | `animate beats <model> --sequence S [--spec <spec.json>]` | A sequence as a table: what moves when and how far, who holds what, pauses, events. See [Beats and checks](#beats-and-checks) |
 | `animate check <model> [--sequence S]` | What is probably wrong with the sequences a model has |
 | `animate schema` | The format of a spec, with an example of every block |
@@ -186,11 +187,43 @@ events, activity and fades unless the spec gives its own; another name adds
 one. A `base` may be a sequence of an `$includemodel` file. Several specs go
 into one project, in order; a later one may use an earlier one as its base.
 The report has `sequences` (each with `replaced`, `seconds`, `fps`, `frames`,
-`max_frames`, `loop`, `warnings`, `checks`, `qc_lines`), `notes`, `project` (as a model
+`max_frames`, `loop`, `warnings`, `checks`, `qc_lines`), `bones`, `notes`, `project` (as a model
 of `import`, with `compile`) and `glb`. Exit codes: 4 for a spec or model that
 cannot work, with the place in the spec (`keys[2].bone: ...`); 2 when the QC in
 the output folder was changed by hand or has sequences this run does not make
-(`--overwrite` replaces it); 6 when studiomdl failed.
+or a bone made with `--bones` before (`--overwrite` replaces it); 6 when studiomdl failed.
+
+### Bones for things that have none
+
+Most props have one bone: a cupboard whose door cannot turn, a rope that
+cannot bend. A second small file gives parts of the mesh bones of their own:
+
+```json
+{ "v": 1, "bones": [
+  { "name": "door", "take": [ { "pieces": [2, 5] } ], "edge": ["-x", "-y"] },
+  { "name": "rope", "take": [ { "material": "rope" } ], "chain": 16 } ] }
+```
+
+1. `animate bones cupboard.mdl -o pieces.png` lists the connected pieces of the
+   mesh (`pieces`: `id`, `materials`, `triangles`, `min`, `max`, the biggest
+   first, 200 at most of `pieces_total`) and numbers the first 40 on the picture.
+2. Write the file. `take` says what the bone moves: `pieces`, `material`,
+   `part`, `model` or a `box`; without it everything. It turns around `pivot`,
+   or around the `edge` of the box around what it takes. `chain` makes a row of
+   bones (`rope1`, `rope2`...) with blended weights, for a `chain` block.
+   `attachments` go along when named. All fields: `bones` in `animate schema`.
+3. `animate bones cupboard.mdl --spec bones.json -o look.png` tells what each
+   bone moves (`bones.added`) and draws them.
+4. `--bones bones.json` on `rig`, `preview`, `beats` and `make` adds them first,
+   so bones and animations become one project. `make --bones` works without a
+   spec too.
+
+The model looks the same at rest and in every sequence it has. `$staticprop` is
+taken off, as such a model has one bone. `bones.warnings` tells of triangles cut
+in two (they stretch), of bones that move nothing, and of the collision: when it
+is one solid, its convex parts that lie in what a bone moves go with that bone;
+one hull around everything stays where it is. Several solids suit a
+`prop_dynamic`; a `prop_physics` takes them for a ragdoll.
 
 ### Beats and checks
 

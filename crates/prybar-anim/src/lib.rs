@@ -13,6 +13,7 @@
 
 mod bake;
 pub mod beats;
+pub mod bones;
 pub mod check;
 mod clip;
 mod deliver;

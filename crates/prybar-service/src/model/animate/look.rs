@@ -1,3 +1,4 @@
+use super::boned::{count, open_with};
 use super::shared::Shared;
 use super::SpecInput;
 use crate::model::open;
@@ -39,9 +40,13 @@ pub struct Found {
 
 /// Reads sequence `name` of the model `arg` back as a table; with `specs`
 /// what the last of them makes of the model instead.
-pub fn beats(arg: &str, name: Option<&str>, specs: &[SpecInput]) -> Result<Told> {
-    let mut ir = open(arg)?;
-    let shared = Shared::new(&ir, arg);
+pub fn beats(
+    (arg, bones): (&str, Option<&SpecInput>),
+    name: Option<&str>,
+    specs: &[SpecInput],
+) -> Result<Told> {
+    let (mut ir, bones) = open_with(arg, bones)?;
+    let shared = Shared::new(&ir, (arg, count(&bones)));
     let mut name = name.unwrap_or("0").to_owned();
     for input in specs {
         let made = shared.add(&mut ir, &input.read()?);
@@ -64,7 +69,7 @@ pub fn beats(arg: &str, name: Option<&str>, specs: &[SpecInput]) -> Result<Told>
 /// Checks sequence `name` of the model `arg`, or every one.
 pub fn checked(arg: &str, name: Option<&str>) -> Result<Checked> {
     let ir = open(arg)?;
-    let shared = Shared::new(&ir, arg);
+    let shared = Shared::new(&ir, (arg, 0));
     let ir = shared.whole(&ir);
     let one = pick::sequence(&ir, name)?;
     let known = Known::new(&ir);

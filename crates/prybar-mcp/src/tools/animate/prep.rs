@@ -1,3 +1,4 @@
+use super::given::bones;
 use crate::guard;
 use crate::params::{AnimateArgs, AnimatePreviewArgs};
 use crate::tools::scene::{fits, motion, options};
@@ -17,14 +18,7 @@ pub struct Work {
 }
 
 pub fn prepared(a: &AnimateArgs) -> Result<Work> {
-    let usage = |why: &str| Err(ServiceError::Usage(why.into()));
-    guard::confirmed("overwrite", a.overwrite, a.confirm)?;
-    if a.out.is_none() && (a.compile || a.glb) {
-        return usage("out: needed for compile and glb");
-    }
-    if a.compile && a.game.is_none() {
-        return usage("game: needed for compile, see games_list");
-    }
+    check(a)?;
     let preview = match &a.preview {
         // An empty one, through serde so that its defaults are the same.
         None if a.out.is_none() => serde_json::from_str("{}").ok(),
@@ -37,6 +31,7 @@ pub fn prepared(a: &AnimateArgs) -> Result<Work> {
             like: guard::model_arg("model", &a.model)?,
             out: guard::optional_absolute("out", a.out.as_deref())?,
             game: a.game.clone().filter(|_| a.compile),
+            bones: bones(a.bones.as_ref())?,
             check: false,
             glb: a.glb,
             overwrite: a.overwrite,
@@ -46,9 +41,28 @@ pub fn prepared(a: &AnimateArgs) -> Result<Work> {
     })
 }
 
+/// Arguments that need each other, or exclude each other.
+fn check(a: &AnimateArgs) -> Result<()> {
+    let usage = |why: &str| Err(ServiceError::Usage(why.into()));
+    guard::confirmed("overwrite", a.overwrite, a.confirm)?;
+    if a.out.is_none() && (a.compile || a.glb) {
+        return usage("out: needed for compile and glb");
+    }
+    if a.compile && a.game.is_none() {
+        return usage("game: needed for compile, see games_list");
+    }
+    let still = a.bones.is_some() && a.specs.is_empty() && a.spec_files.is_empty();
+    let moves = a.preview.as_ref().map(|p| motion(&p.motion)).transpose()?;
+    if still && (a.beats || moves.is_some_and(|m| m.any())) {
+        return usage("specs: bones alone do not move, so there is no strip, trail, gif or beats");
+    }
+    Ok(())
+}
+
 fn specs(a: &AnimateArgs) -> Result<Vec<SpecInput>> {
     let count = a.spec_files.len() + a.specs.len();
-    if !(1..=MAX_SPECS).contains(&count) {
+    let least = usize::from(a.bones.is_none());
+    if !(least..=MAX_SPECS).contains(&count) {
         let why = format!("specs: expected 1 to {MAX_SPECS} specs, with spec_files");
         return Err(ServiceError::Usage(why));
     }

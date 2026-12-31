@@ -13,12 +13,13 @@ prybar --json render <model> -o <out.png> [--size N] [--yaw D] [--pitch D] [--bo
     [--view +x,-y,top,3d|quad|all] [--show attachments,origin,bones,hitboxes,hull,eye,illum] [--mark name=x,y,z]... [--ruler] [--focus <name|x,y,z>] [--span units] [--slice units] [--plain]
 prybar --json measure <model> [--show attachments,origin,bones,...] [--openings +x] [--probe +x:1.05,4.3]... [--point name=x,y,z[:aim][@bone]]... [--focus <name|x,y,z>] [--bodygroup part=choice] [--lod N] [--sequence S] [--frame F] [--no-includes]
 prybar --json render <model> -o <out.png> --sequence S --strip N [--from s] [--till s] [--trail <name>]... [--compare S] [--gif <out.gif>]
-prybar --json animate rig <model> [--sequence S] [--frame F] [--no-includes]
+prybar --json animate rig <model> [--sequence S] [--frame F] [--bones <bones.json>] [--no-includes]
+prybar --json animate bones <model> [--spec <bones.json>] [-o <out.png>]
 prybar --json animate beats <model> --sequence S | --spec <spec.json>
 prybar --json animate check <model> [--sequence S]
 prybar animate schema
-prybar --json animate preview <spec.json> --like <model> -o <out.png> [options of render]
-prybar --json animate make <spec.json>... --like <model> -o <dir> [--compile -g game] [--check-only] [--glb] [--overwrite]
+prybar --json animate preview <spec.json> --like <model> -o <out.png> [--bones <bones.json>] [options of render]
+prybar --json animate make <spec.json>... --like <model> -o <dir> [--bones <bones.json>] [--compile -g game] [--check-only] [--glb] [--overwrite]
 prybar --json deps <inputs...> [-r] [-g game] [--with <folder>]
 prybar --json bundle <inputs...> -o <dir|out.gma|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]
 prybar --json find <word|wildcard> -g <game> [--ext mdl] [--limit N]

@@ -1,4 +1,6 @@
+use super::SpecInput;
 use crate::import::ImportedModel;
+use prybar_anim::bones::Added;
 use prybar_anim::check::{check, Finding};
 use prybar_anim::{Baked, Clip, Delivered, Known};
 use serde::Serialize;
@@ -12,6 +14,8 @@ pub struct AnimateOptions {
     pub out: Option<PathBuf>,
     /// Configured game to compile for.
     pub game: Option<String>,
+    /// Bones to add before anything else.
+    pub bones: Option<SpecInput>,
     /// Only say what would come out.
     pub check: bool,
     /// Also write the model with its sequences as `.glb`, for Blender.
@@ -23,6 +27,9 @@ pub struct AnimateOptions {
 /// What specs made of a model.
 #[derive(Debug, Clone, Serialize)]
 pub struct Animated {
+    /// The bones added, and what to know about them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bones: Option<Added>,
     /// One per spec, in their order.
     pub sequences: Vec<SequenceMade>,
     /// What reading the model had to say.

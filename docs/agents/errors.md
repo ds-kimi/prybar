@@ -72,8 +72,9 @@ When nothing was decompiled, exported or imported the run exits with the failure
 | `from and till go with strip, trail or gif` / `frame: a strip shows many, use from and till` | one picture takes `frame`; `from` and `till` choose the part of a strip, path or GIF |
 | `gif: `V` must end in .gif` | `--gif` / `gif` write an animated GIF: name a `.gif` file |
 | `specs: expected 1 to 16 specs, with spec_files` / `out: needed for compile and glb` / `game: needed for compile` | `animate_model`: give a spec; to write files give `out`, to compile `out` and `game` too |
+| `specs: bones alone do not move, ...` | `animate_model` with `bones` only shows them at rest: give a spec for a strip, trail, GIF or beats |
 | `sequence: needed for this `what`` / `model: needed ...` | `describe_rig`: `beats` reads one `sequence`; only `format` works without a `model` |
-| `<qc> has the sequence "X", which would be lost: ...` | an earlier `animate make` / `animate_model` made it in that folder: give both specs in one call, use another `out`, or overwrite after asking the user |
+| `<qc> has the sequence "X", which would be lost: ...` / `... has the bone "X", ...` | an earlier `animate make` / `animate_model` made it in that folder: give both specs in one call, use another `out`, or overwrite after asking the user |
 | `sequence `X` is a layer or has no frames` | layers are added onto another pose and cannot be read or checked alone: take another sequence |
 | note `No round opening faces that way` | the end may be square, tilted or painted on: try another side or the attachment's name, else `render --ruler` and `--probe` |
 | `<out> already exists; allow overwrite to replace it` | `bundle` refuses a file or non-empty folder; pass `--overwrite` (MCP `overwrite` and `confirm: true`) after checking with the user |
@@ -139,6 +140,8 @@ Format of the message: `<input>: <detail>`.
 | `Not a valid glTF: ...`, `Accessor N ...`, `Buffer N has no data`, `Cannot read <file>, which the file needs: ...` | damaged or incomplete glTF; export it again, keep the `.bin` and images next to a `.gltf` |
 | `The model has N <what>, Source allows M. ...` / `The skeleton has N bones, Source allows 128. ...` / `... more than 65535 vertices ...` | a studiomdl limit: follow the advice in the message in Blender (fewer bones or materials, split the object) |
 | `spec: ...`, `keys[2].bone: the model has no bone "X". ...`, `follow[0].till: ...` (`animate`, `animate_model`) | the place in the spec and what is wrong with it, often with the nearest valid name: fix that field. Bone names: `animate rig` / `describe_rig`; the format: `animate schema` / `what: "format"` |
+| `bones[0].take[1]: no vertex is that. ...` / `bones[0].name: there is a bone "X" already` (`--bones`, MCP `bones`) | the place in the file of new bones: `animate bones <mdl>` / `what: "pieces"` lists pieces and materials; in one entry of `take` everything must be true, entries add up |
+| `bones[0]: what it takes has no length that way, ...` | a row (`chain`) along an `axis` in which the mesh is flat: leave `axis` out |
 | `The spec is over 16 MiB` / `The model has N bones, at most 128 can be animated` | limits of `animate` |
 | `skin.json: <file>: path leaves the work folder` | a hand-edited `skin.json` names a file outside the work folder; `skin status`/`apply` refuse it. Extract again |
 | `MDL version N is not supported yet` | version outside 04-53 or a variant not implemented |

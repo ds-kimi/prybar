@@ -75,7 +75,7 @@ fn takes(ir: &ModelIr, sequences: [Option<usize>; 2]) -> Vec<Take<'_>> {
     all.flatten().map(take).collect()
 }
 
-fn still(
+pub(super) fn still(
     arg: &str,
     ir: &ModelIr,
     (o, sequence): (&RenderOptions, Option<usize>),

@@ -4640,6 +4640,7 @@ dependencies = [
  "glam",
  "libm",
  "proptest",
+ "prybar-export",
  "prybar-mdl",
  "prybar-scene",
  "prybar-testkit",
