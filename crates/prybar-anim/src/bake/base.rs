@@ -32,7 +32,7 @@ impl<'a> Base<'a> {
             });
             return Ok(Base::Still(bind.map(Rigid::from).collect()));
         };
-        let (seq, anim) = find(ir, &b.sequence)?;
+        let (seq, anim) = find(ir, "base.sequence", &b.sequence)?;
         let last = (anim.frames.len().min(pose::MAX_FRAMES) - 1) as f64;
         if let Some(f) = b.frame {
             if f > last {
@@ -87,8 +87,8 @@ impl<'a> Base<'a> {
 }
 
 /// A sequence that can stand on its own, and what it plays.
-fn find<'a>(ir: &'a ModelIr, name: &str) -> Result<(usize, &'a Animation), Error> {
-    let fail = |why: String| Error::spec("base.sequence", why);
+pub fn find<'a>(ir: &'a ModelIr, at: &str, name: &str) -> Result<(usize, &'a Animation), Error> {
+    let fail = |why: String| Error::spec(at, why);
     let names = || ir.sequences.iter().map(|s| s.name.as_str());
     let seq = names().position(|n| n.eq_ignore_ascii_case(name));
     let missing = || format!("the model has no sequence {name:?}.{}", hint(name, names()));

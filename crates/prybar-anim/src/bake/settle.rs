@@ -1,8 +1,8 @@
 use glam::{DQuat, DVec3};
 
-use super::ease::eased;
-use super::frames::on_parents;
 use super::hold::{holder, seen, Holds};
+use super::key::eased;
+use super::local::on_parents;
 use super::names::Space;
 use super::plan::Plan;
 use crate::math::{angle, slerp, Rigid};

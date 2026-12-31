@@ -7,16 +7,20 @@ mod axis;
 mod check;
 mod event;
 mod follow;
+mod hand;
 mod key;
 mod near;
+mod reach;
 mod read;
 mod turns;
 
 pub use axis::Axis;
 pub use event::Event;
 pub use follow::{Follow, Keep};
+pub use hand::{Hand, Shape};
 pub use key::{Ease, Key, Turn};
 pub(crate) use near::hint;
+pub use reach::{Like, Reach};
 
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -42,6 +46,8 @@ pub struct Spec {
     pub names: BTreeMap<String, String>,
     pub follow: Vec<Follow>,
     pub keys: Vec<Key>,
+    pub reach: Vec<Reach>,
+    pub hand: Vec<Hand>,
     pub end: End,
     /// Absent: those of the sequence it replaces.
     pub events: Option<Vec<Event>>,

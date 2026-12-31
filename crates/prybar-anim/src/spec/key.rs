@@ -20,6 +20,12 @@ pub struct Key {
     /// A position instead of an amount, in the model unless `in` says
     /// another space.
     pub at: Option<[f64; 3]>,
+    /// What gets to `at` instead of the bone itself, in its own axes: the
+    /// tip of a blade.
+    pub point: Option<[f64; 3]>,
+    /// Places on the way from the key before to `at`, in the same axes.
+    #[serde(default)]
+    pub through: Vec<[f64; 3]>,
     /// Whose axes: `model`, `parent` or a bone. The bone's own when absent.
     #[serde(rename = "in")]
     pub space: Option<String>,

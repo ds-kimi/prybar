@@ -7,6 +7,10 @@ pub const MAX_FPS: f64 = 120.0;
 pub const MAX_BONES: usize = 128;
 pub const MAX_KEYS: usize = 1000;
 pub const MAX_FOLLOWS: usize = 256;
+pub const MAX_REACHES: usize = 256;
+pub const MAX_HANDS: usize = 256;
+/// Places one move goes through.
+pub const MAX_THROUGH: usize = 64;
 pub const MAX_EVENTS: usize = 256;
 /// Short names for bones.
 pub const MAX_NAMES: usize = 256;

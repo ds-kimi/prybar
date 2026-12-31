@@ -1,7 +1,10 @@
 use prybar_mdl::ir::ModelIr;
 use prybar_scene::pose;
 
+use super::base::find;
 use crate::math::Rigid;
+use crate::spec::Like;
+use crate::Error;
 
 /// Every bone at a fractional `frame`, one of the stored ones when it is
 /// that but for the rounding of the time it came from. Blended here and
@@ -26,4 +29,18 @@ pub fn read(ir: &ModelIr, seq: usize, frame: f64) -> Vec<Rigid> {
     pairs
         .map(|(a, b)| if k == 0.0 { a } else { a.toward(b, k) })
         .collect()
+}
+
+/// The pose at one moment of a sequence, bones on their parents.
+pub fn moment(ir: &ModelIr, like: &Like, at: &str) -> Result<Vec<Rigid>, Error> {
+    let (seq, anim) = find(ir, &format!("{at}.sequence"), &like.sequence)?;
+    let last = (anim.frames.len().min(pose::MAX_FRAMES) - 1) as f64;
+    let fps = f64::from(pose::rate(anim));
+    let frame = like.frame.or(like.t.map(|t| t * fps)).unwrap_or(0.0);
+    if frame > last + 1e-3 {
+        let end = last / fps;
+        let why = format!("{:?} ends at frame {last}, {end:.3} s", like.sequence);
+        return Err(Error::spec(at, why));
+    }
+    Ok(read(ir, seq, frame))
 }

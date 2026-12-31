@@ -1,6 +1,7 @@
+// limits: allow fns -- the two lists and the parts they share with a reach
 use super::number::{name, time, vector, within};
-use crate::spec::{Follow, Key, Spec};
-use crate::{Error, MAX_BONES, MAX_NUMBER};
+use crate::spec::{Follow, Key, Spec, Turn};
+use crate::{Error, MAX_BONES, MAX_NUMBER, MAX_THROUGH};
 
 pub fn check(spec: &Spec) -> Result<(), Error> {
     for (i, k) in spec.keys.iter().enumerate() {
@@ -26,20 +27,15 @@ fn key(at: &str, k: &Key) -> Result<(), Error> {
         let why = "\"move\" is an amount and \"at\" a position: give one of them";
         return Err(Error::spec(at, why));
     }
-    if k.turn.len() > 8 {
-        return Err(Error::spec(at, "has over 8 turns"));
+    if k.at.is_none() && (k.point.is_some() || !k.through.is_empty()) {
+        let why = "\"point\" and \"through\" belong to a position: give \"at\" too";
+        return Err(Error::spec(at, why));
     }
     for v in [k.by, k.at].into_iter().flatten() {
         vector(at, v)?;
     }
-    for t in &k.turn {
-        within(&format!("{at}.turn.deg"), t.deg, -MAX_NUMBER, MAX_NUMBER)?;
-        vector(&format!("{at}.turn.axis"), t.axis.0.to_array())?;
-        if t.axis.0.length() < 1e-6 {
-            return Err(Error::spec(format!("{at}.turn.axis"), "has no direction"));
-        }
-    }
-    Ok(())
+    way(at, k.point, &k.through)?;
+    turns(at, &k.turn)
 }
 
 fn follow(at: &str, f: &Follow) -> Result<(), Error> {
@@ -64,4 +60,29 @@ fn follow(at: &str, f: &Follow) -> Result<(), Error> {
     }
     let seat = f.seat.map_or(Ok(()), |s| time(&format!("{at}.seat"), s));
     seat
+}
+
+/// The turns of a key or a reach.
+pub fn turns(at: &str, turns: &[Turn]) -> Result<(), Error> {
+    if turns.len() > 8 {
+        return Err(Error::spec(at, "has over 8 turns"));
+    }
+    for t in turns {
+        within(&format!("{at}.turn.deg"), t.deg, -MAX_NUMBER, MAX_NUMBER)?;
+        vector(&format!("{at}.turn.axis"), t.axis.0.to_array())?;
+        if t.axis.0.length() < 1e-6 {
+            return Err(Error::spec(format!("{at}.turn.axis"), "has no direction"));
+        }
+    }
+    Ok(())
+}
+
+/// A point of a bone and the places it goes through.
+pub fn way(at: &str, point: Option<[f64; 3]>, through: &[[f64; 3]]) -> Result<(), Error> {
+    if through.len() > MAX_THROUGH {
+        let why = format!("has over {MAX_THROUGH} places");
+        return Err(Error::spec(format!("{at}.through"), why));
+    }
+    let all = point.iter().chain(through);
+    all.copied().try_for_each(|v| vector(at, v))
 }
