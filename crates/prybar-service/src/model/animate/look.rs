@@ -1,5 +1,5 @@
-use super::read::spec;
 use super::shared::Shared;
+use super::SpecInput;
 use crate::model::open;
 use crate::model::render::pick;
 use crate::{Result, ServiceError};
@@ -8,7 +8,6 @@ use prybar_anim::check::{check, Finding};
 use prybar_anim::{Clip, Known};
 use prybar_mdl::ModelIr;
 use serde::Serialize;
-use std::path::Path;
 
 /// A sequence as a table.
 #[derive(Debug, Clone, Serialize)]
@@ -38,17 +37,18 @@ pub struct Found {
     pub checks: Vec<Finding>,
 }
 
-/// Reads sequence `name` of the model `arg` back as a table; with a `spec`
-/// what that makes of the model instead.
-pub fn beats(arg: &str, (name, path): (Option<&str>, Option<&Path>)) -> Result<Told> {
+/// Reads sequence `name` of the model `arg` back as a table; with `specs`
+/// what the last of them makes of the model instead.
+pub fn beats(arg: &str, name: Option<&str>, specs: &[SpecInput]) -> Result<Told> {
     let mut ir = open(arg)?;
     let shared = Shared::new(&ir, arg);
     let mut name = name.unwrap_or("0").to_owned();
-    if let Some(path) = path {
-        let made = shared.add(&mut ir, &spec(path)?);
-        let (_, done) = made.map_err(|e| ServiceError::invalid(path.display(), e))?;
+    for input in specs {
+        let made = shared.add(&mut ir, &input.read()?);
+        let (_, done) = made.map_err(|e| ServiceError::invalid(input.label(), e))?;
         name = done.name;
-    } else {
+    }
+    if specs.is_empty() {
         ir = shared.whole(&ir);
     }
     let seq = pick::sequence(&ir, Some(&name))?.unwrap_or(0);

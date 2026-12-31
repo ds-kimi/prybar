@@ -250,6 +250,38 @@ MCP: `render_model {"model", "inline": true, "show": ["attachments", "origin"], 
 - Replace the attachment's line in the decompiled QC with the `qc` one and compile. If the game places the effect from Lua instead, use `position` (model space) or `local` (bone space).
 - `--sequence` and `--frame` move the positions with the pose. The QC line is meant for the bind pose: leave them out for it.
 
+## Make an animation
+
+Anything with bones: a reload, a door, a wave, a rope. You write a spec (JSON), look at a strip of pictures, fix it, then write the project. Example: a door that turns its handle and swings open.
+
+```sh
+prybar --json animate rig door.mdl                        # bones, axes, what must go together, sequences
+prybar --json animate beats door.mdl --sequence open      # how a real one is timed
+prybar animate schema                                     # the format, with an example of every block
+prybar --json animate preview open_wide.json --like door.mdl -o look.png
+prybar --json animate make open_wide.json --like door.mdl -o work --compile -g garrysmod
+```
+
+```json
+{ "v": 1, "name": "open_wide", "seconds": 1.6, "activity": "ACT_DOOR_OPEN",
+  "events": [ { "t": 0.05, "sound": "DoorHandles.Unlocked1" }, { "t": 0.3, "sound": "Doors.Move1" } ],
+  "keys": [
+    { "t": 0.2, "bone": "handle", "ease": "out", "turn": { "axis": "z", "deg": 45 } },
+    { "t": 0.5, "bone": "handle", "turn": { "axis": "z", "deg": 45 } },
+    { "t": 0.65, "bone": "handle", "ease": "out", "turn": { "axis": "z", "deg": 0 } },
+    { "t": 0.22, "bone": "door", "in": "model", "turn": { "axis": "z", "deg": 0 } },
+    { "t": 1.2, "bone": "door", "in": "model", "turn": { "axis": "z", "deg": 98 } },
+    { "t": 1.6, "bone": "door", "in": "model", "turn": { "axis": "z", "deg": 94 } } ] }
+```
+
+MCP: `describe_rig {"model"}`, `describe_rig {"what": "format"}`, `describe_rig {"model", "what": "beats", "sequence": "open"}`, `animate_model {"model", "specs": [{...}]}` (returns the picture, writes nothing), again until it is right, then `animate_model {"model", "specs": [{...}], "out": "/abs/work", "compile": true, "game": "garrysmod"}`.
+
+- Look at every picture. `warnings` and `checks` tell what numbers can: a hand that cannot reach, jumps, lost grips, sliding feet. A check may be meant (a door may leave the picture, a slide that starts locked back does not come back): then say so.
+- Close-up: `--strip 8 --view=+x --focus <bone> --span 20 --plain` (MCP `"preview": {"strip": 8, "views": ["+x"], "focus": "<bone>", "span": 20, "plain": true}`). A part of it: `--from`, `--till`. The path of a bone: `--trail <bone>` (`trails`). Beside the old one: `--compare <sequence>`. A part that does not show may be in another body group: `--bodygroup`.
+- Weapons often have no hierarchy: put the groups `follow` lists into the spec's `follow`, or the gun moves without its slide.
+- A sequence of the same name is replaced, all others stay. Give all new sequences of a model in one call: a later run without them is refused, as they would be lost (`--overwrite`, MCP `overwrite` + `confirm`; ask the user first).
+- For a sequence there is: `render <mdl> --sequence <s> --strip 12`, MCP `render_model {"model", "inline": true, "sequence", "strip": 12}`.
+
 ## Reskin a model (make skin 1 dark blue)
 
 Full tutorial with the mistakes to avoid: `skins.md` (MCP resource `prybar://guides/skins`).

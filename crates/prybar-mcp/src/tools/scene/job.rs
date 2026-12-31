@@ -1,7 +1,8 @@
+use super::look::{motion, options};
 use crate::guard;
 use crate::params::RenderArgs;
-use prybar_service::model::{self, RenderOptions};
-use prybar_service::ServiceError;
+use prybar_service::model::RenderOptions;
+use prybar_service::{Result, ServiceError};
 
 /// Largest side whose PNG is sent back in the reply; bigger ones are
 /// written to `out` only so one call cannot flood the agent's context.
@@ -13,52 +14,35 @@ pub struct Job {
     pub opts: RenderOptions,
 }
 
-pub fn job(a: &RenderArgs) -> prybar_service::Result<Job> {
+pub fn job(a: &RenderArgs) -> Result<Job> {
+    let usage = |why: &str| Err(ServiceError::Usage(why.into()));
     let model = guard::model_arg("model", &a.model)?;
     let out = a.out.as_deref().map(|o| guard::png("out", o)).transpose()?;
-    let d = RenderOptions::default();
-    let size = a.size.unwrap_or(d.size);
     if out.is_none() && !a.inline {
-        return Err(ServiceError::Usage(
-            "out: give a path, or set inline to true".into(),
-        ));
+        return usage("out: give a path, or set inline to true");
     }
-    if a.inline && size > INLINE_MAX {
-        return Err(ServiceError::Usage(format!(
-            "inline: size {size} is too big to return, use {INLINE_MAX} or less (or write to out)"
-        )));
+    if a.frame.is_some() && a.motion.strip.is_some() {
+        return usage("frame: a strip shows many, use from and till");
     }
-    let opts = options(a, size)?;
+    let opts = RenderOptions {
+        sequence: a.sequence.clone(),
+        frame: a.frame.unwrap_or(0.0),
+        grid: a.grid.unwrap_or(RenderOptions::default().grid),
+        ..options(&a.look, motion(&a.motion)?)?
+    };
+    if a.inline {
+        fits(&opts)?;
+    }
     Ok(Job { model, out, opts })
 }
 
-fn options(a: &RenderArgs, size: u32) -> prybar_service::Result<RenderOptions> {
-    let d = RenderOptions::default();
-    let mut o = RenderOptions {
-        with: guard::optional_absolute("with", a.with.as_deref())?,
-        size,
-        yaw: a.yaw.unwrap_or(d.yaw),
-        pitch: a.pitch.unwrap_or(d.pitch),
-        bodygroups: a.bodygroups.clone(),
-        skin: a.skin.unwrap_or(0),
-        lod: a.lod.unwrap_or(0),
-        sequence: a.sequence.clone(),
-        frame: a.frame.unwrap_or(0.0),
-        no_includes: !a.with_includes,
-        grid: a.grid.unwrap_or(d.grid),
-        views: a.views.clone(),
-        focus: a.focus.clone(),
-        span: a.span,
-        slice: a.slice,
-        plain: a.plain,
-        show: a.show.clone(),
-        marks: a.marks.clone(),
-        ruler: a.ruler,
-        ..d
-    };
-    o.background = match &a.background {
-        Some(b) => model::background(b)?,
-        None => o.annotated().then_some(model::BACKDROP),
-    };
-    Ok(o)
+/// Whether the picture is small enough to be sent back.
+pub fn fits(o: &RenderOptions) -> Result<()> {
+    match o.size > INLINE_MAX {
+        true => Err(ServiceError::Usage(format!(
+            "inline: size {} is too big to return, use {INLINE_MAX} or less (or write to out)",
+            o.size
+        ))),
+        false => Ok(()),
+    }
 }

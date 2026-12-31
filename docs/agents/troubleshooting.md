@@ -35,6 +35,17 @@ Read the returned log. Frequent causes:
 
 Read `report.notes` and `report.missing`: pink and black squares are materials or textures that were not found, with the reason (missing VMT, no `$basetexture`, missing VTF). A model seen from behind or too small: change `--yaw` (0 is the front of an HL2 character) and `--pitch`; the camera frames the whole model. A `--sequence` with no frames renders the bind pose with a note. A sequence the model lacks is looked for in its `$includemodel` files; if it is still not found, those files may not be reachable (see `report.notes`). Use `--grid 4` to see several sides in one image. `report.views` gives each view's yaw and cell.
 
+## An animation looks wrong
+
+Look at a close-up strip first (`--strip 8 --view=+x --focus <bone> --span 20 --plain`), and read `warnings` and `checks` of the report.
+
+- A part stays in the air or behind: it has no parent. Put the groups `animate rig` lists under `follow` into the spec's `follow`.
+- It moves in another direction than meant: a key without `in` goes along the bone's own axes. Use `"in": "model"` with the axes of `render --ruler`, or read `axes` in the rig.
+- A key seems to do nothing: the bone is `procedural` (the engine moves it), or the mesh it moves is in a body group that is not shown (`--bodygroup`).
+- A hand does not get there: the warning says how many units are missing. Move the target closer, or the body with it.
+- It jumps at the start or the end: `"end": "base"`, or `"loop": true` for a loop.
+- Fingers do not close: `fist` is the most bent pose in the model's own sequences, and some have none. Take the `shape` from a sequence that holds something, or key the fingers.
+
 ## Bundle or deps lists missing files
 
 Read `searched`: those folders and packages were tried, in order. Missing materials usually mean the game is not configured (`games --detect --save`) or the model sits outside its `models/` tree so the folder is not found; run `deps` on `pkg.vpk:models/...` for packaged models. A GMA drops files the Garry's Mod whitelist rejects; they are listed in `skipped`.

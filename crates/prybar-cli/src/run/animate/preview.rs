@@ -12,11 +12,14 @@ pub fn preview(a: &AnimatePreviewArgs, out: &Output) -> Result<u8> {
     }
     let opts = scene::options(&a.look, motion)?;
     out.progress(&format!("drawing {}", a.spec.display()));
-    let done = model::preview(&a.spec, &a.like, &opts, &a.out)?;
+    let done = model::preview(&a.spec.clone().into(), &a.like, &opts, &a.out)?;
     out.emit(&done, |d| {
         let mut s = scene::text(&d.picture);
         for w in &d.made.warnings {
             s += &format!("     warn: {w}\n");
+        }
+        for n in &d.notes {
+            s += &format!("     note: {n}\n");
         }
         s += &super::look::findings(&d.made.checks);
         s

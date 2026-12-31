@@ -1,11 +1,9 @@
-use super::read::spec;
-use super::shared::Shared;
-use super::SequenceMade;
-use crate::model::render::{film, games, pick, seq, written};
+use super::make::add;
+use super::{Animated, SequenceMade, SpecInput};
+use crate::model::render::{film, games, pick, seq, written, Rendered};
 use crate::model::{open, RenderOptions, RenderedFile};
 use crate::texture::Sources;
 use crate::{Result, ServiceError};
-use prybar_anim::Known;
 use prybar_mdl::ModelIr;
 use prybar_render::Take;
 use serde::Serialize;
@@ -20,37 +18,63 @@ pub struct Previewed {
     #[serde(flatten)]
     pub picture: RenderedFile,
     pub made: SequenceMade,
+    /// What reading the model had to say.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<String>,
 }
 
-/// Bakes the spec at `path` on the model `like` and draws it to `out` as
-/// `o` asks. Nothing else is written. `compare` is a
-/// sequence of the model as it is, so the one being replaced can be named.
-pub fn preview(path: &Path, like: &str, o: &RenderOptions, out: &Path) -> Result<Previewed> {
+/// Bakes `spec` on the model `like` and draws it to `out` as `o` asks.
+/// Nothing else is written.
+pub fn preview(spec: &SpecInput, like: &str, o: &RenderOptions, out: &Path) -> Result<Previewed> {
+    let (r, mut made) = drawn(std::slice::from_ref(spec), like, o)?;
+    let picture = written(r?, o, out)?;
+    let (made, notes) = (made.sequences.remove(0), made.notes);
+    Ok(Previewed {
+        picture,
+        made,
+        notes,
+    })
+}
+
+/// Bakes `specs` on the model `like` and draws what the last one makes, as
+/// `o` asks. Writes nothing. `compare` is a sequence of the model as it is,
+/// so the one being replaced can be named. The picture alone fails when the
+/// model has nothing to draw: what was made can still be checked.
+pub fn drawn(
+    specs: &[SpecInput],
+    like: &str,
+    o: &RenderOptions,
+) -> Result<(Result<Rendered>, Animated)> {
     Sources::check_override(o.with.as_deref())?;
     let mut old = open(like)?;
-    let (mut new, spec) = (old.clone(), spec(path)?);
-    let shared = Shared::new(&new, like);
-    let known = shared.whole(&new);
-    let made = shared.add(&mut new, &spec);
-    let (baked, done) = made.map_err(|e| ServiceError::invalid(path.display(), e))?;
-    let made = SequenceMade::new(&Known::new(&known), baked, done);
+    let mut new = old.clone();
+    let made = Animated {
+        notes: old.notes.clone(),
+        sequences: add(&mut new, like, specs)?,
+        project: None,
+        glb: None,
+    };
+    let last = made.sequences.last().map_or("", |m| m.name.as_str());
     let sources = Sources::for_model(like, &games()).with_override(o.with.as_deref());
     let other = (o.motion.compare.as_deref(), o.no_includes);
     let (other, notes) = seq::resolve(&mut old, other, &sources)?;
-    let names = names(&old, other, &made.name);
-    let mut takes = Vec::new();
-    if let Some(sequence) = other {
-        let (ir, name) = (&old, names.0.as_str());
-        takes.push(Take { ir, sequence, name });
+    let names = names(&old, other, last);
+    let new = (&new, pick::sequence(&new, Some(last))?);
+    let takes = takes([(&old, other), new], [&names.0, &names.1]);
+    let mut r = film(like, &takes, o, &sources);
+    match &mut r {
+        Ok(r) => r.report.notes.extend(notes),
+        Err(ServiceError::Invalid { .. }) => {}
+        Err(_) => return r.map(|r| (Ok(r), made)),
     }
-    if let Some(sequence) = pick::sequence(&new, Some(&made.name))? {
-        let (ir, name) = (&new, names.1.as_str());
-        takes.push(Take { ir, sequence, name });
-    }
-    let mut r = film(like, &takes, o, &sources)?;
-    r.report.notes.extend(notes);
-    let picture = written(r, o, out)?;
-    Ok(Previewed { picture, made })
+    Ok((r, made))
+}
+
+fn takes<'a>(of: [(&'a ModelIr, Option<usize>); 2], names: [&'a str; 2]) -> Vec<Take<'a>> {
+    let take = |((ir, sequence), name): ((&'a ModelIr, Option<usize>), &'a str)| {
+        sequence.map(|sequence| Take { ir, sequence, name })
+    };
+    of.into_iter().zip(names).filter_map(take).collect()
 }
 
 /// What to call the compared sequence and the new one: told apart when they
