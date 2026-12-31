@@ -6,3 +6,4 @@ mod packages;
 mod query;
 mod support;
 mod tree;
+mod workshop;

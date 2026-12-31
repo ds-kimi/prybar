@@ -1,4 +1,5 @@
 use super::addons::addons;
+use super::workshop::workshop;
 use super::{skip, Origin, LINK};
 use crate::deps::Skipped;
 use crate::texture::game_vpks;
@@ -42,16 +43,12 @@ impl Place {
 }
 
 /// Everything `game_dir` can load from, in listing order.
-pub fn places(game_dir: &Path, skipped: &mut Vec<Skipped>) -> Result<Vec<Place>> {
+pub fn places(game_dir: &Path, gmod: bool, skipped: &mut Vec<Skipped>) -> Result<Vec<Place>> {
     if !game_dir.is_dir() {
         let at = game_dir.display();
         return Err(ServiceError::NotFound(format!("game folder {at}")));
     }
     let top = children(game_dir).map_err(|e| ServiceError::io(game_dir, e))?;
-    let named = |path: &Path, name: &str| {
-        path.file_name()
-            .is_some_and(|n| n.eq_ignore_ascii_case(name))
-    };
     let content = |p: &PathBuf| CONTENT.iter().any(|c| named(p, c)) && p.is_dir();
     let (links, trees): (Vec<PathBuf>, Vec<PathBuf>) =
         (top.iter().filter(|p| content(p)).cloned()).partition(|p| p.is_symlink());
@@ -66,10 +63,18 @@ pub fn places(game_dir: &Path, skipped: &mut Vec<Skipped>) -> Result<Vec<Place>>
     for dir in top.iter().filter(|p| named(p, "addons") && p.is_dir()) {
         addons(dir, &mut out, skipped);
     }
+    if gmod {
+        workshop(game_dir, &mut out, skipped);
+    }
     out.sort_by(|a, b| (a.origin, &a.container).cmp(&(b.origin, &b.container)));
     // A game folder called `sourceengine` is its own shared folder.
     out.dedup_by(|a, b| a.container == b.container);
     Ok(out)
+}
+
+fn named(path: &Path, name: &str) -> bool {
+    path.file_name()
+        .is_some_and(|n| n.eq_ignore_ascii_case(name))
 }
 
 /// What a folder holds, sorted.

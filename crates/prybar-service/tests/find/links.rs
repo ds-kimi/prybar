@@ -41,3 +41,17 @@ fn an_unreadable_folder_is_skipped() {
         assert_eq!(r.skipped[0].path, shut.to_string_lossy());
     }
 }
+
+#[test]
+fn workshop_items_on_a_missing_drive_are_reported() {
+    let tmp = tempfile::tempdir().unwrap();
+    let steam = tmp.path().join("steamapps");
+    let dir = steam.join("common/GarrysMod/garrysmod");
+    write(&dir, &["gameinfo.txt"]);
+    std::fs::create_dir_all(steam.join("workshop/content")).unwrap();
+    let items = steam.join("workshop/content/4000");
+    symlink(tmp.path().join("drive"), &items).unwrap();
+    let r = find(&dir, "a.mdl");
+    assert_eq!(r.skipped.len(), 1);
+    assert_eq!(r.skipped[0].path, items.to_string_lossy());
+}
