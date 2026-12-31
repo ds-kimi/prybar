@@ -118,7 +118,7 @@ fn cut(path: &[Rigid], time: &Time) -> Vec<Beat> {
             axis: (degrees >= LEAST.degrees && !still(a, b)).then(|| short(axis)),
             away: round(away, 100.0),
             away_degrees: round(away_degrees, 10.0),
-            pace: (!still(a, b)).then(|| Pace::of(&path[a..=b], t, time.fps())),
+            pace: (!still(a, b)).then(|| Pace::of(&path[a..=b], t, &time.steps(a, b))),
         }
     };
     ends.into_iter().map(one).collect()

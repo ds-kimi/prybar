@@ -22,6 +22,7 @@ fn arm() -> ModelIr {
     };
     add(&mut ir, "twist", |p, k| wring(p, (k - 0.5) * 60.0, 0.0));
     add(&mut ir, "bend", |p, k| wring(p, 0.0, 50.0 * k));
+    add(&mut ir, "still", |_, _| ());
     ir
 }
 
@@ -40,6 +41,11 @@ fn a_wrist_twisted_and_bent() {
     assert!(!far(0.2).contains(&wrung));
     let bent = found(&arm(), 0, |p, _| wring(p, 0.0, 60.0));
     assert!(!bent.contains(&wrung), "{bent:?}");
+    // The model itself is held so.
+    let mut ir = arm();
+    add(&mut ir, "idle", |p, _| wring(p, 80.0, 50.0));
+    let like = found(&ir, 0, |p, k| wring(p, 80.0 * held(k, 0.6), 50.0));
+    assert!(!like.contains(&wrung), "{like:?}");
 }
 
 #[test]
@@ -56,4 +62,12 @@ fn a_turn_at_one_speed() {
     assert!(!turn(0, 0.0, |k| k * k * (3.0 - 2.0 * k)));
     assert!(!turn(1, 0.0, |k| k));
     assert!(!turn(0, 300.0, |k| k));
+    // One stretch that may be does not hide one that may not.
+    let thrown = found(&arm(), 0, |p, k| {
+        let (fall, spin) = ((k - 0.5).min(0.0) + 0.5, (k - 0.5).max(0.0));
+        p[6].quat = Quat::from_rotation_x(20.0 * fall + 16.0 * spin).to_array();
+        p[6].position[2] -= 300.0 * fall * fall;
+    });
+    let told = thrown.iter().filter(|f| f.0 == Check::EvenSpeed);
+    assert_eq!(told.count(), 1, "{thrown:?}");
 }

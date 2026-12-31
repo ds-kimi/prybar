@@ -31,12 +31,14 @@ pub struct Shape {
 }
 
 impl Pace {
-    /// Units and degrees count as they do for the beats, by `t`.
-    pub(super) fn of(path: &[Rigid], t: Tolerance, fps: f64) -> Self {
-        let steps: Vec<f64> = path.windows(2).map(|w| t.over(&w[0], &w[1])).collect();
+    /// Units and degrees count as they do for the beats, by `t`. Each step
+    /// has its own `seconds`: the last one of a thinned clip is shorter.
+    pub(super) fn of(path: &[Rigid], t: Tolerance, seconds: &[f64]) -> Self {
+        let steps = path.windows(2).zip(seconds);
+        let steps: Vec<f64> = steps.map(|(w, s)| t.over(&w[0], &w[1]) / s).collect();
         let way = path.windows(2).map(|w| off(&w[0], &w[1]));
         let way = way.fold((0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1));
-        let seconds = steps.len().max(1) as f64 / fps;
+        let seconds: f64 = seconds.iter().sum();
         Pace {
             units_per_second: round(way.0 / seconds, 10.0),
             degrees_per_second: round(way.1 / seconds, 1.0),

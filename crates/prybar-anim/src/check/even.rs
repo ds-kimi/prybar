@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+
 use glam::DVec3;
 
 use super::{found, Check, Finding};
@@ -25,10 +27,12 @@ pub fn even(k: &Known, clip: &Clip, _: Option<usize>) -> Vec<Finding> {
         let turns: Vec<f64> = turns
             .map(|w| angle(w[0].rot.conjugate() * w[1].rot))
             .collect();
-        let long = |e: (f64, f64, f64)| {
-            let (a, b, far) = stretch(&turns, e.0);
-            let enough = far >= e.1 && (b - a) as f64 / clip.fps >= e.2;
-            (enough && !flies(&free[a..=b], clip.fps)).then_some((a, far))
+        let long = |(share, least, seconds): (f64, f64, f64)| {
+            let mut all = stretches(&turns, share);
+            all.retain(|&(a, b, far)| far >= least && (b - a) as f64 / clip.fps >= seconds);
+            all.retain(|&(a, b, _)| !flies(&free[a..=b], clip.fps));
+            let most = all.into_iter().max_by(|a, b| a.2.total_cmp(&b.2))?;
+            Some((most.0, most.2))
         };
         if let Some((a, far)) = EVEN.into_iter().find_map(long) {
             let what = (Check::EvenSpeed, (i, a));
@@ -38,24 +42,35 @@ pub fn even(k: &Known, clip: &Clip, _: Option<usize>) -> Vec<Finding> {
     out
 }
 
-/// The steps `a..b` that go furthest while none is slower than `share` of the
-/// fastest, and how far.
-fn stretch(steps: &[f64], share: f64) -> (usize, usize, f64) {
-    let mut best = (0, 0, 0.0);
-    for a in 0..steps.len() {
-        let (mut low, mut high, mut far) = (f64::MAX, 0.0f64, 0.0);
-        for (b, &s) in steps.iter().enumerate().skip(a) {
-            (low, high) = (low.min(s), high.max(s));
-            if low < share * high {
-                break;
-            }
-            far += s;
-            if far > best.2 {
-                best = (a, b + 1, far);
-            }
+/// All steps `a..b`, as long as can be, of which none is slower than `share`
+/// of the fastest, and how far they go. The slowest and the fastest so far
+/// are kept in order, so a long clip costs no more than its length.
+fn stretches(steps: &[f64], share: f64) -> Vec<(usize, usize, f64)> {
+    let (mut low, mut high) = (VecDeque::new(), VecDeque::new());
+    let (mut out, mut a, mut far) = (Vec::new(), 0, 0.0);
+    for (b, &s) in steps.iter().enumerate() {
+        while low.back().is_some_and(|&i: &usize| steps[i] >= s) {
+            low.pop_back();
         }
+        while high.back().is_some_and(|&i: &usize| steps[i] <= s) {
+            high.pop_back();
+        }
+        low.push_back(b);
+        high.push_back(b);
+        let whole = (a, b, far);
+        while steps[low[0]] < share * steps[high[0]] {
+            far -= steps[a];
+            a += 1;
+            low.pop_front_if(|i| *i < a);
+            high.pop_front_if(|i| *i < a);
+        }
+        if a > whole.0 {
+            out.push(whole);
+        }
+        far += s;
     }
-    best
+    out.push((a, steps.len(), far));
+    out
 }
 
 /// What is thrown keeps its turn: it falls, faster by the same all the way.

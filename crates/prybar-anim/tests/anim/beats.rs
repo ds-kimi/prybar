@@ -75,4 +75,7 @@ fn the_last_frame_of_a_long_clip_counts() {
     let b = beats(&known, &Clip::of(&ir, 2).unwrap(), "long", &[]);
     let end = b.parts[0].beats.last().unwrap();
     assert_eq!((b.frames, end.span.frames[1], b.returns), (602, 601, false));
+    // 9 units in the one frame between the last two, not in two.
+    let speed = end.pace.unwrap().units_per_second;
+    assert!((speed - 270.0).abs() < 1.0, "{speed}");
 }

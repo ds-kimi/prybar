@@ -4,7 +4,7 @@ use glam::DVec3;
 const PIECES: usize = 24;
 
 /// The place `k` of the way along a smooth curve through `points`, at even
-/// speed however far apart they are.
+/// speed however far apart they are. Before 0 and after 1 it goes straight on.
 pub fn along(points: &[DVec3], k: f64) -> DVec3 {
     let mut fine: Vec<DVec3> = points.first().copied().into_iter().collect();
     for i in 1..points.len() {
@@ -16,9 +16,11 @@ pub fn along(points: &[DVec3], k: f64) -> DVec3 {
         fine.extend((1..=PIECES).map(piece));
     }
     let steps = || fine.windows(2).map(|w| (w[0], w[1], w[0].distance(w[1])));
-    let mut left = steps().map(|s| s.2).sum::<f64>() * k.clamp(0.0, 1.0);
-    for (a, b, long) in steps() {
-        if left <= long && long > 0.0 {
+    let real = || steps().filter(|s| s.2 > 0.0);
+    let mut left = real().map(|s| s.2).sum::<f64>() * k;
+    let last = real().count().saturating_sub(1);
+    for (i, (a, b, long)) in real().enumerate() {
+        if left <= long || i == last {
             return a.lerp(b, left / long);
         }
         left -= long;

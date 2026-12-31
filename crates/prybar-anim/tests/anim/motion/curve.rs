@@ -23,6 +23,22 @@ fn handles_shape_the_way() {
     assert!((far[10] - 10.0).abs() < 1e-4 && far[0].abs() < 1e-4);
 }
 
+/// A way through places goes straight on past its ends.
+#[test]
+fn a_path_can_go_too_far() {
+    let b = made(
+        "\"seconds\": 1, \"fps\": 10, \"keys\": [{\"t\": 1, \"bone\": \"gun\", \"at\": [12, -10, 3], \
+         \"through\": [[7, -10, 3]], \"ease\": [0.3, -0.6, 0.4, 1.5]}]",
+    )
+    .unwrap();
+    let x: Vec<f32> = (0..11).map(|f| at(&b, f, 0).0.x).collect();
+    assert!(
+        x.iter().any(|x| *x < 1.7) && x.iter().any(|x| *x > 12.3),
+        "{x:?}"
+    );
+    assert!((x[10] - 12.0).abs() < 1e-3);
+}
+
 #[test]
 fn wrong_ones_are_told() {
     let bad = |ease: &str, want: &[&str]| {
