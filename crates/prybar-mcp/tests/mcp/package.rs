@@ -1,5 +1,6 @@
 use super::client::{call, connect};
 use super::model::model;
+use super::stdio::ask;
 use serde_json::json;
 
 #[tokio::test]
@@ -63,4 +64,24 @@ async fn pack_gma_without_addon_json_names_the_file() {
     let (err, v) = call(&c, "pack_package", args).await;
     assert!(err && v["kind"] == "usage", "{v}");
     assert!(v["error"].as_str().unwrap().contains("addon.json"));
+}
+
+#[test]
+fn find_files_returns_refs_the_model_tools_take() {
+    let tmp = tempfile::tempdir().unwrap();
+    let game = tmp.path().join("garrysmod");
+    model(&game, "crate");
+    model(&game.join("addons/pack"), "crate");
+    let config = tmp.path().join("config.toml");
+    let toml = format!("[[games]]\nname = \"t\"\ngame_dir = {:?}\n", game);
+    std::fs::write(&config, toml).unwrap();
+    let args = json!({ "game": "t", "query": "CRATE", "ext": "mdl" });
+    let v = ask(&config, "find_files", args);
+    assert_eq!(v["total"], 2, "{v}");
+    assert_eq!(v["hits"][0]["origin"], "game_folder", "{v}");
+    assert_eq!(v["hits"][1]["addon"], "pack", "{v}");
+    let model = json!({ "model": v["hits"][1]["ref"] });
+    assert_eq!(ask(&config, "inspect_model", model)["version"], 49);
+    let blank = ask(&config, "find_files", json!({ "game": "t", "query": " " }));
+    assert_eq!(blank["kind"], "usage", "{blank}");
 }

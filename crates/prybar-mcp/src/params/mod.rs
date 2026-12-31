@@ -17,7 +17,7 @@ pub use deps::{BundleArgs, DepsArgs};
 pub use external::{CompileArgs, PublishArgs, ViewArgs};
 pub use import::ImportArgs;
 pub use model::{DecompileArgs, ExportArgs, InspectArgs};
-pub use package::{ListArgs, PackArgs, UnpackArgs};
+pub use package::{FindArgs, ListArgs, PackArgs, UnpackArgs};
 pub use scene::{MeasureArgs, RenderArgs};
 pub use skin::{ApplySkinsArgs, EditSkinFileArgs, ExtractSkinsArgs, ListSkinsArgs, SkinStatusArgs};
 pub use texture::{EncodeTextureArgs, TextureInfoArgs};

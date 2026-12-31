@@ -22,6 +22,8 @@ When nothing was decompiled, exported or imported the run exits with the failure
 | Message | Cause and fix |
 |---|---|
 | ``unknown game `X` `` | no game of that name; run `games`, then `games --detect --save` |
+| `query is empty: give part of a file name, or a wildcard` | `find` / `find_files` needs something to look for; to see everything in one package use `list` |
+| `limit: N is over 5000; narrow the query instead` | `find` / `find_files` returns at most 5000 hits (`total` counts all): use a longer word, a wildcard or `ext` |
 | ``game `X` has no studiomdl path configured`` (or `hlmv`) | edit the config file by hand or run `games --detect --save`; MCP `config_set` cannot set tool paths |
 | `<field>: `V` is not an absolute local path` | MCP paths must be absolute; UNC and device paths are refused |
 | `<field>: expected a path of 1 to N bytes` | empty or oversized path |
@@ -117,7 +119,7 @@ Entries in `case_collisions` differ only in letter case: on Windows the last one
 
 ### not_found (3)
 
-`not found: no .glb, .gltf or .blend matches <arg>` (`import`): the folder or wildcard holds none (`-r` for subfolders). `not found: <path>`: the model, package, QC, spec or the inner entry of `pkg:inner` does not exist. Use `list --filter` to see the real entry names. Also `not found: materials/<name>.vtf` (`texture --material`: no search root holds it; configure the game with `games --detect --save`), `not found: <file> is not a work file of <dir>` (`skin replace`, `skin revert`, `edit_skin_file`: name a PNG listed in `skin.json`, such as `skin0/body.png`, not a `_uv.png` template or another file) and `not found: Workshop item N among your items` (`workshop item`: wrong id or game, or not your item).
+`not found: no .glb, .gltf or .blend matches <arg>` (`import`): the folder or wildcard holds none (`-r` for subfolders). `not found: game folder <dir>` (`find`, `find_files`): the configured `game_dir` is gone, for example the game was uninstalled; run `games --detect --save` or fix the game with `config_set`. `not found: <path>`: the model, package, QC, spec or the inner entry of `pkg:inner` does not exist. Use `list --filter` to see the real entry names. Also `not found: materials/<name>.vtf` (`texture --material`: no search root holds it; configure the game with `games --detect --save`), `not found: <file> is not a work file of <dir>` (`skin replace`, `skin revert`, `edit_skin_file`: name a PNG listed in `skin.json`, such as `skin0/body.png`, not a `_uv.png` template or another file) and `not found: Workshop item N among your items` (`workshop item`: wrong id or game, or not your item).
 
 ### invalid_input (4)
 

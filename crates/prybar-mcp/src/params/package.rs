@@ -12,6 +12,18 @@ pub struct ListArgs {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct FindArgs {
+    /// Name of a configured game (see `games_list`), not a folder.
+    pub game: String,
+    /// Part of a path, e.g. `oildrum`, or with `*` or `?` a pattern over the whole path, e.g. `models/*drum*.mdl`. Case and slash direction do not matter.
+    pub query: String,
+    /// Only files with this extension, e.g. `mdl` or `vtf`.
+    pub ext: Option<String>,
+    /// Maximum hits returned (default 200, at most 5000). `total` always counts every match.
+    pub limit: Option<usize>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct UnpackArgs {
     /// Absolute path of the package to extract.
     pub package: String,

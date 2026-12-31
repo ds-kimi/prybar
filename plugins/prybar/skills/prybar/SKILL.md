@@ -10,6 +10,7 @@ Source engine modding toolkit: CLI `prybar` and MCP server `prybar-mcp`. Prefer 
 ## When to use
 
 - Turn a `.mdl` (+ `.vvd`, `.vtx`, `.phy`, `.ani`) into editable QC, SMD, VTA, VRD. Vampire: Bloodlines (MDL 2531) needs only the `.dx80.vtx` next to it.
+- Find a file by name in everything a configured game loads.
 - List, extract or build `.vpk` / `.gma` packages; read `.apk` and `.hfs`.
 - Compile a QC with the game's studiomdl; open a model in hlmv.
 - Publish or update a Steam Workshop item; list, search and sort your items, read an item's stats and version history.
@@ -19,6 +20,7 @@ Source engine modding toolkit: CLI `prybar` and MCP server `prybar-mcp`. Prefer 
 
 ## Workflow
 
+0. Do not know which package holds the file ("the oil drum")? `find <word> -g <game> [--ext mdl]` (MCP `find_files`) searches the game folder, VPKs, addons and GMod Workshop items; pass a hit's `ref` to the next commands. Several hits for one path are not ranked.
 1. `inspect` the model: version and which companions exist.
 2. `decompile` to an output folder (one subfolder per model, mirroring the source tree; `$includemodel` models come along, see `included_from` and `warnings`; `--flat`, `--no-includes`).
 2b. To view a model elsewhere, `export` it to glTF instead (`export <inputs> -o <dir> [--format glb|gltf] [--units meters|source] [--lods] [--no-animations] [--all-sequences] [--physics] [--no-includes]`; MCP `export_model`): `.glb` with skeleton, textures, skins, animations (a player model's shared `m_anm`/`f_anm`/`z_anm` ones included, see `included`) and morph targets, attachments as `attachment:<name>` empties, with `--physics` the collision model as a mesh `collision`; read `notes` for missing textures (pink/black checker).

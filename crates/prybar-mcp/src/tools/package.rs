@@ -1,7 +1,8 @@
 use crate::guard;
-use crate::params::{ListArgs, PackArgs, UnpackArgs};
+use crate::params::{FindArgs, ListArgs, PackArgs, UnpackArgs};
 use crate::reply::{blocking, failure};
 use crate::server::Prybar;
+use prybar_service::find::{self, FindRequest};
 use prybar_service::ops::{self, PackRequest};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::CallToolResult;
@@ -12,6 +13,20 @@ const MAX_LIMIT: usize = 5000;
 
 #[tool_router(router = package_router, vis = "pub(crate)")]
 impl Prybar {
+    #[tool(
+        description = "Find files by name in everything a configured game can load: its folder, VPKs, addons and, for Garry's Mod, Workshop items. Use it first when you do not know which package holds a file. A plain word matches anywhere in the path. Pass a hit's `ref` to the other tools (model tools take the `.mdl` ones). Several hits for one path are not ranked: do not assume which one the game loads. `skipped` lists what could not be read.",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn find_files(&self, Parameters(a): Parameters<FindArgs>) -> CallToolResult {
+        let req = FindRequest {
+            game: a.game,
+            query: a.query,
+            ext: a.ext,
+            limit: a.limit.unwrap_or(find::DEFAULT_LIMIT),
+        };
+        blocking(move || find::find(&req)).await
+    }
+
     #[tool(
         description = "List the files in a VPK, GMA, APK or HFS package, sorted by path, with sizes. Use `filter` to narrow big game VPKs; `total` and `total_bytes` count every match even when `truncated`.",
         annotations(read_only_hint = true, open_world_hint = false)
