@@ -39,6 +39,9 @@ Copy this list and tick it off.
 - **Fast things are fast**: a blow, a slide, a hit take 1 to 3 frames.
 - **The end settles**: back in the base pose at about 90 % of the time, the rest nearly still.
 - **Out of the picture is a tool.** An empty magazine falls out of view, the hand comes back with "another" one. Same bone.
+- **Turn the work towards the eye.** The player sees a pistol from behind and above, so the arm hides the well, the base and the falling magazine. Tip the opening 15 to 45 degrees towards the free hand and lift the weapon before something goes in or out.
+- **A wait is not a hold.** While the other hand is out of the picture, let the weapon sink, tip and come up again to meet it. Compare the total turn and the still time with the reference: the own reload of the Glock used below turns it by 260 degrees in all and leaves it still for 5 % of the time.
+- **A mistake reads in five parts**: a contact beside the goal that stops dead, a knock through both hands on that frame, 0.1 to 0.2 s of nothing, a short way back with a new angle on both sides, then the same move again, harder. Find where the parts touch first (`--focus` on the edge, from the side); one that slides in anyway looks like a glitch.
 
 ## Timing and weight
 
@@ -83,6 +86,7 @@ after    580  1050  1210  1360  1490  1090  1080  1210   840   680   450
 - **Taking something**: the reach to it needs `"from"` and `"till"` at the same moment, the moment its `follow` to the hand starts. With no `till` it is a circle, which is an error.
 - **"stays 2.5 units short of its goal"** means that the hand does not touch what it takes, and carries it at a distance. Move the goal closer to the shoulder.
 - **`till` goes back in its own `blend`**, 0.15 s if you give none: an arm that drops like a stone. For a slow way home leave `till` out and end with `"like": {"sequence": "idle", "frame": 0}` and a `blend` of 0.4 to 0.6.
+- **A hand that changes sides goes through the weapon** halfway, as its way is straight. Give it a place 4 units out to the side on the way there and on the way back, and look at the cells between.
 - **How a hand is turned**: say it with `face`, not with a `turn` you guess. The rig gives `fingers` and `palm` of each hand in its own axes (`limbs`). On a ValveBiped they are `x` and `-y`, so `"face": [{"axis": "x", "to": "-y"}, {"axis": "-y", "to": "z"}]` points the fingers to the front with the palm up. The first is exact, the second as near as can be, so put first what matters most.
 - **A key that moves nothing**: the part you see may not hang on that bone, or hang there only in another choice of a body group. `problems` says so. Look with `--bodygroup`.
 - **An elbow that `jump`s** went through where the arm cannot be. Move the place on the way out to the side by a few units, until the check is quiet.
