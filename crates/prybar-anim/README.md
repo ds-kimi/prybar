@@ -140,8 +140,8 @@ disk: `Bvh::parse` the file and put it in `spec.base.clip`.
   rest nobody can stand in is set right, or refused with what to do.
 - A back or neck with more or fewer joints is spread evenly.
 - It starts in the middle of the model, to its front. Feet are where the file
-  has them, in the size of these legs; while one stands it is held in place
-  (not when it glides on for more than 15 % of the leg), and the hips give way
+  has them, in the size of these legs; while one stands flat it is held in
+  place (not when it glides on for more than 15 % of the leg), and the hips give way
   by up to 3 % so straight legs reach.
 - Bones that share the turn of a hand get their part of it, unless `map` gives
   them a joint. Fingers and all

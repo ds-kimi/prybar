@@ -1,7 +1,7 @@
 use glam::{DQuat, DVec3};
 
 use super::contact::pin;
-use super::ground::ground;
+use super::ground::{flat, ground};
 use crate::math::Rigid;
 use crate::retarget::size::hips;
 use crate::retarget::work::Work;
@@ -23,12 +23,15 @@ impl Track {
             .map(|side| -> Vec<DVec3> { poses.iter().map(|p| here(p[foot(side)].pos)).collect() });
         let mut way: Vec<DVec3> = poses.iter().map(|p| here(hips(p, &w.joints))).collect();
         let (at, first) = (hips(&w.ours.pose, &w.body), way[0]);
-        let up = w.ankle - ground(w, poses, &feet, fps);
+        let flat = flat(w, poses);
+        let up = w.ankle - ground(w.long, &flat, &feet, fps);
         let move_by = (at - first).with_z(up);
         for p in way.iter_mut().chain(feet.iter_mut().flatten()) {
             *p += move_by;
         }
-        feet.iter_mut().for_each(|f| pin(f, (w.ankle, w.long), fps));
+        for (path, flat) in feet.iter_mut().zip(&flat) {
+            pin(path, flat, (w.ankle, w.long), fps);
+        }
         let travel = (way[way.len() - 1] - way[0]).with_z(0.0);
         Track {
             hips: way,

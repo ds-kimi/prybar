@@ -35,7 +35,7 @@ fn who_kneels_later_stands_on_the_ground_before() {
         false => {
             let back = turn(DVec3::X, 90.0);
             let turns = ["LeftShin", "RightShin", "LeftFoot", "RightFoot"];
-            (DVec3::Y * 41.5, turns.map(|j| (j, back)).to_vec())
+            (DVec3::Y * 44.0, turns.map(|j| (j, back)).to_vec())
         }
     };
     let ir = person(true);

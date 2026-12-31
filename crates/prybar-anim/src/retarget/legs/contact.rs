@@ -9,11 +9,12 @@ const DRIFT: f64 = 0.15;
 const SHORT: f64 = 0.1;
 const BLEND: f64 = 0.15;
 
-/// Holds a foot in one place while it stands. `ground` is how high the ankle
-/// is then, `long` the leg.
-pub fn pin(path: &mut [DVec3], (ground, long): (f64, f64), fps: f64) {
+/// Holds a foot in one place while it stands. `flat` tells in which frames it
+/// is turned as if it did: that of somebody who kneels is as low, but on its
+/// toes. `ground` is how high the ankle is then, `long` the leg.
+pub fn pin(path: &mut [DVec3], flat: &[bool], (ground, long): (f64, f64), fps: f64) {
     let mut held = Vec::new();
-    for (from, till) in stands(path, (ground, long), fps) {
+    for (from, till) in stands(path, flat, (ground, long), fps) {
         let sum: DVec3 = path[from..=till].iter().sum();
         let mut place = sum / (till - from + 1) as f64;
         place.z = ground;
@@ -51,17 +52,20 @@ fn toward(near: [Option<(usize, usize, DVec3)>; 2], own: &[DVec3], i: usize, rea
 }
 
 /// First and last frames of each time a foot stands.
-fn stands(path: &[DVec3], (ground, long): (f64, f64), fps: f64) -> Vec<(usize, usize)> {
-    let slow = SLOW * long / fps;
-    let still = |i: usize| {
-        let near = path[i.saturating_sub(1)..path.len().min(i + 2)].windows(2);
-        (path[i].z - ground).abs() < LOW * long
-            && near
-                .into_iter()
-                .all(|w| (w[1] - w[0]).with_z(0.0).length() < slow)
+fn stands(
+    path: &[DVec3],
+    flat: &[bool],
+    (ground, long): (f64, f64),
+    fps: f64,
+) -> Vec<(usize, usize)> {
+    let over = |a: DVec3, b: DVec3| (a - b).with_z(0.0).length();
+    let still = |i: &usize| {
+        let mut near = path[i.saturating_sub(1)..path.len().min(i + 2)].windows(2);
+        let low = (path[*i].z - ground).abs() < LOW * long;
+        flat[*i] && low && near.all(|w| over(w[1], w[0]) < SLOW * long / fps)
     };
     let mut out: Vec<(usize, usize)> = Vec::new();
-    for i in (0..path.len()).filter(|&i| still(i)) {
+    for i in (0..path.len()).filter(still) {
         match out.last_mut() {
             // One frame that jitters is no step.
             Some(last) if i - last.1 <= 2 => last.1 = i,
@@ -71,7 +75,7 @@ fn stands(path: &[DVec3], (ground, long): (f64, f64), fps: f64) -> Vec<(usize, u
     // One that glides on slowly is meant to.
     let near = |s: &(usize, usize)| {
         let mut all = path[s.0..=s.1].iter();
-        all.all(|p| (*p - path[s.0]).with_z(0.0).length() < DRIFT * long)
+        all.all(|p| over(*p, path[s.0]) < DRIFT * long)
     };
     out.retain(|s| (s.1 - s.0) as f64 >= SHORT * fps && near(s));
     out
