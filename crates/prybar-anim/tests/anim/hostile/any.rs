@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 // limits: allow fns -- one generator per part of a spec
-use prybar_anim::spec::{Ease, Follow, Keep, Key};
+use prybar_anim::spec::{Ease, Follow, Hand, Keep, Key, Like, Reach, Shape};
 
 fn name() -> impl Strategy<Value = String> {
     let known = [
@@ -58,6 +58,58 @@ fn follow() -> impl Strategy<Value = Follow> {
         seat,
         keep: Keep::Motion,
     })
+}
+
+fn reach() -> impl Strategy<Value = Reach> {
+    let place = prop::option::of(prop::array::uniform3(number()));
+    let time = || prop::option::of(number());
+    let reach = (name(), name(), place, time(), time(), time(), number());
+    reach.prop_map(|(root, to, at, from, till, blend, n)| Reach {
+        bone: "L Hand".into(),
+        root: (n > 0.5).then_some(root),
+        to: Some(to),
+        at,
+        by: at,
+        like: (at.is_none() && n > 0.3).then_some(Like {
+            t: Some(n - 0.3),
+            ..Like::default()
+        }),
+        through: at.into_iter().collect(),
+        point: at,
+        roll: n * 100.0,
+        from,
+        till,
+        blend,
+        ..Reach::default()
+    })
+}
+
+fn hand() -> impl Strategy<Value = Hand> {
+    let like = |t| {
+        Shape::Like(Like {
+            sequence: Some("work".into()),
+            frame: None,
+            t: Some(t),
+        })
+    };
+    let shape = prop_oneof![
+        Just(Shape::Open),
+        Just(Shape::Fist),
+        number().prop_map(like)
+    ];
+    (number(), name(), shape).prop_map(|(t, bone, shape)| Hand {
+        t,
+        bone,
+        shape,
+        ..Hand::default()
+    })
+}
+
+pub fn limbs() -> impl Strategy<Value = (Vec<Reach>, Vec<Hand>)> {
+    (
+        prop::collection::vec(reach(), 0..3),
+        prop::collection::vec(hand(), 0..2),
+    )
 }
 
 pub fn lists() -> impl Strategy<Value = (Vec<Key>, Vec<Follow>)> {

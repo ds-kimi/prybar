@@ -1,5 +1,6 @@
-use glam::{DQuat, DVec3, Quat, Vec3};
-use prybar_mdl::ir::Pose;
+// limits: allow fns -- the type and what it is read from
+use glam::{DQuat, DVec3, Mat3, Quat, Vec3};
+use prybar_mdl::ir::{Mat3x4, Pose};
 
 use super::slerp;
 
@@ -64,5 +65,17 @@ impl From<Pose> for Rigid {
                 DQuat::IDENTITY
             },
         }
+    }
+}
+
+/// An attachment on its bone.
+impl From<Mat3x4> for Rigid {
+    fn from(m: Mat3x4) -> Self {
+        let column = |c: usize| Vec3::new(m[0][c], m[1][c], m[2][c]);
+        let turn = Mat3::from_cols(column(0), column(1), column(2));
+        Rigid::from(Pose {
+            position: column(3).to_array(),
+            quat: Quat::from_mat3(&turn).to_array(),
+        })
     }
 }

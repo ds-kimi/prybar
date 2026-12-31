@@ -2,8 +2,11 @@ use prybar_mdl::ir::{Bone, ModelIr};
 
 use super::base::Base;
 use super::hold::Taken;
+use super::key::{tracks, Track};
 use super::names::Names;
-use super::track::{tracks, Track};
+use super::reach::{self, Limb};
+use super::settle::Closing;
+use super::shape::{self, Fingers};
 use crate::spec::End;
 use crate::{Error, Spec, MAX_FPS, MAX_FRAMES, MAX_SECONDS};
 
@@ -16,6 +19,10 @@ pub struct Plan<'a> {
     pub length: Length,
     pub tracks: Vec<Track>,
     pub taken: Vec<Taken>,
+    pub limbs: Vec<Limb>,
+    pub hands: Vec<Fingers>,
+    /// What the end lacks, once that is known.
+    pub closing: Option<Closing>,
     pub looping: bool,
     pub end: End,
     pub warnings: Vec<String>,
@@ -42,8 +49,13 @@ impl<'a> Plan<'a> {
             })
         };
         let driven: Vec<String> = ir.bones.iter().zip(&tracks).filter_map(driven).collect();
+        let mut warnings: Vec<String> = base.travels().into_iter().chain(driven).collect();
+        let model = (ir, &base, length.seconds);
         Ok(Plan {
-            warnings: base.travels().into_iter().chain(driven).collect(),
+            limbs: reach::all(spec, model, &names)?,
+            hands: shape::all(spec, (ir, length.seconds), &names, &mut warnings)?,
+            warnings,
+            closing: None,
             taken: Taken::all(spec, &names, length.seconds)?,
             bones: &ir.bones,
             base,

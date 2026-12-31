@@ -1,12 +1,16 @@
 use super::order::order;
 use super::{Hold, Taken};
-use crate::bake::frames::{on_parents, place};
+use crate::bake::frames::place;
+use crate::bake::local::on_parents;
 use crate::bake::plan::Plan;
+use crate::bake::reach::{Limb, Limbs};
 use crate::Error;
 
 /// Who holds each bone at the time reached so far.
 pub struct Holds {
     pub now: Vec<Option<Hold>>,
+    /// What each limb does.
+    pub limbs: Limbs,
     /// The bones in the order to place them.
     pub order: Vec<usize>,
     /// Which `follow` entry each hold is.
@@ -20,6 +24,7 @@ impl Holds {
     /// when a key has the holder elsewhere at once.
     pub fn new(plan: &Plan<'_>) -> Result<Self, Error> {
         let mut times: Vec<f64> = plan.taken.iter().flat_map(|f| [f.from, f.till]).collect();
+        times.extend(plan.limbs.iter().flat_map(Limb::times));
         times.retain(|t| t.is_finite() && *t > 0.0);
         times.sort_by(|a, b| b.total_cmp(a));
         times.dedup();
@@ -32,8 +37,10 @@ impl Holds {
             Some(Hold::new(Some(f), (i, &plan.bones[i]), (&base, &base), 0.0))
         };
         let now: Vec<_> = entry.iter().enumerate().map(hold).collect();
+        let limbs = Limbs::new(plan, &base);
         Ok(Holds {
-            order: order(plan, &now, 0.0)?,
+            order: order(plan, (&now, &limbs.now), 0.0)?,
+            limbs,
             entry,
             now,
             times,
@@ -51,7 +58,7 @@ impl Holds {
 
     /// Bones change hands where they are, so nothing jumps.
     fn change(&mut self, plan: &Plan<'_>, t: f64) -> Result<(), Error> {
-        let mut placed = None;
+        let placed = place(plan, self, t);
         let mut next = self.now.clone();
         for (i, bone) in plan.bones.iter().enumerate() {
             let entry = active(plan, i, t);
@@ -59,15 +66,13 @@ impl Holds {
                 continue;
             }
             self.entry[i] = entry;
-            let placed = placed.get_or_insert_with(|| place(plan, self, t));
-            // Before its keys: they stay on top, whoever holds it.
-            let mut world = placed.world.clone();
-            world[i] = placed.carried[i];
             let f = entry.map(|e| &plan.taken[e]);
+            let world = placed.taken(i, f.is_some());
             next[i] = Some(Hold::new(f, (i, bone), (&world, &placed.base), t));
         }
         self.now = next;
-        self.order = order(plan, &self.now, t)?;
+        self.limbs.change(plan, (&placed.world, &placed.own), t);
+        self.order = order(plan, (&self.now, &self.limbs.now), t)?;
         Ok(())
     }
 }

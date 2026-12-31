@@ -1,7 +1,9 @@
 use glam::DVec3;
 
-use super::names::{Names, Space};
-use crate::spec::{Ease, End, Key};
+use super::point::{close, Point};
+use crate::bake::names::{Names, Space};
+use crate::bake::plan::inside;
+use crate::spec::Key;
 use crate::{Error, Spec};
 
 /// What a key asks for, once its bones are found. `None` as a space is
@@ -13,13 +15,6 @@ pub enum Ask {
     Move(DVec3, Option<Space>),
     At(DVec3, Space),
     Turn(Vec<(DVec3, f64)>, Option<Space>),
-}
-
-#[derive(Debug, Clone)]
-pub struct Point {
-    pub t: f64,
-    pub ease: Ease,
-    pub ask: Ask,
 }
 
 /// The keys of one bone in order of time. Moves and turns go their own
@@ -36,7 +31,7 @@ pub fn tracks(spec: &Spec, names: &Names<'_>, seconds: f64) -> Result<Vec<Track>
     for (i, k) in spec.keys.iter().enumerate() {
         let at = format!("keys[{i}]");
         let bone = names.bone(&format!("{at}.bone"), &k.bone)?;
-        let t = super::plan::inside(&format!("{at}.t"), k.t, seconds)?;
+        let t = inside(&format!("{at}.t"), k.t, seconds)?;
         let space = k.space.as_deref();
         let space = space.map(|s| space_of((&at, s), names, bone)).transpose()?;
         let (moves, turns) = asks(k, space);
@@ -51,6 +46,8 @@ pub fn tracks(spec: &Spec, names: &Names<'_>, seconds: f64) -> Result<Vec<Track>
                 t,
                 ease: k.ease,
                 ask,
+                point: DVec3::from_array(k.point.unwrap_or_default()),
+                through: k.through.iter().copied().map(DVec3::from_array).collect(),
             });
         }
     }
@@ -80,25 +77,4 @@ fn asks(k: &Key, space: Option<Space>) -> (Option<Ask>, Option<Ask>) {
         .collect();
     let turn = (!k.turn.is_empty()).then_some(Ask::Turn(turns, space));
     (by.or(at), turn)
-}
-
-/// Adds the ends nobody wrote: from the base pose, and back to it or to
-/// the start when the spec says so.
-fn close(list: &mut Vec<Point>, spec: &Spec, seconds: f64) {
-    list.sort_by(|a, b| a.t.total_cmp(&b.t));
-    let point = |t, ask| Point {
-        t,
-        ease: Ease::InOut,
-        ask,
-    };
-    let Some(first) = list.first() else { return };
-    if first.t > 0.0 {
-        list.insert(0, point(0.0, Ask::Nothing));
-    }
-    let open = list.last().is_some_and(|p| p.t < seconds);
-    if open && spec.end == End::Base {
-        list.push(point(seconds, Ask::Nothing));
-    } else if open && spec.looping {
-        list.push(point(seconds, list[0].ask.clone()));
-    }
 }

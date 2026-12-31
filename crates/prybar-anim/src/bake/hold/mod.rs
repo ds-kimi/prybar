@@ -2,6 +2,7 @@
 
 mod change;
 mod order;
+mod rows;
 mod taken;
 
 pub use change::Holds;
@@ -10,7 +11,7 @@ pub use taken::Taken;
 use prybar_mdl::ir::Bone;
 use prybar_scene::pose::parent;
 
-use super::ease::eased;
+use super::key::eased;
 use super::names::Space;
 use crate::math::Rigid;
 use crate::spec::{Ease, Keep};

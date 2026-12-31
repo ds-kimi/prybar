@@ -6,6 +6,7 @@ mod deliver;
 mod errors;
 mod given;
 mod hostile;
+mod limb;
 mod model;
 mod motion;
 mod rig;

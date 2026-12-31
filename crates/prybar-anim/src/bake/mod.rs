@@ -6,21 +6,23 @@
 //! follows it.
 
 mod base;
-mod ease;
+mod finish;
 mod frames;
 mod hold;
+mod key;
+mod local;
 mod names;
-mod offset;
 mod plan;
+mod reach;
 mod settle;
+mod shape;
 mod stored;
-mod track;
 
 use glam::DQuat;
 use prybar_mdl::ir::{ModelIr, Pose};
 
 use crate::{math::Rigid, Error, Spec, MAX_BONES};
-use frames::under_parents;
+use local::under_parents;
 use plan::Plan;
 
 /// An animation ready to be written, as a sequence of the model.
@@ -54,9 +56,7 @@ pub fn bake(ir: &ModelIr, spec: &Spec) -> Result<Baked, Error> {
     }
     spec.check()?;
     let mut plan = Plan::new(ir, spec)?;
-    let (mut frames, holds) = frames::all(&plan)?;
-    let late = settle::settle(&plan, &mut frames, &holds);
-    plan.warnings.extend(late);
+    let frames = finish::finished(&mut plan)?;
     let own = frames.iter().map(|f| under_parents(&ir.bones, f));
     let own: Vec<_> = own.collect();
     Ok(Baked {

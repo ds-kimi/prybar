@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 use super::{check, near::explain, Base, End, Spec, VERSION};
-use crate::{Error, MAX_BYTES};
+use crate::{Error, MAX_BYTES, MAX_EVENTS, MAX_FOLLOWS, MAX_HANDS, MAX_KEYS, MAX_REACHES};
 
 /// The file as it is, its lists still unread so an error in one can say
 /// which entry it is about.
@@ -24,6 +24,10 @@ struct File {
     follow: Vec<Value>,
     #[serde(default)]
     keys: Vec<Value>,
+    #[serde(default)]
+    reach: Vec<Value>,
+    #[serde(default)]
+    hand: Vec<Value>,
     #[serde(default)]
     end: End,
     events: Option<Vec<Value>>,
@@ -45,29 +49,43 @@ impl Spec {
         if file.v != VERSION {
             return Err(Error::spec("v", version()));
         }
-        check::counts(file.keys.len(), file.follow.len(), file.names.len())?;
-        let base: Option<Base> = file.base.map(|b| one("base", b)).transpose()?;
-        let spec = Spec {
-            name: file.name,
-            seconds: file.seconds,
-            fps: file.fps,
-            looping: file.looping,
-            base,
-            names: file.names,
-            follow: list("follow", file.follow)?,
-            keys: list("keys", file.keys)?,
-            end: file.end,
-            events: file.events.map(|e| list("events", e)).transpose()?,
-            activity: file.activity,
-            fade_in: file.fade_in,
-            fade_out: file.fade_out,
-        };
+        let spec = file.spec()?;
         spec.check()?;
         Ok(spec)
     }
 }
 
-fn list<T: DeserializeOwned>(what: &str, all: Vec<Value>) -> Result<Vec<T>, Error> {
+impl File {
+    fn spec(self) -> Result<Spec, Error> {
+        let base: Option<Base> = self.base.map(|b| one("base", b)).transpose()?;
+        Ok(Spec {
+            name: self.name,
+            seconds: self.seconds,
+            fps: self.fps,
+            looping: self.looping,
+            base,
+            names: self.names,
+            follow: list(("follow", MAX_FOLLOWS), self.follow)?,
+            keys: list(("keys", MAX_KEYS), self.keys)?,
+            reach: list(("reach", MAX_REACHES), self.reach)?,
+            hand: list(("hand", MAX_HANDS), self.hand)?,
+            end: self.end,
+            events: self
+                .events
+                .map(|e| list(("events", MAX_EVENTS), e))
+                .transpose()?,
+            activity: self.activity,
+            fade_in: self.fade_in,
+            fade_out: self.fade_out,
+        })
+    }
+}
+
+fn list<T: DeserializeOwned>(
+    (what, most): (&str, usize),
+    all: Vec<Value>,
+) -> Result<Vec<T>, Error> {
+    check::counts(&[(all.len(), most, what)])?;
     let each = all.into_iter().enumerate();
     each.map(|(i, v)| one(&format!("{what}[{i}]"), v)).collect()
 }
