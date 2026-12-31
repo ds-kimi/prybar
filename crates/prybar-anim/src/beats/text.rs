@@ -72,10 +72,7 @@ fn part(s: &mut String, p: &Part) {
             true => "holds".to_owned(),
             false => format!("moves {} units, turns {} degrees", b.units, b.degrees),
         };
-        let pace = b.pace.map_or(String::new(), |p| {
-            let [fastest, even] = [p.fastest, p.even].map(|v| v * 100.0);
-            format!("; fastest at {fastest:.0}%, near that speed for {even:.0}%")
-        });
+        let pace = b.pace.map_or(String::new(), |p| format!("; {p}"));
         let _ = writeln!(s, "{}  {what}; {away}{pace}", when(&b.span));
     }
 }

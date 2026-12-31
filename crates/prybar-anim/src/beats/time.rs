@@ -17,6 +17,11 @@ impl Time {
         }
     }
 
+    /// Of the frames looked at.
+    pub(super) fn fps(&self) -> f64 {
+        self.fps / self.step as f64
+    }
+
     pub(super) fn span(&self, a: usize, b: usize) -> Span {
         let frames = [a, b].map(|f| (f * self.step).min(self.last));
         let [from, till] = frames.map(|f| round(f as f64 / self.fps, 1e3));

@@ -12,7 +12,7 @@ mod time;
 mod worth;
 
 pub use held::Grip;
-pub use pace::Pace;
+pub use pace::{Pace, Shape};
 pub use part::{Beat, Part};
 pub(crate) use split::off;
 pub use text::text;

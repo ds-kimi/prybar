@@ -45,7 +45,7 @@ fn slow_is_no_pause_and_still_is_one() {
 fn tells_how_the_speed_goes() {
     let pace = |way: fn(f32) -> f32| {
         let b = read(|p, k| (0..4).for_each(|i| p[i].position[0] += way(k)));
-        let all = b.parts[0].beats.iter().filter_map(|b| b.pace);
+        let all = b.parts[0].beats.iter().filter_map(|b| b.pace?.shape);
         all.map(|p| (p.fastest, p.even)).collect::<Vec<_>>()
     };
     assert_eq!(pace(|k| k)[0].1, 1.0);
