@@ -36,6 +36,7 @@ pub fn shot(o: &Options, i: u32, focus: Option<Vec3>) -> Shot {
         yaw,
         pitch,
         focus,
+        middle: None,
         span: o.span,
         slice: o.slice,
     }

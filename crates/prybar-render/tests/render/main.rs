@@ -5,6 +5,7 @@
 mod arbitrary;
 mod cache;
 mod colors;
+mod film;
 mod fixtures;
 mod layers;
 mod options;

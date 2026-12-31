@@ -13,13 +13,15 @@ mod texture;
 mod tools;
 mod workshop;
 
-pub use animate::{AnimateArgs, AnimateCommand, AnimateMakeArgs, AnimateRigArgs};
+pub use animate::{
+    AnimateArgs, AnimateCommand, AnimateMakeArgs, AnimatePreviewArgs, AnimateRigArgs,
+};
 pub use deps::{BundleArgs, DepsArgs};
 pub use export::{ExportArgs, FormatArg, UnitsArg};
 pub use import::{ImportArgs, UpArg};
 pub use model::{DecompileArgs, InspectArgs};
 pub use package::{FindArgs, ListArgs, PackArgs, UnpackArgs};
-pub use scene::{MeasureArgs, RenderArgs};
+pub use scene::{LookArgs, MeasureArgs, MotionArgs, RenderArgs};
 pub use skin::{ModeArg, SkinApplyArgs, SkinArgs, SkinCommand};
 pub use texture::{FormatChoiceArg, TextureArgs};
 pub use tools::{CompileArgs, GamesArgs, PublishArgs, VersionArgs, ViewArgs};
@@ -64,7 +66,7 @@ pub enum Command {
     /// Turn a glTF or .blend made or edited in Blender into a studiomdl
     /// project (QC, SMD, VTA, VMT, VTF), and compile it with `--compile`.
     Import(ImportArgs),
-    /// Render one model to a PNG without a GPU or window; missing materials show as a pink/black checker and are listed.
+    /// Render one model to a PNG without a GPU or window, or a sequence over time (`--strip`, `--trail`, `--gif`); missing materials show as a pink/black checker and are listed.
     Render(RenderArgs),
     /// Give positions as numbers: attachments, bones, any point, what is at a spot of a view, round openings such as muzzles.
     Measure(MeasureArgs),

@@ -507,6 +507,8 @@ dependencies = [
 name = "prybar-render"
 version = "0.8.0"
 dependencies = [
+ "color_quant",
+ "gif",
  "glam",
  "png",
  "prybar-mdl",

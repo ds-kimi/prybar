@@ -24,9 +24,13 @@
 //! [`Options::ruler`]) and are always repeated as numbers in the report.
 //! [`measure()`] answers in numbers alone.
 //!
+//! [`film()`] shows a sequence over time: cells side by side, the path of
+//! a bone, two sequences to compare, a GIF. One camera frames it all.
+//!
 //! Output is deterministic: the same input gives the same pixels.
 
 mod camera;
+mod film;
 mod image;
 mod marker;
 mod measure;
@@ -42,6 +46,7 @@ mod view;
 
 use prybar_mdl::ir::ModelIr;
 
+pub use film::{film, Film, Filmed, Fired, Moment, Take, Tick, Trail, MAX_CELLS};
 pub use image::Image;
 pub use marker::{point, Focus, Kind, Mark, Marker, MAX_MARKERS};
 pub use measure::{

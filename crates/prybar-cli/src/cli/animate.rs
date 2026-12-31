@@ -1,3 +1,4 @@
+use super::{LookArgs, MotionArgs};
 use clap::{Args, Subcommand};
 use std::path::PathBuf;
 
@@ -16,6 +17,9 @@ pub enum AnimateCommand {
     /// Make the sequences the specs describe and write the model with it as
     /// a studiomdl project; `--compile` runs studiomdl on it.
     Make(AnimateMakeArgs),
+    /// Draw what a spec makes, without writing or compiling a model: a
+    /// strip of 12 moments unless `--strip` or `--trail` says otherwise.
+    Preview(Box<AnimatePreviewArgs>),
     /// Print the format of a spec with an example of every block.
     Schema,
 }
@@ -33,6 +37,23 @@ pub struct AnimateRigArgs {
     /// Leave out the sequences of the model's `$includemodel` files.
     #[arg(long)]
     pub no_includes: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct AnimatePreviewArgs {
+    /// Spec, a JSON file (see `prybar animate schema`).
+    pub spec: PathBuf,
+    /// Model to animate (.mdl or `package:path.mdl`). `--compare` takes one
+    /// of its sequences as they are, also the one the spec replaces.
+    #[arg(long)]
+    pub like: String,
+    /// PNG file to write; parent folders are created.
+    #[arg(long, short)]
+    pub out: PathBuf,
+    #[command(flatten)]
+    pub look: LookArgs,
+    #[command(flatten)]
+    pub motion: MotionArgs,
 }
 
 #[derive(Debug, Args)]

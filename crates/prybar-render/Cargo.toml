@@ -10,6 +10,8 @@ description = "Headless CPU renderer for Source models, built on prybar-scene"
 prybar-mdl = { path = "../prybar-mdl" }
 prybar-scene = { path = "../prybar-scene" }
 prybar-vtf = { path = "../prybar-vtf" }
+color_quant = "1.1"
+gif = "0.14"
 glam = "0.30"
 png = "0.18"
 serde.workspace = true

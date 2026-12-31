@@ -54,7 +54,7 @@ fn options(a: &RenderArgs, size: u32) -> prybar_service::Result<RenderOptions> {
         show: a.show.clone(),
         marks: a.marks.clone(),
         ruler: a.ruler,
-        background: None,
+        ..d
     };
     o.background = match &a.background {
         Some(b) => model::background(b)?,

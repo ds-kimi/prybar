@@ -2,6 +2,7 @@ use prybar_mdl::ir::ModelIr;
 use prybar_scene::mesh::{Bounds, Scene};
 use serde::Serialize;
 
+use crate::film::{Moment, Trail};
 use crate::marker::Marker;
 use crate::overlay::Spot;
 use crate::surface::Surfaces;
@@ -19,6 +20,9 @@ pub struct Report {
     /// The positions asked for, in model space.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub markers: Vec<Marker>,
+    /// The paths asked for.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub trails: Vec<Trail>,
     /// Box around the drawn (posed) vertices, Source units, Z up.
     pub bounds_min: [f32; 3],
     pub bounds_max: [f32; 3],
@@ -65,6 +69,19 @@ pub struct View {
     /// Where each marker is in this view, by its `id`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub spots: Vec<Spot>,
+    /// What a cell of a film shows, and when.
+    #[serde(flatten)]
+    pub moment: Option<Moment>,
+}
+
+impl View {
+    /// Puts the view at `(x, y)` of the sheet.
+    pub(crate) fn place(&mut self, x: u32, y: u32) {
+        (self.x, self.y) = (x, y);
+        for s in &mut self.spots {
+            (s.x, s.y) = (s.x + x as f32, s.y + y as f32);
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

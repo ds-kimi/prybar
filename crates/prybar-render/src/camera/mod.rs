@@ -1,6 +1,8 @@
+mod extent;
 mod fit;
 mod project;
 
+pub use extent::extent;
 pub use fit::fit;
 
 use glam::{Mat4, Vec3};
@@ -33,6 +35,9 @@ pub struct Shot {
     pub yaw: f32,
     pub pitch: f32,
     pub focus: Option<Vec3>,
+    /// What to center on without a focus; the middle of the box when
+    /// `None`.
+    pub middle: Option<Vec3>,
     pub span: Option<f32>,
     /// Start this many units in front of the center.
     pub slice: Option<f32>,
@@ -40,7 +45,7 @@ pub struct Shot {
 
 impl Shot {
     /// Unit vectors (toward the eye, right, up).
-    fn axes(&self) -> [Vec3; 3] {
+    pub fn axes(&self) -> [Vec3; 3] {
         self.angle
             .exact()
             .map_or_else(|| turned(self.yaw, self.pitch), |r| r.3)

@@ -11,9 +11,10 @@ pub struct Canvas<'a> {
 }
 
 impl<'a> Canvas<'a> {
-    pub fn new(img: &'a mut Image) -> Self {
+    /// `unit` when the picture is a part of a larger one.
+    pub fn new(img: &'a mut Image, unit: Option<i32>) -> Self {
         let side = img.width.min(img.height) as i32;
-        let unit = ((side + 150) / 300).max(1);
+        let unit = unit.unwrap_or((side + 150) / 300).max(1);
         Self { img, side, unit }
     }
 

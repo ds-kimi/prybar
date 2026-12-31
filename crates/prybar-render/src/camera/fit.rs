@@ -1,13 +1,14 @@
 use glam::{Mat4, Vec3};
 use prybar_scene::mesh::{Bounds, STRIDE};
 
+use super::extent::slope;
 use super::{Camera, Shot};
 
 /// Vertical field of view: narrow enough that models keep their
 /// proportions, wide enough to still read as a perspective.
-const FOV_Y: f32 = 30.0 * std::f32::consts::PI / 180.0;
+pub(super) const FOV_Y: f32 = 30.0 * std::f32::consts::PI / 180.0;
 /// Share of the half-frame the farthest-out vertex may reach.
-const MARGIN: f32 = 0.92;
+pub(super) const MARGIN: f32 = 0.92;
 /// The same for exact views, which keep room for the ruler's numbers.
 const EXACT_MARGIN: f32 = 0.8;
 
@@ -30,7 +31,10 @@ struct Reach {
 pub fn fit(vertices: &[f32], shot: &Shot) -> Option<Camera> {
     let axes = shot.axes();
     let bounds = Bounds::of(vertices);
-    let center = shot.focus.unwrap_or(Vec3::from(bounds.center()));
+    let center = shot
+        .focus
+        .or(shot.middle)
+        .unwrap_or(Vec3::from(bounds.center()));
     let r = reach(vertices, center, axes)?;
     let depth = (r.near - r.far).max(1e-3);
     let dist = r.dist.max(r.near + depth * 0.05).max(depth * 0.05);
@@ -86,7 +90,7 @@ fn lens(exact: bool, (span, whole): (f32, f32), (near, far): (f32, f32)) -> Mat4
 }
 
 fn reach(vertices: &[f32], center: Vec3, [back, right, up]: [Vec3; 3]) -> Option<Reach> {
-    let slope = (FOV_Y * 0.5).tan() * MARGIN;
+    let slope = slope();
     let mut r = Reach {
         dist: f32::MIN,
         half: 0.0,

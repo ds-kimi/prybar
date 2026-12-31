@@ -3,6 +3,7 @@
 
 mod color;
 pub(super) mod mark;
+mod motion;
 mod options;
 pub(super) mod pick;
 mod save;
@@ -12,17 +13,22 @@ pub(super) use crate::model::open;
 use crate::texture::{GltfTextures, Sources};
 use crate::{Result, ServiceError};
 pub use color::background;
+pub(super) use motion::film;
+pub use motion::MotionOptions;
 pub use options::{RenderOptions, BACKDROP};
-use prybar_render::Report;
+use prybar_mdl::ir::ModelIr;
+use prybar_render::{Report, Take};
 pub(super) use save::games;
-pub use save::save_png;
+pub use save::{render_to, save_png, written};
 use serde::Serialize;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// The encoded picture and what went into it.
 #[derive(Debug, Clone)]
 pub struct Rendered {
     pub png: Vec<u8>,
+    /// The GIF, when `motion.gif` asks for one.
+    pub gif: Option<Vec<u8>>,
     pub report: Report,
 }
 
@@ -30,6 +36,8 @@ pub struct Rendered {
 pub struct RenderedFile {
     pub file: PathBuf,
     pub bytes: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gif: Option<PathBuf>,
     pub report: Report,
 }
 
@@ -40,27 +48,47 @@ pub fn render(arg: &str, o: &RenderOptions) -> Result<Rendered> {
     Sources::check_override(o.with.as_deref())?;
     let mut ir = open(arg)?;
     let sources = Sources::for_model(arg, &games()).with_override(o.with.as_deref());
-    let (sequence, notes) =
-        seq::resolve(&mut ir, (o.sequence.as_deref(), o.no_includes), &sources)?;
-    let opts = options::parsed(&ir, o, sequence)?;
-    let mut tex = GltfTextures { sources: &sources };
-    let mut r = prybar_render::render(&ir, &opts, &mut tex).map_err(|e| failure(arg, e))?;
-    let png = r.image.png().map_err(|e| ServiceError::invalid(arg, e))?;
+    let ask = (o.sequence.as_deref(), o.no_includes);
+    let (sequence, mut notes) = seq::resolve(&mut ir, ask, &sources)?;
+    let mut r = match o.motion.any() {
+        true => {
+            let other = (o.motion.compare.as_deref(), o.no_includes);
+            let (other, more) = seq::resolve(&mut ir, other, &sources)?;
+            notes.extend(more);
+            film(arg, &takes(&ir, [other, sequence]), o, &sources)?
+        }
+        false => still(arg, &ir, (o, sequence), &sources)?,
+    };
     r.report.notes.extend(notes);
-    mark::qc(&ir, &mut r.report.markers);
-    Ok(Rendered {
-        png,
-        report: r.report,
-    })
+    Ok(r)
 }
 
-/// [`render`], written to `out` (parent folders are created).
-pub fn render_to(arg: &str, o: &RenderOptions, out: &Path) -> Result<RenderedFile> {
-    let r = render(arg, o)?;
-    save_png(out, &r.png)?;
-    Ok(RenderedFile {
-        file: out.to_owned(),
-        bytes: r.png.len() as u64,
+/// The compared one first, so that it is the upper row.
+fn takes(ir: &ModelIr, sequences: [Option<usize>; 2]) -> Vec<Take<'_>> {
+    // Without the sequence itself there is nothing to compare with.
+    let all = sequences.into_iter().filter(|_| sequences[1].is_some());
+    let take = |i: usize| Take {
+        ir,
+        sequence: i,
+        name: &ir.sequences[i].name,
+    };
+    all.flatten().map(take).collect()
+}
+
+fn still(
+    arg: &str,
+    ir: &ModelIr,
+    (o, sequence): (&RenderOptions, Option<usize>),
+    sources: &Sources,
+) -> Result<Rendered> {
+    let opts = options::parsed(ir, o, sequence)?;
+    let mut tex = GltfTextures { sources };
+    let mut r = prybar_render::render(ir, &opts, &mut tex).map_err(|e| failure(arg, e))?;
+    let png = r.image.png().map_err(|e| ServiceError::invalid(arg, e))?;
+    mark::qc(ir, &mut r.report.markers);
+    Ok(Rendered {
+        png,
+        gif: None,
         report: r.report,
     })
 }

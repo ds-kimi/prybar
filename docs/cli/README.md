@@ -10,10 +10,11 @@ prybar [--json] [--quiet] <command> [args]
 | `decompile <inputs>... -o <dir> [-r] [--split-qc] [--flat] [--no-includes]` | QC + SMD + VTA + VRD (+ GoldSrc BMP textures), one subfolder per model mirroring the source tree, `$includemodel` models too, models in parallel |
 | `export <inputs>... -o <dir> [-r] [--flat] [--format glb\|gltf] [--units meters\|source] [--lods] [--no-animations] [--all-sequences] [--physics] [--no-includes] [--with <folder>]` | glTF 2.0: meshes, skeleton and weights, body groups, embedded textures, skins as `KHR_materials_variants`, sequences as animations (with those of `$includemodel` files), flexes as morph targets, attachments as empties; same inputs and output tree as `decompile` |
 | `import <inputs>... -o <dir> [-r] [--flat] [-g game] [--compile] [--like <mdl\|qc>] [--name <modelname>] [--units meters\|source] [--up y\|z] [--scale F] [--fps F] [--overwrite] [--no-materials]` | glTF (`.glb`, `.gltf`) or `.blend` to a studiomdl project: QC, SMD, VTA, `materials/`; `--compile` builds the MDL ([Import](#import)) |
-| `render <model> -o <png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice]... [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background transparent\|#rrggbb[aa]] [--view +x,-y,top,3d\|quad\|all] [--show attachments,origin,bones,hitboxes,hull,eye,illum] [--mark name=x,y,z]... [--ruler] [--focus <name\|x,y,z>] [--span units] [--slice units] [--plain] [--no-includes] [--with <folder>]` | One model to a PNG with the CPU renderer (no GPU, no window); same materials as `export`; a `--sequence` the model lacks is looked for in its `$includemodel` files. `--view` names exact views without perspective by the side the camera is on (`quad` = +x, -y, top, 3d; `all` = the six); `--show` and `--mark` draw positions (cross = visible, hollow square = hidden behind the model) and list them under `report.markers`; `--ruler` adds a numbered unit grid; `--focus` and `--span` zoom in; `--slice N` leaves out what is more than N units in front of the focus, to see inside; `--plain` is light grey without textures, for dark parts |
+| `render <model> -o <png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice]... [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background transparent\|#rrggbb[aa]] [--view +x,-y,top,3d\|quad\|all] [--show attachments,origin,bones,hitboxes,hull,eye,illum] [--mark name=x,y,z]... [--ruler] [--focus <name\|x,y,z>] [--span units] [--slice units] [--plain] [--no-includes] [--with <folder>] [--strip N] [--from s] [--till s] [--trail <name>]... [--compare S] [--gif <file.gif>]` | One model to a PNG with the CPU renderer (no GPU, no window); same materials as `export`; a `--sequence` the model lacks is looked for in its `$includemodel` files. `--view` names exact views without perspective by the side the camera is on (`quad` = +x, -y, top, 3d; `all` = the six); `--show` and `--mark` draw positions (cross = visible, hollow square = hidden behind the model) and list them under `report.markers`; `--ruler` adds a numbered unit grid; `--focus` and `--span` zoom in; `--slice N` leaves out what is more than N units in front of the focus, to see inside; `--plain` is light grey without textures, for dark parts; the options from `--strip` on show a sequence over time, see [Motion](#motion) |
 | `measure <model> [--show attachments,origin,bones,...] [--openings +x] [--probe +x:1.05,4.3]... [--point name=x,y,z[:aim][@bone]]... [--focus <name\|x,y,z>] [--bodygroup part=choice] [--lod N] [--sequence S] [--frame F] [--no-includes]` | Positions as numbers, no file written: `markers` (model space, bone space, axes, `$attachment` line), `openings` (round ones: center, radius, tilt, depth, bone), `probes` (surfaces at a spot of an exact view, in its ruler's units), `points` (nearest surface, offset from the attachment of that name, `$attachment` line). Lists attachments and origin when asked for nothing |
 | `animate rig <model> [--sequence S] [--frame F] [--no-includes]` | What there is to animate: `bones` (place, axes, likely role), `limbs`, `follow` (loose parts that go together), `moves` (hinges and slides), `sequences` with their events |
 | `animate make <spec.json>... --like <model> -o <dir> [--compile -g game] [--check-only] [--glb] [--overwrite]` | The sequences the specs describe, in one studiomdl project of the model. See [Animate](#animate) |
+| `animate preview <spec.json> --like <model> -o <png> [--compare S] [...]` | What a spec makes, as a picture, before anything is written: a strip of 12 moments, or as the options of `render` say. See [Motion](#motion) |
 | `animate schema` | The format of a spec, with an example of every block |
 | `deps <inputs...> [-r] [-g game] [--with <folder>]` | Every file a model needs (companions, materials, textures, `$includemodel`s, animation-event sounds) with where each was found (`loose`, `package`, `game_folder`, `game_vpk`) or `missing`; `-g` searches one configured game instead of all |
 | `bundle <inputs...> -o <dir\|out.gma\|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]` | Copies exactly those files into a game-layout folder or packs them (`--with`: a folder searched first, e.g. `skin apply` output, whose files replace the originals); exit 7 when files are missing unless `--allow-missing`; refuses a non-empty `-o` without `--overwrite`; `--skip-game` leaves out stock game content |
@@ -169,7 +170,8 @@ bones move when. `animate schema` prints the format;
 1. `animate rig gun.mdl`: names, axes, and which loose parts must `follow`
    which. Many weapons have no hierarchy: a gun moved alone leaves its slide
    in the air.
-2. Write the spec, `animate make spec.json --like gun.mdl --check-only`.
+2. Write the spec, `animate preview spec.json --like gun.mdl -o look.png`, and
+   look at it.
 3. `animate make spec.json --like gun.mdl -o work`: QC and SMDs in
    `work/gun/`, all other sequences as they were. `--compile -g <game>` runs
    studiomdl, `--glb` adds the model as glTF for Blender.
@@ -184,6 +186,32 @@ of `import`, with `compile`) and `glb`. Exit codes: 4 for a spec or model that
 cannot work, with the place in the spec (`keys[2].bone: ...`); 2 when the QC in
 the output folder was changed by hand or has sequences this run does not make
 (`--overwrite` replaces it); 6 when studiomdl failed.
+
+## Motion
+
+`render --sequence <name>` and `animate preview` show a sequence over time.
+One camera frames the whole motion, so what moves in the picture moves in the
+model.
+
+- `--strip N`: N moments at even times (1 to 64), each with its time, its frame
+  and, in yellow, the events that fire nearest to it. `--from` and `--till`
+  (seconds) show a part of it. Every `--view` is a row. The size is 1536
+  unless `--size` says otherwise.
+- `--trail <bone, attachment or --mark>`: its path, with a tick at every even
+  time: far apart is fast. Without `--strip` it is drawn once, on
+  `--view quad` unless told otherwise, with the time at each tick; on a strip a
+  dot shows where it is. `report.trails` has `length`, `ticks` (time, place,
+  units a second) and `fastest`.
+- `--compare <sequence>`: that one in the row above, at the same times. After
+  its end the shorter one keeps its last frame and says `(over)`. In
+  `animate preview` it is a sequence of the model as it is, also the one the
+  spec replaces.
+- `--gif <file>`: also an animated GIF, for people.
+
+`--focus <bone>` centers on the middle of the bone's path, without following
+it; with `--span` it is a close-up. `--plain` helps with dark weapons. Each
+entry of `report.views` has `sequence`, `t`, `frame`, `events` and `over`.
+`report.markers` are those of the first cell.
 
 ## Output
 
