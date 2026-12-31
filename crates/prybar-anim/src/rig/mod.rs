@@ -1,12 +1,12 @@
 //! What a model is made of, for whoever writes a spec for it.
 
-mod bones;
+pub(crate) mod bones;
 mod held;
 mod length;
 mod limbs;
 mod motion;
 mod name;
-mod poses;
+pub(crate) mod poses;
 mod sequences;
 mod shape;
 
@@ -57,12 +57,12 @@ pub fn describe(ir: &ModelIr, stand: Option<(usize, f32)>) -> Rig {
 }
 
 /// Three digits are enough to read and to copy into a spec.
-fn short(v: glam::DVec3) -> [f64; 3] {
+pub(crate) fn short(v: glam::DVec3) -> [f64; 3] {
     v.to_array().map(|v| (v * 1e3).round() / 1e3 + 0.0)
 }
 
 /// Whether `top` is somewhere above `bone`.
-fn under(mut bone: usize, top: usize, parents: &[Option<usize>]) -> bool {
+pub(crate) fn under(mut bone: usize, top: usize, parents: &[Option<usize>]) -> bool {
     while let Some(p) = parents[bone] {
         if p == top {
             return true;

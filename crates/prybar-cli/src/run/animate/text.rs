@@ -33,6 +33,7 @@ fn sequence(s: &mut String, q: &SequenceMade) {
     for w in &q.warnings {
         let _ = writeln!(s, "     warn: {w}");
     }
+    s.push_str(&super::look::findings(&q.checks));
     for l in &q.qc_lines {
         let _ = writeln!(s, "     {l}");
     }

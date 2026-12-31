@@ -7,7 +7,7 @@ use crate::model::render::games;
 use crate::model::{open, ExportFormat};
 use crate::texture::{GltfTextures, Sources};
 use crate::{Result, ServiceError};
-use prybar_anim::Spec;
+use prybar_anim::{Known, Spec};
 use prybar_mdl::ModelIr;
 use std::path::{Path, PathBuf};
 
@@ -46,10 +46,12 @@ pub fn make(
 fn add(ir: &mut ModelIr, like: &str, specs: &[PathBuf]) -> Result<Vec<SequenceMade>> {
     let read: Vec<Spec> = specs.iter().map(|p| spec(p)).collect::<Result<_>>()?;
     let shared = Shared::new(ir, like, &read);
+    let known = shared.all.as_ref().unwrap_or(ir).clone();
+    let known = Known::new(&known);
     let one = |(path, spec): (&PathBuf, &Spec)| {
         let done = shared.add(ir, spec);
         let (baked, done) = done.map_err(|e| ServiceError::invalid(path.display(), e))?;
-        Ok(SequenceMade::new(baked, done))
+        Ok(SequenceMade::new(&known, baked, done))
     };
     specs.iter().zip(&read).map(one).collect()
 }

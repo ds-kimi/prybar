@@ -23,7 +23,8 @@ pub fn spec(path: &Path) -> Result<Spec> {
 /// The model `like` with the sequences of its `$includemodel` files, when
 /// a spec names one `ir` lacks: only frames and events come from there.
 pub struct Shared {
-    all: Option<ModelIr>,
+    /// The model as it was then, with these.
+    pub all: Option<ModelIr>,
     notes: Vec<String>,
 }
 
