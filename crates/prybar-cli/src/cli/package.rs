@@ -14,6 +14,22 @@ pub struct ListArgs {
 }
 
 #[derive(Debug, Args)]
+pub struct FindArgs {
+    /// Part of a path (`oildrum`), or a wildcard over the whole path
+    /// (`models/*drum*.mdl`). Case and slash direction do not matter.
+    pub query: String,
+    /// The configured game to search (see `prybar games`).
+    #[arg(long, short)]
+    pub game: String,
+    /// Only files with this extension (`mdl`, `vmt`).
+    #[arg(long)]
+    pub ext: Option<String>,
+    /// Print at most this many files (up to 5000); the total still counts all.
+    #[arg(long, default_value_t = prybar_service::find::DEFAULT_LIMIT)]
+    pub limit: usize,
+}
+
+#[derive(Debug, Args)]
 pub struct UnpackArgs {
     pub package: PathBuf,
     /// Destination folder.

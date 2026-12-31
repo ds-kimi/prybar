@@ -4,6 +4,7 @@ mod compile;
 mod deps;
 mod download;
 mod export;
+mod find;
 mod import;
 mod model;
 mod package;
@@ -27,6 +28,7 @@ pub fn run(cmd: Command, out: &Output) -> u8 {
         Command::Measure(a) => scene::measure(&a, out),
         Command::Deps(a) => deps::deps(&a, out),
         Command::Bundle(a) => deps::bundle(&a, out),
+        Command::Find(a) => find::find(&a, out),
         Command::List(a) => package::list(&a, out),
         Command::Unpack(a) => package::unpack(&a, out),
         Command::Pack(a) => package::pack(&a, out),

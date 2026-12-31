@@ -1,0 +1,38 @@
+use super::places::{children, Place};
+use super::{skip, Origin};
+use crate::deps::Skipped;
+use crate::package::Format;
+use crate::source::is_data_archive;
+use std::path::{Path, PathBuf};
+
+/// Adds each folder and package of an `addons/` folder.
+pub fn addons(dir: &Path, out: &mut Vec<Place>, skipped: &mut Vec<Skipped>) {
+    match children(dir) {
+        Ok(found) => out.extend(found.into_iter().filter_map(|p| addon(p, skipped))),
+        Err(e) => skipped.push(skip(dir, e)),
+    }
+}
+
+fn addon(path: PathBuf, skipped: &mut Vec<Skipped>) -> Option<Place> {
+    let name = path.file_name()?.to_string_lossy().into_owned();
+    // `is_dir` and `is_file` see through links: developers link their
+    // work folder here, and only the link's own path means anything.
+    if path.is_dir() {
+        return (!name.starts_with('.')).then(|| Place {
+            origin: Origin::AddonFolder,
+            addon: Some(name),
+            trees: Some(vec![path.clone()]),
+            container: path,
+        });
+    }
+    if !path.is_file() {
+        skipped.push(skip(&path, "link to something that is not there"));
+        return None;
+    }
+    let origin = match Format::from_path(&path)? {
+        Format::Gma => Origin::AddonGma,
+        Format::Vpk if !is_data_archive(&path) => Origin::AddonVpk,
+        _ => return None,
+    };
+    Some(Place::package(origin, path))
+}

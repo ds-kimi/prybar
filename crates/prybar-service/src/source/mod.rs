@@ -16,4 +16,6 @@ pub(crate) use groups::is_group;
 pub use model_ref::ModelRef;
 pub use origin::Origin;
 pub use packed::mdl_stem;
+pub(crate) use whole::is_data_archive;
+pub(crate) use wildcard::has_wildcard;
 pub use wildcard::matches;
