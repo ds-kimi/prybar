@@ -218,7 +218,7 @@ A draw starts out of the picture, comes up too far, dips, settles. `fade_in` is 
     {"t": 0.95, "bone": "gun", "in": "model", "ease": "inout", "move": [0, 0, 0], "turn": [{"axis": "x", "deg": 0}, {"axis": "y", "deg": 0}]} ] }
 ```
 
-Inspect: show one side, then the other, with a small turn going on during each look.
+Inspect: show one side, then the other, with a small turn going on during each look. For the second side the right elbow comes out (`roll`), or the wrist would be wrung.
 
 ```json
 { "v": 1, "name": "inspect", "seconds": 3.2, "fps": 30, "end": "base", "activity": "ACT_VM_FIDGET",
@@ -228,6 +228,8 @@ Inspect: show one side, then the other, with a small turn going on during each l
     {"bones": ["Object04", "Box07", "Object11", "Object012", "Object013"], "to": "gun"} ],
   "reach": [
     {"bone": "right", "to": "gun"},
+    {"bone": "right", "to": "gun", "roll": 45, "from": 1.65, "blend": 0.5},
+    {"bone": "right", "to": "gun", "like": {"t": 0}, "from": 2.7, "blend": 0.55},
     {"bone": "left", "to": "gun", "till": 0.15},
     {"bone": "left", "at": [9, -6, -10], "from": 0.6, "blend": 0.42},
     {"bone": "left", "to": "gun", "like": {"sequence": "idle", "frame": 0}, "from": 2.75, "blend": 0.45} ],
@@ -235,8 +237,8 @@ Inspect: show one side, then the other, with a small turn going on during each l
     {"t": 0.12, "bone": "gun", "in": "model", "move": [0, -0.3, -0.4], "turn": [{"axis": "x", "deg": 3}, {"axis": "y", "deg": 2}, {"axis": "z", "deg": 0}]},
     {"t": 0.65, "bone": "gun", "in": "model", "move": [1.5, 2, 1.6], "turn": [{"axis": "x", "deg": -22}, {"axis": "y", "deg": 48}, {"axis": "z", "deg": 28}]},
     {"t": 1.15, "bone": "gun", "in": "model", "move": [1.6, 2.1, 1.8], "turn": [{"axis": "x", "deg": -26}, {"axis": "y", "deg": 54}, {"axis": "z", "deg": 32}]},
-    {"t": 1.65, "bone": "gun", "in": "model", "move": [0.8, 2, 1.6], "turn": [{"axis": "x", "deg": -24}, {"axis": "y", "deg": -46}, {"axis": "z", "deg": -14}]},
-    {"t": 2.15, "bone": "gun", "in": "model", "move": [0.7, 2.1, 1.8], "turn": [{"axis": "x", "deg": -28}, {"axis": "y", "deg": -52}, {"axis": "z", "deg": -18}]},
+    {"t": 1.65, "bone": "gun", "in": "model", "move": [0.8, 2, 1.6], "turn": [{"axis": "x", "deg": -24}, {"axis": "y", "deg": -39}, {"axis": "z", "deg": 4}]},
+    {"t": 2.15, "bone": "gun", "in": "model", "move": [0.7, 2.1, 1.8], "turn": [{"axis": "x", "deg": -28}, {"axis": "y", "deg": -44}, {"axis": "z", "deg": 1}]},
     {"t": 2.7, "bone": "gun", "in": "model", "move": [0, 0.2, 0.3], "turn": [{"axis": "x", "deg": -4}, {"axis": "y", "deg": 3}, {"axis": "z", "deg": 1}]},
     {"t": 2.95, "bone": "gun", "in": "model", "move": [0, 0, -0.1], "turn": [{"axis": "x", "deg": 1}, {"axis": "y", "deg": -1}, {"axis": "z", "deg": 0}]},
     {"t": 3.15, "bone": "gun", "in": "model", "move": [0, 0, 0], "turn": [{"axis": "x", "deg": 0}, {"axis": "y", "deg": 0}, {"axis": "z", "deg": 0}]} ] }
