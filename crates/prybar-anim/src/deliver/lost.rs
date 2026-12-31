@@ -2,10 +2,10 @@ use prybar_mdl::ir::{Animation, ModelIr, Sequence};
 use prybar_scene::pose;
 
 use super::LAYER;
-use crate::Baked;
+use crate::{Baked, Spec};
 
 /// Tells what sequence `i` loses, or keeps in a way that may not fit.
-pub fn lost((ir, i): (&ModelIr, usize), baked: &Baked, keeps: bool, warnings: &mut Vec<String>) {
+pub fn lost((ir, i): (&ModelIr, usize), baked: &Baked, spec: &Spec, warnings: &mut Vec<String>) {
     let (seq, anim) = (&ir.sequences[i], pose::animation(ir, i));
     let mut warn = |when: bool, what: &str| {
         if when {
@@ -30,10 +30,10 @@ pub fn lost((ir, i): (&ModelIr, usize), baked: &Baked, keeps: bool, warnings: &m
         "moved the whole model along; the new one stays in place",
     );
     warn(
-        seq.bone_weights.contains(&0.0),
-        "moves only some bones; the game leaves the others out of the new one too",
+        spec.weights.is_empty() && seq.bone_weights.contains(&0.0),
+        "moves only some bones; the game leaves the others out of the new one too. Give \"weights\" to change that",
     );
-    warn(keeps && moved(seq, anim, baked), EVENTS);
+    warn(spec.events.is_none() && moved(seq, anim, baked), EVENTS);
 }
 
 const EVENTS: &str =

@@ -10,8 +10,8 @@ mod number;
 
 use super::{End, Spec};
 use crate::{
-    Error, MAX_CHAINS, MAX_FOLLOWS, MAX_FPS, MAX_HANDS, MAX_KEYS, MAX_NAMES, MAX_REACHES,
-    MAX_SECONDS,
+    Error, MAX_BONES, MAX_CHAINS, MAX_FOLLOWS, MAX_FPS, MAX_HANDS, MAX_KEYS, MAX_NAMES,
+    MAX_REACHES, MAX_SECONDS,
 };
 use number::name;
 pub(super) use number::within;
@@ -35,6 +35,7 @@ impl Spec {
             (self.keys.len(), MAX_KEYS, "keys"),
             (self.follow.len(), MAX_FOLLOWS, "follow"),
             (self.names.len(), MAX_NAMES, "names"),
+            (self.weights.len(), MAX_BONES, "weights"),
             (self.reach.len(), MAX_REACHES, "reach"),
             (self.hand.len(), MAX_HANDS, "hand"),
             (self.chain.len(), MAX_CHAINS, "chain"),

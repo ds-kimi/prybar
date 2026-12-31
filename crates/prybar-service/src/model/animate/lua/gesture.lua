@@ -1,6 +1,6 @@
 -- {TITLE}
 -- Players play the sequence "{NAME}" as a gesture, over what they do. It
--- covers the whole body while it lasts.
+-- covers every bone, legs too, unless the spec gives "weights".
 -- Put this file in an addon as lua/autorun/{CLASS}.lua, with the compiled
 -- model beside it. Only players who use {MODEL} have the sequence:
 -- this is for a player model of your own. Do not replace m_anm.mdl or other

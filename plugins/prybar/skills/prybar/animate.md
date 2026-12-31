@@ -318,6 +318,17 @@ Wave, then point ahead (Kleiner). The hand goes to places in the model, the elbo
 
 Feet that must stand while the hips move: `{"bone": "L Foot"}` in `reach`, nothing else.
 
+## A player's gesture, and a clip in both views
+
+A reload or a wave that other players see plays over standing, walking and crouching. Tried by mixing it with stock poses, not in the game.
+
+- **Base**: the stock aiming pose of the hold type, as a still: `idle_revolver` for a pistol in two hands, `idle_pistol` for one hand. The sequences are in the `$includemodel` file and are found from the player model. First and last frame are that pose.
+- **`"weights"`**: `{"Spine": 0.2, "Spine1": 0.6, "Spine2": 0.9, "Spine4": 1}` with full bone names, as the stock reloads. Hips and legs stay free. Below the bone with 1 the hands keep their places on each other exactly; what a hand does at the hip does not, so leave some air there.
+- **Two animations of one event**: write the contact times once and use them in the specs of both the view model and the body. Sounds go in one of the two only.
+- **Seen from metres away**: fewer moves and larger ones, weapon pulled in by 6 to 8 units and turned further than in first person, head and chest go along (he looks down at the work, then up before the end). Bring the weapon down to the chest before a hand works on top of it, or the arm hides the face.
+- **The weapon hangs on the right hand.** Work out its place there first, from the script that draws it, and look at the grip from both sides: a hand beside the grip looks right from one side only.
+- **What changes hands** is there twice in the world model, once on each hand, and body groups show one of them. The swap goes unseen when both are in the same place on that frame.
+
 ## Whole body with hands on something
 
 A clip for the body, hands closed on a line in front of it, palms up.

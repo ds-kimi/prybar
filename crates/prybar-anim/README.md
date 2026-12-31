@@ -54,6 +54,7 @@ Unknown fields are errors.
 | `chain` | Bones in a row that hang and swing, see below. |
 | `events` | `t` and one of `sound` (a sound script name), `name` (`muzzle_flash`, `eject_brass` or an `AE_...` name) or `id` (a number); the last two take `options`. Absent: those of the replaced sequence stay. |
 | `activity`, `fade_in`, `fade_out` | As in a QC. Absent: as in the replaced sequence, else none, 0.2 and 0.2. |
+| `weights` | `{"bone": 0 to 1}`: how much of a bone the game takes from this sequence, for one that plays over others (a player's gesture). A bone not named goes with its parent, a root without one has 0. Absent: as in the replaced sequence, else every bone. Pictures and checks show the whole pose. |
 
 A key:
 
@@ -212,7 +213,7 @@ of slack) become a solid of that bone.
 ## Limits
 
 60 s, 120 fps, 4096 frames, 128 bones, 1000 keys, 256 follows, 256 names,
-256 reaches, 256 hand shapes, 512 joints in a BVH file, 64 places in a `through`,
+1000 reaches, 256 hand shapes, 512 joints in a BVH file, 64 places in a `through`,
 64 chains of 64 bones and 64 pins, 16 MiB.
 Frames are computed in double precision without the C library's trigonometry
 and rounded to six digits, so they are the same on every system.

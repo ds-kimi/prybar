@@ -7,6 +7,10 @@ pub fn check(spec: &Spec) -> Result<(), Error> {
     for (at, fade) in [("fade_in", spec.fade_in), ("fade_out", spec.fade_out)] {
         fade.map_or(Ok(()), |f| within(at, f, 0.0, 10.0))?;
     }
+    for (bone, w) in &spec.weights {
+        name("weights", bone)?;
+        within(&format!("weights.{bone}"), *w, 0.0, 1.0)?;
+    }
     if let Some(a) = &spec.activity {
         name("activity", a)?;
         if !a.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {

@@ -300,7 +300,7 @@ MCP: `describe_rig {"model"}`, `describe_rig {"what": "format"}`, `describe_rig 
 
 Copy the `lua` folder into an addon beside the compiled model; the header of each file says how to try it. The examples are checked for Lua syntax and use the names of the [official wiki](https://wiki.facepunch.com/gmod/), but **none was run in the game**: try it and tell the user so. The weapon's world model and ammunition are placeholders.
 
-A gesture needs the sequence in the model the player wears, so it is for a player model of your own. Never replace `m_anm.mdl` or other shared animation files; adding a gesture to every player model is not covered here.
+A gesture that is to play while the player walks or crouches needs `weights` in its spec, or it takes the legs along: `{"Spine": 0.2, "Spine1": 0.6, "Spine2": 0.9, "Spine4": 1}` (full bone names) is what the stock reloads use. It needs the sequence in the model the player wears, so it is for a player model of your own. Never replace `m_anm.mdl` or other shared animation files; adding a gesture to every player model is not covered here.
 
 ## Reskin a model (make skin 1 dark blue)
 
