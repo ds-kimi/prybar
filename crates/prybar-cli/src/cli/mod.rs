@@ -16,7 +16,7 @@ pub use deps::{BundleArgs, DepsArgs};
 pub use export::{ExportArgs, FormatArg, UnitsArg};
 pub use import::{ImportArgs, UpArg};
 pub use model::{DecompileArgs, InspectArgs};
-pub use package::{ListArgs, PackArgs, UnpackArgs};
+pub use package::{FindArgs, ListArgs, PackArgs, UnpackArgs};
 pub use scene::{MeasureArgs, RenderArgs};
 pub use skin::{ModeArg, SkinApplyArgs, SkinArgs, SkinCommand};
 pub use texture::{FormatChoiceArg, TextureArgs};
@@ -70,6 +70,9 @@ pub enum Command {
     Deps(DepsArgs),
     /// Copy a model and everything it needs into a folder, or pack it into a .gma or .vpk.
     Bundle(BundleArgs),
+    /// Find files by name in everything a game can load: its folders,
+    /// VPKs and addons. Each result is a ref other commands take.
+    Find(FindArgs),
     /// List the files in a VPK, GMA, APK or HFS package.
     List(ListArgs),
     /// Extract every file of a package.

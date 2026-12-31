@@ -1,3 +1,5 @@
+mod find;
+
 use super::fixture::{json, model, prybar, vpk};
 use std::path::Path;
 use tempfile::tempdir;

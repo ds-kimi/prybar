@@ -4,6 +4,7 @@
 
 pub mod deps;
 mod error;
+pub mod find;
 pub mod import;
 pub mod model;
 pub mod ops;

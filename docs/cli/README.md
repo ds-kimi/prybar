@@ -14,6 +14,7 @@ prybar [--json] [--quiet] <command> [args]
 | `measure <model> [--show attachments,origin,bones,...] [--openings +x] [--probe +x:1.05,4.3]... [--point name=x,y,z[:aim][@bone]]... [--focus <name\|x,y,z>] [--bodygroup part=choice] [--lod N] [--sequence S] [--frame F] [--no-includes]` | Positions as numbers, no file written: `markers` (model space, bone space, axes, `$attachment` line), `openings` (round ones: center, radius, tilt, depth, bone), `probes` (surfaces at a spot of an exact view, in its ruler's units), `points` (nearest surface, offset from the attachment of that name, `$attachment` line). Lists attachments and origin when asked for nothing |
 | `deps <inputs...> [-r] [-g game] [--with <folder>]` | Every file a model needs (companions, materials, textures, `$includemodel`s, animation-event sounds) with where each was found (`loose`, `package`, `game_folder`, `game_vpk`) or `missing`; `-g` searches one configured game instead of all |
 | `bundle <inputs...> -o <dir\|out.gma\|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]` | Copies exactly those files into a game-layout folder or packs them (`--with`: a folder searched first, e.g. `skin apply` output, whose files replace the originals); exit 7 when files are missing unless `--allow-missing`; refuses a non-empty `-o` without `--overwrite`; `--skip-game` leaves out stock game content |
+| `find <query> -g <game> [--ext <ext>] [--limit <n>]` | Files by name in everything a configured game can load: its content folders, its VPKs, and the folders and packages in `addons/` ([Find](#find)) |
 | `list <package> [--filter <wildcard>] [--limit <n>]` | Entries of a VPK, GMA, APK or HFS |
 | `unpack <package> -o <dir>` | Extract every entry |
 | `pack <dir> -o <out.vpk\|out.gma> [--vpk-version 1\|2] [--chunk-size <bytes>]` | Build a VPK or GMA |
@@ -41,6 +42,24 @@ prybar [--json] [--quiet] <command> [args]
 | `self-update` | Download, verify (SHA256SUMS + minisign) and install the latest release; `{current, latest, action, detail}` with `action` `up_to_date`, `installed` or `manual` (command or link in `detail`) |
 
 Every GUI feature and its CLI and MCP counterparts: [parity](../agents/parity.md).
+
+## Find
+
+```sh
+prybar --json find oildrum -g garrysmod --ext mdl
+```
+
+A plain word matches anywhere in the path; with `*` or `?` the pattern covers the whole path (`models/*drum*.mdl`).
+Case and slash direction do not matter. `--limit` is 200 by default and at most 5000; `total` counts every match.
+
+Each hit has a `ref` that `inspect`, `render`, `decompile` and the others take as it is, with `path`, `size`,
+`origin` (`game_folder`, `game_vpk`, `addon_folder`, `addon_gma`, `addon_vpk`), `container` and, for an addon folder,
+`addon`. Hits are sorted by path. A path found in several places is listed once for each: the order does **not** say
+which one the game loads.
+
+`searched` counts the places read per origin. `skipped` lists what was not read and why (broken packages, unreadable
+folders, links inside a game or addon folder); it does not change the exit code. No match is exit 0 with `total: 0`,
+an unknown game exit 2, a configured game whose folder is gone exit 3. Folders whose name starts with `.` are left out.
 
 ## Model inputs
 
