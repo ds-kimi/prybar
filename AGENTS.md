@@ -19,7 +19,7 @@ prybar --json animate beats <model> --sequence S | --spec <spec.json>
 prybar --json animate check <model> [--sequence S]
 prybar animate schema
 prybar --json animate preview <spec.json> --like <model> -o <out.png> [--bones <bones.json>] [options of render]
-prybar --json animate make <spec.json>... --like <model> -o <dir> [--bones <bones.json>] [--compile -g game] [--check-only] [--glb] [--overwrite]
+prybar --json animate make <spec.json>... --like <model> -o <dir> [--bones <bones.json>] [--compile -g game] [--check-only] [--glb] [--lua] [--overwrite]
 prybar --json animate generate "<prompt>" -o <dir> [--like <model>] [--seconds S] [--seeds N] [--seed N] [--path left,forward]... [--name <name>] [--overwrite] [--provider local|kimodo|uthana|meshy] [--yes]
 prybar --json animate setup [--yes]
 prybar --json deps <inputs...> [-r] [-g game] [--with <folder>]

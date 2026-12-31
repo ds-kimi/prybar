@@ -1,5 +1,6 @@
 use super::boned::{count, open_with};
 use super::lines;
+use super::lua;
 use super::shared::Shared;
 use super::{AnimateOptions, Animated, SequenceMade, SpecInput};
 use crate::import::{compile_one, deliver};
@@ -32,6 +33,7 @@ pub fn make(
         notes,
         project: None,
         glb: None,
+        lua: Vec::new(),
     };
     let qc = lines::qc(&ir);
     for s in &mut made.sequences {
@@ -78,9 +80,14 @@ fn write(
         lines::keeps(&dir, &ir)?;
     }
     let glb = o.glb.then(|| glb(&ir, &o.like));
+    let played = o.lua.then(|| ir.clone());
     let mut project = deliver(ir, (input, &dir), o.overwrite)?;
     if let Some(doc) = glb {
         made.glb = Some(write_gltf(&doc, &dir, name, ExportFormat::Glb)?.0);
+    }
+    if let Some(ir) = played {
+        let names: Vec<&str> = made.sequences.iter().map(|s| s.name.as_str()).collect();
+        made.lua = lua::write(&ir, &names, (&dir, o.overwrite), &mut project.warnings)?;
     }
     if let Some(game) = &o.game {
         compile_one(game, &mut project, progress);

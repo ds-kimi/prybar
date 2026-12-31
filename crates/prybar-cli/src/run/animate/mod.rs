@@ -46,6 +46,7 @@ fn make(a: &AnimateMakeArgs, out: &Output) -> Result<u8> {
         check: a.check_only,
         glb: a.glb,
         overwrite: a.overwrite,
+        lua: a.lua,
     };
     let progress = |m: &str| out.progress(&format!("compiling {m}"));
     let specs: Vec<_> = a.specs.iter().cloned().map(SpecInput::from).collect();

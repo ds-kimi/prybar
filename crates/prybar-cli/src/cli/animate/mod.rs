@@ -157,7 +157,11 @@ pub struct AnimateMakeArgs {
     /// Also write the model with its sequences as .glb, for Blender.
     #[arg(long)]
     pub glb: bool,
-    /// Replace a QC in the output folder that was changed by hand, or that
+    /// Also write a Garry's Mod Lua example per sequence to `lua/` in the
+    /// project: a weapon, an entity or a player gesture.
+    #[arg(long, conflicts_with = "check_only")]
+    pub lua: bool,
+    /// Replace a QC or Lua example in the output folder that was changed by hand, or that
     /// has sequences of an earlier run which this one does not make.
     #[arg(long)]
     pub overwrite: bool,
