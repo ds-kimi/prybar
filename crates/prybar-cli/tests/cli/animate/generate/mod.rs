@@ -1,4 +1,6 @@
-use crate::fixture::{json, model, prybar};
+mod failed;
+
+use crate::fixture::{json, prybar};
 use assert_cmd::Command;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
@@ -56,25 +58,6 @@ fn a_prompt_becomes_clips_with_a_spec_each() {
         0,
     );
     assert!(read("m.gguf.args").ends_with("6 3 4\n"));
-}
-
-#[test]
-fn what_is_wrong_is_told() {
-    let tmp = tempdir().unwrap();
-    let why = |args: &[&str], code: i32| {
-        let r = json(generate(tmp.path(), "waves", args), code);
-        r["error"]["message"].as_str().unwrap().to_owned()
-    };
-    assert!(why(&["--seed", "13"], 6).ends_with("bad luck"));
-    assert!(why(&["--seconds", "11"], 2).starts_with("seconds: "));
-    assert!(why(&["--seconds", "nan"], 2).starts_with("seconds: "));
-    assert!(why(&["--seeds", "0"], 2).starts_with("seeds: "));
-    assert!(why(&["--path", "0,0"], 2).starts_with("path: "));
-    assert!(why(&["--name", "../x"], 2).starts_with("name: "));
-    // A thing without legs.
-    let mdl = model(tmp.path(), "a");
-    assert_eq!(why(&["--like", "none.mdl"], 3), "not found: none.mdl");
-    assert!(why(&["--like", mdl.to_str().unwrap()], 4).contains("leg"));
 }
 
 /// Neither asks the network.

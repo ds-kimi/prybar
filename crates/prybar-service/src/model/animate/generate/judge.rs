@@ -1,48 +1,25 @@
+use super::draw::{draw, strip};
 use super::{Generated, GeneratedClip};
-use crate::model::animate::{drawn, SpecInput, PREVIEW_CELLS};
-use crate::model::render::save_png;
-use crate::model::{MotionOptions, RenderOptions, BACKDROP};
-use crate::{Result, ServiceError};
+use crate::model::failure;
 
 /// Puts every clip on the model `like`, draws it, and sorts them.
-pub fn judge(out: &mut Generated, like: &str, progress: &(dyn Fn(&str) + Sync)) -> Result<()> {
+pub fn judge(out: &mut Generated, like: &str, progress: &(dyn Fn(&str) + Sync)) {
     let o = strip();
     for clip in &mut out.clips {
         progress(&format!("drawing seed {}", clip.seed));
-        let spec = SpecInput::File(clip.spec.clone());
-        let (picture, mut made) = drawn(&[spec], (like, None), &o)?;
-        clip.made = made.sequences.pop();
-        match picture {
-            Ok(r) => clip
-                .picture
-                .iter()
-                .try_for_each(|to| save_png(to, &r.png))?,
-            // Nothing to draw, but the checks still count.
-            Err(ServiceError::Invalid { .. }) => clip.picture = None,
-            Err(e) => return Err(e),
+        if let Err(e) = draw(clip, like, &o) {
+            clip.picture = None;
+            let input = format!("seed {} on {like}", clip.seed);
+            out.failures.push(failure(&input, &e));
         }
     }
     out.clips.sort_by_key(worse);
-    Ok(())
 }
 
-/// Findings, then warnings, then the seed.
-fn worse(c: &GeneratedClip) -> (Option<(usize, usize)>, u32) {
+/// Findings, then warnings, then the seed; last what did not go on it.
+fn worse(c: &GeneratedClip) -> (bool, Option<(usize, usize)>, u32) {
     let count = c.made.as_ref().map(|m| (m.checks.len(), m.warnings.len()));
-    (count, c.seed)
-}
-
-fn strip() -> RenderOptions {
-    let motion = MotionOptions {
-        strip: Some(PREVIEW_CELLS),
-        ..MotionOptions::default()
-    };
-    RenderOptions {
-        size: motion.size(),
-        background: Some(BACKDROP),
-        motion,
-        ..RenderOptions::default()
-    }
+    (count.is_none(), count, c.seed)
 }
 
 #[cfg(test)]

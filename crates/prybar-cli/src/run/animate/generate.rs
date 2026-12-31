@@ -18,7 +18,7 @@ pub fn generate(a: &AnimateGenerateArgs, out: &Output) -> Result<u8> {
     };
     let made = model::generate(&opts, &|m| out.progress(m))?;
     out.emit(&made, clips);
-    Ok(0)
+    Ok(crate::run::batch_code(made.clips.len(), &made.failures))
 }
 
 fn clips(g: &Generated) -> String {
@@ -36,6 +36,9 @@ fn clips(g: &Generated) -> String {
             s += &super::text::notes(m);
             s += &super::look::findings(&m.checks);
         }
+    }
+    for f in &g.failures {
+        let _ = writeln!(s, "fail {}: {}", f.input, f.error);
     }
     s
 }

@@ -224,7 +224,9 @@ Good for simple actions of the whole body. A clip has no fingers and knows no
 objects: put `hand`, `reach`, `follow` and `chain` on top in the spec, then
 `animate preview` and `make` as for any other. `--seconds` is 0.5 to 10,
 `--path 0,0 --path 0,2 --path 1,3` gives places to pass, in metres to the left
-and forward. Exit codes: 3 when it is not set up, 6 when the helper failed.
+and forward. When a seed fails it stops there and
+keeps the clips before it (`failures`). Exit codes: 3 when it is not set up, 6
+when the helper made nothing, 7 when some clips are missing.
 
 ### Bones for things that have none
 

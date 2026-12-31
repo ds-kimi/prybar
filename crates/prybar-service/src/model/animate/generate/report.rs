@@ -1,5 +1,6 @@
 use super::{name, GenerateOptions};
 use crate::model::animate::SequenceMade;
+use crate::model::Failure;
 use serde::Serialize;
 use std::path::PathBuf;
 
@@ -18,6 +19,9 @@ pub struct Generated {
     /// With a model to put them on, the fewest findings first. That is no
     /// word on whether a clip shows what was asked for: look at them.
     pub clips: Vec<GeneratedClip>,
+    /// The seed at which it stopped, and clips that did not go on the model.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub failures: Vec<Failure>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
