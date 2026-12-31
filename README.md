@@ -26,6 +26,7 @@ Prybar is a from-scratch Rust toolkit for Source engine modding. It is a desktop
 
 - **Models:** inspect, decompile (MDL 04 to 53 to QC, SMD, VTA, VRD), compile with `studiomdl`, view in `hlmv`, export to glTF (.glb) with skeleton, skins, animations and flexes, render to PNG without a GPU, mark attachments, bones or any point on exact views with a unit grid, measure positions and find muzzles, import a model edited in Blender (glTF or .blend) back to QC/SMD/VMT and compile it. Agents can drive Blender through a Blender MCP server and prybar for the rest.
 - **Textures and skins:** VTF to PNG and image to VTF, a skin work folder you edit in any image app, build the result into VTF and VMT files, live 3D preview in the app.
+- **Find:** search a configured game by file name (its folder, VPKs, addons and GMod Workshop items) and pass the result straight to the other commands.
 - **Packages:** list, unpack and pack VPK and GMA (APK and HFS read), `deps` lists every file a model needs, `bundle` copies or packs them.
 - **Workshop:** publish and update Steam Workshop items, your items and stats, BBCode and preview checks, download items and whole collections into a folder.
 
@@ -61,6 +62,7 @@ prybar render gun.mdl -o gun.png --show attachments,origin --ruler  # positions 
 prybar render crate.mdl -o crate.png                          # headless PNG, missing textures as a pink/black checker
 prybar deps crate.mdl                                         # every file it needs, found or missing
 prybar bundle crate.mdl -o crate_addon.gma                    # copy or pack the model with those files
+prybar find oildrum -g garrysmod --ext mdl                  # which package holds it
 prybar list pak01_dir.vpk --filter "models/*.mdl" --limit 20
 prybar unpack addon.gma -o addon_src
 prybar games --detect --save                                # find Steam games once
@@ -87,7 +89,7 @@ About **30× faster** than Crowbar on a multi-core machine and about **8× faste
 
 ## MCP server
 
-`prybar-mcp` speaks MCP over stdio and exposes the same operations as tools: `inspect_model`, `decompile_model`, `export_model`, `import_model`, `render_model`, `measure_model`, `model_deps`, `bundle_model`, `list_package`, `unpack_package`, `pack_package`, `compile_model`, `view_model`, `list_skins`, `extract_skins`, `skin_status`, `apply_skins`, `edit_skin_file`, `decode_texture`, `encode_texture`, `texture_info`, `publish_workshop`, `workshop_items`, `workshop_item`, `workshop_status`, `workshop_download`, `check_bbcode`, `check_preview`, `games_list`, `config_get`, `config_set`, `privacy`, `check_update`. Client snippets for Claude Desktop, Claude Code, Cursor, Codex and VS Code: [docs/agents/mcp-config.md](docs/agents/mcp-config.md).
+`prybar-mcp` speaks MCP over stdio and exposes the same operations as tools: `inspect_model`, `decompile_model`, `export_model`, `import_model`, `render_model`, `measure_model`, `model_deps`, `bundle_model`, `find_files`, `list_package`, `unpack_package`, `pack_package`, `compile_model`, `view_model`, `list_skins`, `extract_skins`, `skin_status`, `apply_skins`, `edit_skin_file`, `decode_texture`, `encode_texture`, `texture_info`, `publish_workshop`, `workshop_items`, `workshop_item`, `workshop_status`, `workshop_download`, `check_bbcode`, `check_preview`, `games_list`, `config_get`, `config_set`, `privacy`, `check_update`. Client snippets for Claude Desktop, Claude Code, Cursor, Codex and VS Code: [docs/agents/mcp-config.md](docs/agents/mcp-config.md).
 
 ## For AI agents
 

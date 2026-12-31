@@ -14,6 +14,7 @@ prybar --json render <model> -o <out.png> [--size N] [--yaw D] [--pitch D] [--bo
 prybar --json measure <model> [--show attachments,origin,bones,...] [--openings +x] [--probe +x:1.05,4.3]... [--point name=x,y,z[:aim][@bone]]... [--focus <name|x,y,z>] [--bodygroup part=choice] [--lod N] [--sequence S] [--frame F] [--no-includes]
 prybar --json deps <inputs...> [-r] [-g game] [--with <folder>]
 prybar --json bundle <inputs...> -o <dir|out.gma|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]
+prybar --json find <word|wildcard> -g <game> [--ext mdl] [--limit N]
 prybar --json list <package> [--filter "models/*.mdl"] [--limit N]
 prybar --json unpack <package> -o <dir>
 prybar --json pack <dir> -o <out.vpk|out.gma>

@@ -11,6 +11,10 @@
 
 `game_dir` is the folder holding `gameinfo.txt` (for GMod, `.../GarrysMod/garrysmod`). A wrong folder makes studiomdl report missing files or fail at start. Game names are case-insensitive.
 
+## `find` misses a file
+
+Read `skipped` first: broken packages, unreadable folders, links that were not followed and legacy Workshop items the game has not unpacked (`workshop download <game> <id>`) are listed there, and do not change the exit code. Not searched: `custom/`, `download/`, packages inside an addon folder (Left 4 Dead 2 keeps its Workshop items in `addons/workshop/`), the content of `.bsp` maps and other games' Workshop folders. In the game folder only the content folders (`materials`, `models`, `sound`, `particles`, `maps`, `lua`, `scripts`, `resource`, `gamemodes`) are searched. Workshop items are searched for Garry's Mod only, and only when `game_dir` sits below a `steamapps` folder.
+
 ## Path refusals (`not an absolute local path`)
 
 MCP tools take absolute paths only. UNC (`\\host\share`) and device paths (`\\.\`, `\\?\UNC\`) are refused because opening them leaks credentials. Copy the file to a local folder first.
@@ -47,6 +51,7 @@ Read each model's `warnings`, `fixes` and `notes` first. A texture edit that doe
 
 - 64 inputs per `decompile_model`, `export_model` or `import_model`; the reply shows the first 50 results, failures and warnings, the rest is on disk.
 - 64 inputs per batch `compile_model`; the reply lists failures first and at most 200 items, the counts stay exact.
+- `find_files` returns 200 hits by default and at most 5000 (more is a usage error); `total` counts every match.
 - `list_package` returns 200 entries by default and at most 5000; `total` counts every match.
 - Spec and config files over 1 MiB are refused.
 - HFS `.comp` entries are listed, not extracted.

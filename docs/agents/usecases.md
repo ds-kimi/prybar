@@ -27,6 +27,19 @@ MCP: `decompile_model {"inputs": ["/abs/crate.mdl"], "out": "/abs/work"}`, then 
 2. Decompile with all companions in the same folder.
 3. Fix the QC or SMD, then compile. If compile returns `success: false`, read the log (`troubleshooting.md`).
 
+## Find a file in the game
+
+When you do not know which package holds it. Then pass the hit's `ref` to the other commands.
+
+```sh
+prybar games --detect --save        # once
+prybar --json find oildrum -g garrysmod --ext mdl
+prybar --json render "<ref>" -o drum.png
+prybar --json skin extract "<ref>" -o work
+```
+
+MCP: `find_files {"game": "garrysmod", "query": "oildrum", "ext": "mdl"}`, then `render_model {"model": "<ref>", "out": "/abs/drum.png"}` and `extract_skins {"model": "<ref>", "out": "/abs/work"}`. A plain word matches anywhere in the path. Several hits for one path (an addon replacing a game file) are not ranked: the order does not say which one the game loads, so tell the user when it matters. Read `skipped`: a legacy Workshop item the game has not unpacked is listed there (`workshop download` gets it). To edit the textures, go on with "Reskin a model".
+
 ## Find and decompile models inside a package
 
 Output mirrors the tree under the ref's prefix: `pak01_dir.vpk:models/props` gives `out/crate/`, `out/wood/box/`... (a whole package, `pak01_dir.vpk:`, gives `out/models/props/crate/`). `--flat` (MCP `flat: true`) gives `out/<name>/` per model.
