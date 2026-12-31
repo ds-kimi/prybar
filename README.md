@@ -25,7 +25,7 @@ Prybar is a from-scratch Rust toolkit for Source engine modding. It is a desktop
 **What it does**
 
 - **Models:** inspect, decompile (MDL 04 to 53 to QC, SMD, VTA, VRD), compile with `studiomdl`, view in `hlmv`, export to glTF (.glb) with skeleton, skins, animations and flexes, render to PNG without a GPU, mark attachments, bones or any point on exact views with a unit grid, measure positions and find muzzles, import a model edited in Blender (glTF or .blend) back to QC/SMD/VMT and compile it. Agents can drive Blender through a Blender MCP server and prybar for the rest.
-- **Animations:** make or change a sequence for anything with bones from a short JSON spec (keys, IK, parts that change hands, ropes and tails), see it as a strip of pictures with automatic checks, and get the QC and SMD or the compiled model.
+- **Animations:** make or change a sequence for anything with bones from a short JSON spec (keys, IK, parts that change hands, ropes and tails), give bones to props that have none, see it as a strip of pictures with automatic checks, and get the QC and SMD or the compiled model.
 - **Textures and skins:** VTF to PNG and image to VTF, a skin work folder you edit in any image app, build the result into VTF and VMT files, live 3D preview in the app.
 - **Find:** search a configured game by file name (its folder, VPKs, addons and GMod Workshop items) and pass the result straight to the other commands.
 - **Packages:** list, unpack and pack VPK and GMA (APK and HFS read), `deps` lists every file a model needs, `bundle` copies or packs them.

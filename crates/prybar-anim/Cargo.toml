@@ -17,6 +17,7 @@ strsim = "0.11"
 thiserror.workspace = true
 
 [dev-dependencies]
+prybar-export = { path = "../prybar-export" }
 prybar-testkit = { path = "../prybar-testkit" }
 proptest.workspace = true
 

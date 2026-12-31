@@ -16,6 +16,8 @@ a door, a reload and a wave are the same thing here.
   once. `Clip::baked(ir, &baked)` or `Clip::of(ir, sequence)`: one motion.
 - `beats::beats(&known, &clip, name, events)`: the motion as a table.
 - `check::check(&known, &clip, own)`: what is probably wrong with it.
+- `bones::pieces(ir, most)`: the connected pieces of the mesh. `BonesSpec::parse(json)`,
+  then `bones::add(&mut ir, &spec)`: bones for parts of it, see below.
 - `spec::SCHEMA`: the format with examples, as JSON (`prybar animate schema`).
 
 ## Format
@@ -147,6 +149,17 @@ They were set on the sequences of real models: of the 377 of one character that
 are no layers 21 have a finding (poses put in a row, falls and throws, feet
 that do slide, a hand that ends elsewhere); of the 7 of a pistol 2, for a slide
 and a hammer that end where they did not start.
+
+## New bones
+
+`bones::add` appends bones, so all that counts bones stays right. Vertices in
+the same place are one (a texture seam does not split a piece); pieces come from
+the first level of detail, vertices only others draw go with the nearest. A new
+bone is turned like the model. Its place on its parent comes from the parent's
+stored inverse bind, not from the bind pose, so every frame there is looks the
+same, also where the two disagree. A row blends two bones around each joint.
+Convex parts of a single solid that lie in the box of what a bone moves (one unit
+of slack) become a solid of that bone.
 
 ## Limits
 

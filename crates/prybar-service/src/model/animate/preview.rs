@@ -1,9 +1,11 @@
+use super::boned::{count, open_with};
 use super::make::add;
 use super::{Animated, SequenceMade, SpecInput};
 use crate::model::render::{film, games, pick, seq, written, Rendered};
-use crate::model::{open, RenderOptions, RenderedFile};
+use crate::model::{RenderOptions, RenderedFile};
 use crate::texture::Sources;
 use crate::{Result, ServiceError};
+use prybar_anim::bones::Added;
 use prybar_mdl::ModelIr;
 use prybar_render::Take;
 use serde::Serialize;
@@ -21,18 +23,28 @@ pub struct Previewed {
     /// What reading the model had to say.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bones: Option<Added>,
 }
 
-/// Bakes `spec` on the model `like` and draws it to `out` as `o` asks.
+/// Bakes `spec` on the model `like`, with the bones added that come with it,
+/// and draws it to `out` as `o` asks.
 /// Nothing else is written.
-pub fn preview(spec: &SpecInput, like: &str, o: &RenderOptions, out: &Path) -> Result<Previewed> {
+pub fn preview(
+    spec: &SpecInput,
+    like: (&str, Option<&SpecInput>),
+    o: &RenderOptions,
+    out: &Path,
+) -> Result<Previewed> {
     let (r, mut made) = drawn(std::slice::from_ref(spec), like, o)?;
     let picture = written(r?, o, out)?;
-    let (made, notes) = (made.sequences.remove(0), made.notes);
+    let (notes, bones) = (std::mem::take(&mut made.notes), made.bones.take());
+    let made = made.sequences.remove(0);
     Ok(Previewed {
         picture,
         made,
         notes,
+        bones,
     })
 }
 
@@ -42,15 +54,16 @@ pub fn preview(spec: &SpecInput, like: &str, o: &RenderOptions, out: &Path) -> R
 /// model has nothing to draw: what was made can still be checked.
 pub fn drawn(
     specs: &[SpecInput],
-    like: &str,
+    (like, bones): (&str, Option<&SpecInput>),
     o: &RenderOptions,
 ) -> Result<(Result<Rendered>, Animated)> {
     Sources::check_override(o.with.as_deref())?;
-    let mut old = open(like)?;
+    let (mut old, bones) = open_with(like, bones)?;
     let mut new = old.clone();
     let made = Animated {
         notes: old.notes.clone(),
-        sequences: add(&mut new, like, specs)?,
+        sequences: add(&mut new, (like, count(&bones)), specs)?,
+        bones,
         project: None,
         glb: None,
     };

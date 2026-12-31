@@ -1,4 +1,5 @@
 // limits: allow fns -- one helper for short runs of one command
+mod bones;
 mod look;
 
 use super::fixture::{json, model, prybar};

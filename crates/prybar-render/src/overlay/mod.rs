@@ -88,7 +88,9 @@ pub fn draw(img: &mut Image, o: &Overlay) -> Vec<Spot> {
 /// Each marker's name, or its number when there are many, and the times
 /// along the trails.
 fn names(c: &mut Canvas, o: &Overlay, (spots, labels): (&[Spot], &mut Labels)) {
-    let names = o.on.markers.len() <= NAMED_UP_TO;
+    // As short as the numbers would be: nothing to win with those.
+    let short = o.on.markers.iter().all(|m| m.name.len() <= 3);
+    let names = short || o.on.markers.len() <= NAMED_UP_TO;
     for (m, s) in o.on.markers.iter().zip(spots) {
         if s.state != State::Outside {
             let number = m.id.to_string();

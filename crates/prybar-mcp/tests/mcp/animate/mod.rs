@@ -1,3 +1,4 @@
+mod bones;
 mod make;
 mod preview;
 mod rig;

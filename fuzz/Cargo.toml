@@ -168,3 +168,10 @@ path = "fuzz_targets/anim_spec.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "anim_bones"
+path = "fuzz_targets/anim_bones.rs"
+test = false
+doc = false
+bench = false
