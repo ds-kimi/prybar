@@ -1,5 +1,6 @@
 //! Model inspect and decompile.
 
+mod animate;
 mod batch;
 mod export;
 mod geometry;
@@ -14,6 +15,9 @@ mod render;
 mod report;
 mod write;
 
+pub use animate::{
+    make as animate, rig, AnimateOptions, Animated, Rig, SequenceMade, ANIMATE_SCHEMA,
+};
 pub(crate) use batch::{cancelled, failure, place, Placed};
 pub use batch::{decompile, CANCELLED};
 pub use export::{export, ExportFormat, ExportOptions, ExportReport, ExportedModel};

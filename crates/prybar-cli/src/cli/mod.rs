@@ -1,6 +1,7 @@
 //! Argument definitions. Help text is written for agents too: every flag
 //! says what it expects and what comes back.
 
+mod animate;
 mod deps;
 mod export;
 mod import;
@@ -12,6 +13,7 @@ mod texture;
 mod tools;
 mod workshop;
 
+pub use animate::{AnimateArgs, AnimateCommand, AnimateMakeArgs, AnimateRigArgs};
 pub use deps::{BundleArgs, DepsArgs};
 pub use export::{ExportArgs, FormatArg, UnitsArg};
 pub use import::{ImportArgs, UpArg};
@@ -66,6 +68,9 @@ pub enum Command {
     Render(RenderArgs),
     /// Give positions as numbers: attachments, bones, any point, what is at a spot of a view, round openings such as muzzles.
     Measure(MeasureArgs),
+    /// Make an animation for a model from a short JSON spec: keys, parts
+    /// that follow others, events, activity.
+    Animate(AnimateArgs),
     /// List every file a model needs (materials, textures, included models, companions, sounds) and where each was found or that it is missing.
     Deps(DepsArgs),
     /// Copy a model and everything it needs into a folder, or pack it into a .gma or .vpk.

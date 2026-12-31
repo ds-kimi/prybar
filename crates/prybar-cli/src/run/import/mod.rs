@@ -1,5 +1,7 @@
 mod text;
 
+pub use text::compiled;
+
 use super::batch_code;
 use crate::cli::{ImportArgs, UnitsArg, UpArg};
 use crate::output::Output;

@@ -4882,6 +4882,7 @@ version = "0.8.0"
 dependencies = [
  "image",
  "insta",
+ "prybar-anim",
  "prybar-apk",
  "prybar-export",
  "prybar-gltf",

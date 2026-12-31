@@ -1,5 +1,6 @@
 //! What can be told wrong without the model.
 
+mod game;
 mod lists;
 mod number;
 
@@ -50,6 +51,7 @@ impl Spec {
             }
         }
         self.base.as_ref().map_or(Ok(()), base)?;
+        game::check(self)?;
         lists::check(self)
     }
 }

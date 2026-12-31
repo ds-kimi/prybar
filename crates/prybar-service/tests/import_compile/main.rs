@@ -10,6 +10,7 @@ mod mdl;
 use std::path::Path;
 
 use prybar_service::import::{import, ImportOptions, ImportReport, ImportedModel};
+use prybar_service::model::{animate, AnimateOptions};
 use prybar_service::tools::ItemStatus;
 
 /// Prints what studiomdl does and copies a ready model into the game.
@@ -86,8 +87,14 @@ fn a_compile_is_reported_with_what_is_missing() {
     let json = serde_json::to_value(&model).unwrap();
     assert_eq!(json["compile"]["status"], "ok");
     assert!(!uncopied(&model), "none written: {:?}", model.warnings);
+    more(dir);
+}
+
+/// The rest, in the environment the first compiles set up.
+fn more(dir: &Path) {
     again(dir);
     new_materials(dir);
+    animated(dir);
     no_game_left(dir);
 }
 
@@ -129,6 +136,27 @@ fn new_materials(dir: &Path) {
     }
     let model = all(dir, &script, &["foreign.glb"]).models.remove(0);
     assert!(uncopied(&model), "{model:?}");
+}
+
+/// An animation made from a spec compiles the same way.
+fn animated(dir: &Path) {
+    let spec = dir.join("spec.json");
+    let text = r#"{"v": 1, "name": "up", "seconds": 1, "keys": [{"t": 1, "bone": "root", "move": [0, 0, 1]}]}"#;
+    std::fs::write(&spec, text).unwrap();
+    let opts = AnimateOptions {
+        like: dir.join("box.mdl").display().to_string(),
+        out: Some(dir.join("animated")),
+        game: Some("test".into()),
+        ..AnimateOptions::default()
+    };
+    for (script, code) in [(BAD, 6), (GOOD, 0)] {
+        std::fs::write(dir.join("studiomdl.sh"), script).unwrap();
+        let project = animate(std::slice::from_ref(&spec), &opts, &|_| ())
+            .unwrap()
+            .project
+            .unwrap();
+        assert_eq!(project.compile.unwrap().item.code, code);
+    }
 }
 
 /// The game goes away while the files are read: the projects are written

@@ -1,6 +1,7 @@
 //! End-to-end runs of the `prybar` binary against synthetic fixtures.
 
 mod agent;
+mod animate;
 mod batch;
 mod fixture;
 mod images;
