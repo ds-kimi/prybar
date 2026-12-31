@@ -1,5 +1,5 @@
 use super::places::{children, Place};
-use super::{skip, Origin};
+use super::{skip, Origin, GONE};
 use crate::deps::Skipped;
 use crate::package::Format;
 use crate::source::is_data_archive;
@@ -26,7 +26,7 @@ fn addon(path: PathBuf, skipped: &mut Vec<Skipped>) -> Option<Place> {
         });
     }
     if !path.is_file() {
-        skipped.push(skip(&path, "link to something that is not there"));
+        skipped.push(skip(&path, GONE));
         return None;
     }
     let origin = match Format::from_path(&path)? {
@@ -35,4 +35,10 @@ fn addon(path: PathBuf, skipped: &mut Vec<Skipped>) -> Option<Place> {
         _ => return None,
     };
     Some(Place::package(origin, path))
+}
+
+/// Whether a file name ends with `suffix`, which is lower case.
+pub fn ends(file: &Path, suffix: &str) -> bool {
+    let name = file.file_name().map(|n| n.to_string_lossy().to_lowercase());
+    name.is_some_and(|n| n.ends_with(suffix))
 }

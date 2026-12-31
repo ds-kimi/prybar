@@ -60,7 +60,7 @@ folder or the id of the Workshop item. Hits are sorted by path. A path found in 
 each: the order does **not** say which one the game loads.
 
 `searched` counts the places read per origin. `skipped` lists what was not read and why (broken packages, unreadable
-folders, links inside a game or addon folder, old compressed Workshop items the game has not unpacked); it does not
+folders, links inside a game or addon folder, legacy Workshop items the game has not unpacked); it does not
 change the exit code. No match is exit 0 with `total: 0`, an unknown game exit 2, a configured game whose folder is
 gone exit 3. Folders whose name starts with `.` are left out.
 

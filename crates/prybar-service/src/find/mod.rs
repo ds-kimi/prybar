@@ -69,6 +69,8 @@ fn is_gmod(game: &Game) -> bool {
 
 /// Why a link inside a place is in `skipped`.
 const LINK: &str = "link, not followed";
+/// Why a link that names a place is in `skipped`.
+const GONE: &str = "link to something that is not there";
 const NOT_UNICODE: &str = "name is not valid Unicode";
 
 fn skip(at: &Path, reason: impl std::fmt::Display) -> Skipped {

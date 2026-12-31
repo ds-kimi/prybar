@@ -19,7 +19,7 @@ fn items_and_legacy_items_the_game_unpacked() {
     let tmp = tempfile::tempdir().unwrap();
     let (dir, items) = steam(tmp.path(), "SteamApps", "garrysmod");
     pack(&items.join("1/crate.gma"), &["models/a.mdl"]);
-    write(&items, &["2/20_legacy.bin", "3/30_legacy.bin"]);
+    write(&items, &["2/20_legacy.bin", "3/30_legacy.bin", "6/x.txt"]);
     pack(&dir.join("cache/workshop/2.gma"), &["models/a.mdl"]);
     // Unsubscribed: the game's copy stays, the item is gone.
     pack(&dir.join("cache/workshop/4.gma"), &["models/a.mdl"]);
@@ -29,11 +29,10 @@ fn items_and_legacy_items_the_game_unpacked() {
     ids.sort_unstable();
     assert_eq!(ids, ["1", "2"]);
     assert_eq!(r.searched[&Origin::Workshop], 2);
-    assert_eq!(r.skipped.len(), 1, "{:?}", r.skipped);
-    assert!(r.skipped[0].path.ends_with("30_legacy.bin"));
-    assert!(r.skipped[0]
-        .reason
-        .contains("workshop download garrysmod 3 "));
+    let why: Vec<_> = r.skipped.iter().map(|s| s.reason.as_str()).collect();
+    assert_eq!(why.len(), 2, "{why:?}");
+    assert!(why[0].contains("workshop download garrysmod 3 "));
+    assert_eq!(why[1], "no .gma in this item");
 }
 
 #[test]
