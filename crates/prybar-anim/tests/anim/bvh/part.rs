@@ -7,7 +7,7 @@ use super::{put, turn, way};
 use crate::limb::body::path;
 
 /// The left hand turns over, 90 degrees in 3 seconds, at 120 frames a second.
-fn turns() -> String {
+pub fn turns() -> String {
     let one = |i: i32| -> Frame {
         let roll = turn(DVec3::X, f64::from(i) / 4.0);
         (DVec3::Y * 93.0, vec![("LeftHand", roll)])

@@ -52,7 +52,7 @@ pub fn add(
     specs: &[SpecInput],
 ) -> Result<Vec<SequenceMade>> {
     let read: Vec<Spec> = specs.iter().map(SpecInput::read).collect::<Result<_>>()?;
-    let shared = Shared::new(ir, like);
+    let mut shared = Shared::new(ir, like);
     let known = shared.whole(ir);
     let known = Known::new(&known);
     let one = |(input, spec): (&SpecInput, &Spec)| {

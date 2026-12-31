@@ -1,10 +1,12 @@
+mod odd;
+
 use glam::DVec3;
 
-use super::known::{along, soma, soma77, sprong};
-use super::people::person;
-use super::put;
+use crate::bvh::known::{along, soma, soma77, sprong};
+use crate::bvh::people::person;
+use crate::bvh::put;
 
-fn still(s: &super::write::Skeleton) -> String {
+fn still(s: &crate::bvh::write::Skeleton) -> String {
     let frame = (DVec3::Y * 93.0, Vec::new());
     s.write(30.0, &[frame.clone(), frame])
 }

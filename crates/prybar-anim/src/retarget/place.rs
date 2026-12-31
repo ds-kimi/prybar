@@ -46,7 +46,8 @@ fn down(w: &Work, turns: &[Option<DQuat>], world: &mut [Rigid]) {
 fn shared(w: &Work, world: &mut [Rigid]) {
     let rest = &w.ours.pose;
     let mut moved = vec![false; world.len()];
-    for r in &w.rides {
+    // A joint may move one of them itself.
+    for r in w.rides.iter().filter(|r| w.from[r.bone].is_none()) {
         let [on, last, end] = r.bones;
         let line: DVec3 = world[end].pos - world[last].pos;
         let own = world[last].rot * rest[last].sees(rest[end]).rot;

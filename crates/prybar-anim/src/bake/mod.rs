@@ -70,10 +70,7 @@ pub fn bake(ir: &ModelIr, spec: &Spec) -> Result<Baked, Error> {
         looping: spec.looping,
         frames: rounded(&own),
         warnings: plan.warnings,
-        source: match plan.base {
-            base::Base::Clip { clip, .. } => Some(clip.source),
-            _ => None,
-        },
+        source: plan.base.source(plan.length.seconds),
     })
 }
 

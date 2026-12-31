@@ -1,6 +1,7 @@
 use glam::{DQuat, DVec3};
 
 use super::contact::pin;
+use super::ground::ground;
 use crate::math::Rigid;
 use crate::retarget::size::hips;
 use crate::retarget::work::Work;
@@ -21,16 +22,8 @@ impl Track {
         let mut feet = [0, 1]
             .map(|side| -> Vec<DVec3> { poses.iter().map(|p| here(p[foot(side)].pos)).collect() });
         let mut way: Vec<DVec3> = poses.iter().map(|p| here(hips(p, &w.joints))).collect();
-        // The feet stand on the ground most of the time; a single frame
-        // below it is a mistake of the file.
-        let mut lows: Vec<f64> = feet[0]
-            .iter()
-            .zip(&feet[1])
-            .map(|(a, b)| a.z.min(b.z))
-            .collect();
-        lows.sort_by(f64::total_cmp);
         let (at, first) = (hips(&w.ours.pose, &w.body), way[0]);
-        let up = w.ankle - lows[lows.len() / 50];
+        let up = w.ankle - ground(w, poses, &feet, fps);
         let move_by = (at - first).with_z(up);
         for p in way.iter_mut().chain(feet.iter_mut().flatten()) {
             *p += move_by;

@@ -2,7 +2,7 @@ use glam::{DQuat, DVec3};
 
 use super::pairs::From;
 use super::work::Work;
-use crate::math::{arc, slerp, Rigid};
+use crate::math::{arc, axis_angle, slerp, Rigid};
 
 /// Turns each bone of an arm or a leg at rest to where the file has it at
 /// rest: a T-pose there, arms down here. The rest of the body stands the
@@ -68,7 +68,11 @@ pub fn facing(w: &Work, pose: &[Rigid]) -> DQuat {
     let now = pose[p].rot * w.theirs.pose[p].rot.conjugate() * front;
     let flat: DVec3 = now - up * now.dot(up);
     match flat.length() > 0.5 {
-        true => arc(flat, front),
+        // Not the shortest turn: from straight behind that may be a roll.
+        true => {
+            let angle = libm::atan2(flat.cross(front).dot(up), flat.dot(front));
+            axis_angle(up, angle.to_degrees())
+        }
         false => DQuat::IDENTITY,
     }
 }

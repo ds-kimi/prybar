@@ -5,7 +5,7 @@ use super::{all, named::named, From};
 use crate::bake::Names;
 use crate::bvh::Bvh;
 use crate::retarget::body::{Body, Limb, Named, Tree};
-use crate::rig::{self, name};
+use crate::rig::{self, name, Role};
 use crate::Error;
 
 /// The body in a model and in a file, and what goes with what.
@@ -32,7 +32,8 @@ impl Found {
         let bones = ir.bones.iter().enumerate();
         let parents: Vec<_> = bones.map(|(i, b)| parent(b, i)).collect();
         let named_bones = rig::describe(ir, None).bones;
-        let named_bones: Vec<Named> = named_bones.iter().map(|b| (b.role, b.side)).collect();
+        let named_bones = named_bones.iter().map(|b| roll(&b.name, (b.role, b.side)));
+        let named_bones: Vec<Named> = named_bones.collect();
         let body = Body::of(&Tree {
             names: &named_bones,
             parents: &parents,
@@ -55,7 +56,10 @@ impl Found {
 
 fn skeleton(bvh: &Bvh) -> Body {
     // A wrist without a hand below it is the hand, so none counts as a leaf.
-    let names = bvh.joints.iter().map(|j| name::read(&j.name, false));
+    let names = bvh
+        .joints
+        .iter()
+        .map(|j| roll(&j.name, name::read(&j.name, false)));
     let parents: Vec<_> = bvh.joints.iter().map(|j| j.parent).collect();
     Body::of(&Tree {
         names: &names.collect::<Vec<_>>(),
@@ -81,5 +85,14 @@ fn moved(body: &Body, from: &[Option<From>]) -> Body {
         head: body.head.and_then(one),
         arms: [0, 1].map(|i| limb(&body.arms[i])),
         legs: [0, 1].map(|i| limb(&body.legs[i])),
+    }
+}
+
+/// `LeftForeArmRoll` is no forearm: it is in the row of the limb, or beside
+/// it, and only shares a turn.
+fn roll(name: &str, own: Named) -> Named {
+    match own.1.is_some() && name.to_ascii_lowercase().contains("roll") {
+        true => (Some(Role::Twist), own.1),
+        false => own,
     }
 }

@@ -1,6 +1,8 @@
 //! What a call is given: a spec, and the motion file it may name.
 
 mod motion;
+#[cfg(test)]
+mod tests;
 
 use crate::{Result, ServiceError};
 use prybar_anim::Spec;

@@ -61,6 +61,8 @@ pub fn is_local(path: &Path) -> bool {
     use std::path::Prefix;
     match path.components().next() {
         Some(Component::Prefix(p)) => matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)),
+        // `\??\UNC\host` has a root and no prefix to Rust.
+        Some(Component::RootDir) => !cfg!(windows),
         _ => true,
     }
 }

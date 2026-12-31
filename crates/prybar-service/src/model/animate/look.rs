@@ -46,7 +46,7 @@ pub fn beats(
     specs: &[SpecInput],
 ) -> Result<Told> {
     let (mut ir, bones) = open_with(arg, bones)?;
-    let shared = Shared::new(&ir, (arg, count(&bones)));
+    let mut shared = Shared::new(&ir, (arg, count(&bones)));
     let mut name = name.unwrap_or("0").to_owned();
     for input in specs {
         let made = shared.add(&mut ir, &input.read()?);

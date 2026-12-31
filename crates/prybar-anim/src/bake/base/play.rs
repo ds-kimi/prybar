@@ -1,10 +1,20 @@
 use super::{read, Base};
 use crate::math::Rigid;
+use crate::Source;
 
 /// Motion capture often has 120 frames a second, more than a game needs.
 const PLENTY: f64 = 30.0;
 
 impl Base<'_> {
+    /// What became of the skeleton of a motion file, played in `seconds`.
+    pub fn source(self, seconds: f64) -> Option<Source> {
+        let Base::Clip { clip, rate } = self else {
+            return None;
+        };
+        let whole = (clip.frames.len() - 1) as f64 / seconds;
+        Some(clip.told(rate.unwrap_or(whole).max(1e-6)))
+    }
+
     /// The seconds and the frames per second it gives the animation, when it
     /// has a length of its own.
     pub fn own(&self) -> Option<(f64, f64)> {

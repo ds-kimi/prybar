@@ -31,10 +31,7 @@ pub fn clip(ir: &ModelIr, base: &Base, names: &Names<'_>) -> Result<Clip, Error>
     let (poses, fps) = stretch(bvh, base)?;
     let spin = facing(&w, &poses[0]);
     let mut track = Track::new(&w, &poses, spin, fps);
-    let short = |v: f64| (v * 100.0).round() / 100.0;
-    let seconds = (poses.len() - 1).max(1) as f64 / fps;
     source.travel = short(track.travel.length());
-    source.speed = short(track.travel.length() / seconds);
     if base.in_place {
         track.stay();
     }
@@ -47,6 +44,22 @@ pub fn clip(ir: &ModelIr, base: &Base, names: &Names<'_>) -> Result<Clip, Error>
         fps,
         source,
     })
+}
+
+impl Clip {
+    /// The same, with how fast the body goes when a second of the animation
+    /// plays `rate` frames.
+    pub fn told(self, rate: f64) -> Source {
+        let long = (self.frames.len() - 1).max(1) as f64 / rate;
+        Source {
+            speed: short(self.source.travel / long),
+            ..self.source
+        }
+    }
+}
+
+fn short(v: f64) -> f64 {
+    (v * 100.0).round() / 100.0
 }
 
 /// The joints from `from` till `till`, and how many of those a second has: no

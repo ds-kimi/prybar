@@ -19,8 +19,8 @@ pub fn named(
         let j = known().position(|n| n.eq_ignore_ascii_case(joint));
         let missing = || format!("the file has no joint {joint:?}.{}", hint(joint, known()));
         let j = j.ok_or_else(|| Error::spec(&at, missing()))?;
-        let own = |f: &Option<From>| f.is_some_and(|f| f.a == j || f.b == j);
-        out.iter_mut().filter(|f| own(f)).for_each(|f| *f = None);
+        out.iter_mut()
+            .for_each(|f| *f = f.and_then(|f| without(f, j, to.is_some())));
         if let Some(to) = to {
             put.push((bone(&at, to)?, j));
         }
@@ -29,4 +29,15 @@ pub fn named(
     put.into_iter()
         .for_each(|(bone, j)| out[bone] = Some(From::one(j)));
     Ok(())
+}
+
+/// What still moves a bone when joint `j` `moves` another one, or none
+/// at all. A bone between two joints keeps what is left of them.
+fn without(f: From, j: usize, moves: bool) -> Option<From> {
+    match (f.a == j, f.b == j) {
+        (true, true) => None,
+        (true, false) if !moves => Some(From::one(f.b)),
+        (false, true) if !moves => Some(From::one(f.a)),
+        _ => Some(f),
+    }
 }

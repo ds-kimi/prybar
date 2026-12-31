@@ -1,9 +1,9 @@
 use glam::{DVec3, Vec3};
 
-use super::known::soma;
-use super::people::person;
-use super::write::Frame;
-use super::{put, turn, way};
+use crate::bvh::known::soma;
+use crate::bvh::people::person;
+use crate::bvh::write::Frame;
+use crate::bvh::{put, turn, way};
 
 /// Steps on the spot while the whole body goes along at 40 cm a second,
 /// turned to the side of the file.
@@ -49,6 +49,20 @@ fn the_way_is_told_and_can_be_taken_off() {
     let foot = way(&ir, &b, "L Foot");
     let high = foot.iter().map(|p| p.z).fold(f32::MIN, f32::max);
     assert!(high > foot[0].z + 3.0, "{high}");
+}
+
+/// An entity that goes along needs the speed it is played at.
+#[test]
+fn the_speed_is_that_of_the_animation() {
+    let (ir, text) = (person(true), soma().write(30.0, &walks()));
+    let speed = |more: &str, rest: &str| put(&ir, &text, more, rest).unwrap().source.unwrap().speed;
+    let own = speed("", "");
+    for (more, rest) in [
+        (", \"speed\": 2", ""),
+        (", \"fit\": true", ", \"seconds\": 1"),
+    ] {
+        assert!((speed(more, rest) - 2.0 * own).abs() < 0.1);
+    }
 }
 
 /// Models that make motion let feet drift a little.

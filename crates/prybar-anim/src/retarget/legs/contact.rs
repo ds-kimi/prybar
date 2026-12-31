@@ -1,9 +1,10 @@
 use glam::DVec3;
 
-/// A foot stands when it is no higher over the ground than this and no
-/// faster, in lengths of the leg.
+/// A foot stands when it is no further from the height it stands at than
+/// this, no faster, and gets no further, in lengths of the leg.
 const LOW: f64 = 0.04;
 const SLOW: f64 = 0.25;
+const DRIFT: f64 = 0.15;
 /// Seconds it must do so at least, and in which it goes over to it.
 const SHORT: f64 = 0.1;
 const BLEND: f64 = 0.15;
@@ -29,7 +30,6 @@ pub fn pin(path: &mut [DVec3], (ground, long): (f64, f64), fps: f64) {
                     held.get(next).copied(),
                 ];
                 *p += toward(near, &own, i, BLEND * fps);
-                p.z = p.z.max(ground);
             }
         }
     }
@@ -55,7 +55,7 @@ fn stands(path: &[DVec3], (ground, long): (f64, f64), fps: f64) -> Vec<(usize, u
     let slow = SLOW * long / fps;
     let still = |i: usize| {
         let near = path[i.saturating_sub(1)..path.len().min(i + 2)].windows(2);
-        path[i].z < ground + LOW * long
+        (path[i].z - ground).abs() < LOW * long
             && near
                 .into_iter()
                 .all(|w| (w[1] - w[0]).with_z(0.0).length() < slow)
@@ -68,6 +68,11 @@ fn stands(path: &[DVec3], (ground, long): (f64, f64), fps: f64) -> Vec<(usize, u
             _ => out.push((i, i)),
         }
     }
-    out.retain(|s| (s.1 - s.0) as f64 >= SHORT * fps);
+    // One that glides on slowly is meant to.
+    let near = |s: &(usize, usize)| {
+        let mut all = path[s.0..=s.1].iter();
+        all.all(|p| (*p - path[s.0]).with_z(0.0).length() < DRIFT * long)
+    };
+    out.retain(|s| (s.1 - s.0) as f64 >= SHORT * fps && near(s));
     out
 }
