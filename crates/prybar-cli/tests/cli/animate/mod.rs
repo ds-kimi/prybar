@@ -56,7 +56,19 @@ fn a_spec_becomes_a_project() {
             .any(|l| l == line));
     }
     assert!(Path::new(r["glb"].as_str().unwrap()).is_file());
+    assert!(r.get("lua").is_none(), "only when asked");
     moves(&out.join("a/nod.smd"));
+}
+
+#[test]
+fn a_lua_example_on_request() {
+    let tmp = tempdir().unwrap();
+    let out = tmp.path().join("out");
+    let r = make(tmp.path(), NOD, &["-o", out.to_str().unwrap(), "--lua"], 0);
+    let file = Path::new(r["lua"][0].as_str().unwrap());
+    let text = std::fs::read_to_string(file).unwrap();
+    assert!(file.parent().unwrap().ends_with("lua/entities"), "{file:?}");
+    assert!(text.contains("LookupSequence(\"nod\")"), "{text}");
 }
 
 /// Frame 15 is the key: the root 5 units up, in model space.

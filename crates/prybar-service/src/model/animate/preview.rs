@@ -64,8 +64,7 @@ pub fn drawn(
         notes: old.notes.clone(),
         sequences: add(&mut new, (like, count(&bones)), specs)?,
         bones,
-        project: None,
-        glb: None,
+        ..Animated::default()
     };
     let last = made.sequences.last().map_or("", |m| m.name.as_str());
     let sources = Sources::for_model(like, &games()).with_override(o.with.as_deref());

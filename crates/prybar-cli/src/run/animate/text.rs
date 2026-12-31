@@ -18,7 +18,7 @@ pub fn text(m: &Animated) -> String {
     for w in project.iter().flat_map(|p| &p.warnings) {
         let _ = writeln!(s, "     warn: {w}");
     }
-    for file in project.iter().map(|p| &p.qc).chain(&m.glb) {
+    for file in project.iter().map(|p| &p.qc).chain(&m.glb).chain(&m.lua) {
         let _ = writeln!(s, "     wrote {}", file.display());
     }
     if let Some(c) = project.and_then(|p| p.compile.as_ref()) {

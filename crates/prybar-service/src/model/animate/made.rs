@@ -22,10 +22,12 @@ pub struct AnimateOptions {
     pub glb: bool,
     /// Replace a QC changed by hand.
     pub overwrite: bool,
+    /// Also write a Lua example per sequence to `<project>/lua/`.
+    pub lua: bool,
 }
 
 /// What specs made of a model.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct Animated {
     /// The bones added, and what to know about them.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -40,6 +42,9 @@ pub struct Animated {
     pub project: Option<ImportedModel>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub glb: Option<PathBuf>,
+    /// The Lua examples written.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lua: Vec<PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

@@ -25,7 +25,10 @@ pub struct AnimateArgs {
     /// Also write the model with its sequences as `.glb`, for Blender. Needs `out`.
     #[serde(default)]
     pub glb: bool,
-    /// Replace a QC in `out` that was changed by hand, or that has sequences this call does not make. Needs `confirm`.
+    /// Also write a Garry's Mod Lua example per sequence to `lua/` in the project: a weapon, an entity or a player gesture, by what the sequence is for. Needs `out`. Not run in the game.
+    #[serde(default)]
+    pub lua: bool,
+    /// Replace a QC or Lua example in `out` that was changed by hand, or that has sequences this call does not make. Needs `confirm`.
     #[serde(default)]
     pub overwrite: bool,
     /// Must be `true` with `overwrite`, which loses them. Ask the user first.

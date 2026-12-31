@@ -35,6 +35,7 @@ pub fn prepared(a: &AnimateArgs) -> Result<Work> {
             check: false,
             glb: a.glb,
             overwrite: a.overwrite,
+            lua: a.lua,
         },
         picture: preview.map(picture).transpose()?,
         beats: a.beats,
@@ -45,8 +46,8 @@ pub fn prepared(a: &AnimateArgs) -> Result<Work> {
 fn check(a: &AnimateArgs) -> Result<()> {
     let usage = |why: &str| Err(ServiceError::Usage(why.into()));
     guard::confirmed("overwrite", a.overwrite, a.confirm)?;
-    if a.out.is_none() && (a.compile || a.glb) {
-        return usage("out: needed for compile and glb");
+    if a.out.is_none() && (a.compile || a.glb || a.lua) {
+        return usage("out: needed for compile, glb and lua");
     }
     if a.compile && a.game.is_none() {
         return usage("game: needed for compile, see games_list");

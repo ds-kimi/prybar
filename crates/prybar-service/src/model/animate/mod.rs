@@ -6,6 +6,7 @@ mod generate;
 mod input;
 mod lines;
 mod look;
+mod lua;
 mod made;
 mod make;
 mod parts;

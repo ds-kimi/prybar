@@ -285,6 +285,20 @@ MCP: `describe_rig {"model"}`, `describe_rig {"what": "format"}`, `describe_rig 
 - A sequence of the same name is replaced, all others stay. Give all new sequences of a model in one call: a later run without them is refused, as they would be lost (`--overwrite`, MCP `overwrite` + `confirm`; ask the user first).
 - For a sequence there is: `render <mdl> --sequence <s> --strip 12`, MCP `render_model {"model", "inline": true, "sequence", "strip": 12}`.
 
+### Playing it in Garry's Mod
+
+`animate make ... --lua` (MCP `animate_model` with `"lua": true`) also writes a small example per sequence to `<out>/<model>/lua/`, chosen by what the sequence is for:
+
+| Sequence | File | What it does |
+|---|---|---|
+| view model (`ACT_VM_*`, or a `v_` model) | `lua/weapons/*.lua` | A scripted weapon. A reload calls `DefaultReload`, so ammunition comes back when the sequence ends; a draw plays on `Deploy`, a primary attack on left click, anything else on right click. Attacks wait until it is over |
+| player model (under `player/`, with `ValveBiped` bones) | `lua/autorun/*.lua` | A console command that plays it as a gesture for everyone |
+| anything else | `lua/entities/*.lua` | An entity: a loop plays all the time, else when used |
+
+Copy the `lua` folder into an addon beside the compiled model; the header of each file says how to try it. The examples are checked for Lua syntax and use the names of the [official wiki](https://wiki.facepunch.com/gmod/), but **none was run in the game**: try it and tell the user so. The weapon's world model and ammunition are placeholders.
+
+A gesture needs the sequence in the model the player wears, so it is for a player model of your own. Never replace `m_anm.mdl` or other shared animation files; adding a gesture to every player model is not covered here.
+
 ## Reskin a model (make skin 1 dark blue)
 
 Full tutorial with the mistakes to avoid: `skins.md` (MCP resource `prybar://guides/skins`).
