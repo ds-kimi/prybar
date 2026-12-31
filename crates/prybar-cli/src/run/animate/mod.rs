@@ -4,7 +4,7 @@ mod text;
 
 use crate::cli::{AnimateArgs, AnimateCommand, AnimateMakeArgs, AnimateRigArgs};
 use crate::output::Output;
-use prybar_service::model::{self, AnimateOptions};
+use prybar_service::model::{self, AnimateOptions, SpecInput};
 use prybar_service::{Result, ServiceError};
 
 pub fn animate(a: &AnimateArgs, out: &Output) -> Result<u8> {
@@ -43,7 +43,8 @@ fn make(a: &AnimateMakeArgs, out: &Output) -> Result<u8> {
         overwrite: a.overwrite,
     };
     let progress = |m: &str| out.progress(&format!("compiling {m}"));
-    let made = model::animate(&a.specs, &opts, &progress)?;
+    let specs: Vec<_> = a.specs.iter().cloned().map(SpecInput::from).collect();
+    let made = model::animate(&specs, &opts, &progress)?;
     out.emit(&made, text::text);
     let compiled = made.project.and_then(|p| p.compile);
     Ok(compiled.map_or(0, |c| c.item.code))

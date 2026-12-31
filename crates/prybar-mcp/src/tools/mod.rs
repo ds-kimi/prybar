@@ -1,6 +1,7 @@
 //! One `#[tool_router]` block per area, merged in `server`: a single
 //! block would hold every tool in one file.
 
+mod animate;
 mod check;
 mod compile;
 mod config;

@@ -1,11 +1,12 @@
 use crate::cli::{AnimateBeatsArgs, AnimateCheckArgs};
 use crate::output::Output;
-use prybar_service::model::{self, Checked, Finding, Told};
+use prybar_service::model::{self, Checked, Finding, SpecInput, Told};
 use prybar_service::Result;
 
 pub fn beats(a: &AnimateBeatsArgs, out: &Output) -> Result<u8> {
-    let what = (a.sequence.as_deref(), a.spec.as_deref());
-    out.emit(&model::beats(&a.model, what)?, |t: &Told| {
+    let spec: Vec<_> = a.spec.clone().map(SpecInput::from).into_iter().collect();
+    let told = model::beats(&a.model, a.sequence.as_deref(), &spec)?;
+    out.emit(&told, |t: &Told| {
         model::beats_text(&t.beats) + &notes(&t.notes)
     });
     Ok(0)

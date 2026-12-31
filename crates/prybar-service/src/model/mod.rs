@@ -16,8 +16,9 @@ mod report;
 mod write;
 
 pub use animate::{
-    beats, beats_text, checked, make as animate, preview, rig, AnimateOptions, Animated, Checked,
-    Finding, Found, Previewed, Rig, SequenceMade, Told, ANIMATE_SCHEMA, PREVIEW_CELLS,
+    beats, beats_text, checked, drawn, make as animate, preview, rig, AnimateOptions, Animated,
+    Checked, Finding, Found, Previewed, Rig, SequenceMade, SpecInput, Told, ANIMATE_SCHEMA,
+    PREVIEW_CELLS,
 };
 pub(crate) use batch::{cancelled, failure, place, Placed};
 pub use batch::{decompile, CANCELLED};

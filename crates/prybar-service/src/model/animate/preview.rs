@@ -1,11 +1,9 @@
-use super::read::spec;
-use super::shared::Shared;
-use super::SequenceMade;
-use crate::model::render::{film, games, pick, seq, written};
+use super::make::add;
+use super::{SequenceMade, SpecInput};
+use crate::model::render::{film, games, pick, seq, written, Rendered};
 use crate::model::{open, RenderOptions, RenderedFile};
 use crate::texture::Sources;
-use crate::{Result, ServiceError};
-use prybar_anim::Known;
+use crate::Result;
 use prybar_mdl::ModelIr;
 use prybar_render::Take;
 use serde::Serialize;
@@ -22,35 +20,44 @@ pub struct Previewed {
     pub made: SequenceMade,
 }
 
-/// Bakes the spec at `path` on the model `like` and draws it to `out` as
-/// `o` asks. Nothing else is written. `compare` is a
-/// sequence of the model as it is, so the one being replaced can be named.
-pub fn preview(path: &Path, like: &str, o: &RenderOptions, out: &Path) -> Result<Previewed> {
+/// Bakes `spec` on the model `like` and draws it to `out` as `o` asks.
+/// Nothing else is written.
+pub fn preview(spec: &SpecInput, like: &str, o: &RenderOptions, out: &Path) -> Result<Previewed> {
+    let (r, mut made) = drawn(std::slice::from_ref(spec), like, o)?;
+    let picture = written(r, o, out)?;
+    let made = made.remove(0);
+    Ok(Previewed { picture, made })
+}
+
+/// Bakes `specs` on the model `like` and draws what the last one makes, as
+/// `o` asks. Writes nothing. `compare` is a sequence of the model as it is,
+/// so the one being replaced can be named.
+pub fn drawn(
+    specs: &[SpecInput],
+    like: &str,
+    o: &RenderOptions,
+) -> Result<(Rendered, Vec<SequenceMade>)> {
     Sources::check_override(o.with.as_deref())?;
     let mut old = open(like)?;
-    let (mut new, spec) = (old.clone(), spec(path)?);
-    let shared = Shared::new(&new, like);
-    let known = shared.whole(&new);
-    let made = shared.add(&mut new, &spec);
-    let (baked, done) = made.map_err(|e| ServiceError::invalid(path.display(), e))?;
-    let made = SequenceMade::new(&Known::new(&known), baked, done);
+    let mut new = old.clone();
+    let made = add(&mut new, like, specs)?;
+    let last = made.last().map_or("", |m| m.name.as_str());
     let sources = Sources::for_model(like, &games()).with_override(o.with.as_deref());
     let other = (o.motion.compare.as_deref(), o.no_includes);
     let (other, notes) = seq::resolve(&mut old, other, &sources)?;
-    let names = names(&old, other, &made.name);
+    let names = names(&old, other, last);
     let mut takes = Vec::new();
     if let Some(sequence) = other {
         let (ir, name) = (&old, names.0.as_str());
         takes.push(Take { ir, sequence, name });
     }
-    if let Some(sequence) = pick::sequence(&new, Some(&made.name))? {
+    if let Some(sequence) = pick::sequence(&new, Some(last))? {
         let (ir, name) = (&new, names.1.as_str());
         takes.push(Take { ir, sequence, name });
     }
     let mut r = film(like, &takes, o, &sources)?;
     r.report.notes.extend(notes);
-    let picture = written(r, o, out)?;
-    Ok(Previewed { picture, made })
+    Ok((r, made))
 }
 
 /// What to call the compared sequence and the new one: told apart when they

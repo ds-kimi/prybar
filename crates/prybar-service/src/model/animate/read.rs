@@ -1,10 +1,42 @@
 use crate::{Result, ServiceError};
 use prybar_anim::{Spec, MAX_BYTES};
 use std::io::Read;
-use std::path::Path;
+use std::path::PathBuf;
 
-/// The spec at `path`, read no further than one may be long.
-pub fn spec(path: &Path) -> Result<Spec> {
+/// Where a spec comes from.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SpecInput {
+    File(PathBuf),
+    /// Written in the call itself: what to call it in errors, and its JSON.
+    Text(String, Vec<u8>),
+}
+
+impl From<PathBuf> for SpecInput {
+    fn from(path: PathBuf) -> Self {
+        SpecInput::File(path)
+    }
+}
+
+impl SpecInput {
+    /// What errors and the project call it.
+    pub fn label(&self) -> String {
+        match self {
+            SpecInput::File(path) => path.display().to_string(),
+            SpecInput::Text(name, _) => name.clone(),
+        }
+    }
+
+    pub(super) fn read(&self) -> Result<Spec> {
+        let json = match self {
+            SpecInput::File(path) => &bytes(path)?,
+            SpecInput::Text(_, json) => json,
+        };
+        Spec::parse(json).map_err(|e| ServiceError::invalid(self.label(), e))
+    }
+}
+
+/// The file at `path`, read no further than a spec may be long.
+fn bytes(path: &PathBuf) -> Result<Vec<u8>> {
     let fail = |e: std::io::Error| match e.kind() {
         std::io::ErrorKind::NotFound => ServiceError::NotFound(path.display().to_string()),
         _ => ServiceError::io(path, e),
@@ -13,5 +45,5 @@ pub fn spec(path: &Path) -> Result<Spec> {
     let mut json = Vec::new();
     let mut some = file.take(MAX_BYTES as u64 + 1);
     some.read_to_end(&mut json).map_err(fail)?;
-    Spec::parse(&json).map_err(|e| ServiceError::invalid(path.display(), e))
+    Ok(json)
 }

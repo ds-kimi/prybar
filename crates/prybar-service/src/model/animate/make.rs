@@ -1,7 +1,6 @@
 use super::lines;
-use super::read::spec;
 use super::shared::Shared;
-use super::{AnimateOptions, Animated, SequenceMade};
+use super::{AnimateOptions, Animated, SequenceMade, SpecInput};
 use crate::import::{compile_one, deliver};
 use crate::model::export::write_gltf;
 use crate::model::render::games;
@@ -10,13 +9,13 @@ use crate::texture::{GltfTextures, Sources};
 use crate::{Result, ServiceError};
 use prybar_anim::{Known, Spec};
 use prybar_mdl::ModelIr;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-/// Makes the animations the spec files describe, one after the other, and
+/// Makes the animations the specs describe, one after the other, and
 /// writes the model with all of them as a studiomdl project. A failed
 /// compile is no failure of the call: see `compile` of the project.
 pub fn make(
-    specs: &[PathBuf],
+    specs: &[SpecInput],
     o: &AnimateOptions,
     progress: &(dyn Fn(&str) + Sync),
 ) -> Result<Animated> {
@@ -37,21 +36,21 @@ pub fn make(
         s.qc_lines = lines::of(&qc, &s.name);
     }
     if let Some(out) = o.out.as_deref().filter(|_| !o.check) {
-        let input: Vec<String> = specs.iter().map(|p| p.display().to_string()).collect();
+        let input: Vec<String> = specs.iter().map(SpecInput::label).collect();
         write(ir, (&input.join(", "), out), o, &mut made, progress)?;
     }
     Ok(made)
 }
 
 /// Every spec in `ir`, the model `like`.
-fn add(ir: &mut ModelIr, like: &str, specs: &[PathBuf]) -> Result<Vec<SequenceMade>> {
-    let read: Vec<Spec> = specs.iter().map(|p| spec(p)).collect::<Result<_>>()?;
+pub fn add(ir: &mut ModelIr, like: &str, specs: &[SpecInput]) -> Result<Vec<SequenceMade>> {
+    let read: Vec<Spec> = specs.iter().map(SpecInput::read).collect::<Result<_>>()?;
     let shared = Shared::new(ir, like);
     let known = shared.whole(ir);
     let known = Known::new(&known);
-    let one = |(path, spec): (&PathBuf, &Spec)| {
+    let one = |(input, spec): (&SpecInput, &Spec)| {
         let done = shared.add(ir, spec);
-        let (baked, done) = done.map_err(|e| ServiceError::invalid(path.display(), e))?;
+        let (baked, done) = done.map_err(|e| ServiceError::invalid(input.label(), e))?;
         Ok(SequenceMade::new(&known, baked, done))
     };
     specs.iter().zip(&read).map(one).collect()

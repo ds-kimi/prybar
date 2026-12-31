@@ -8,7 +8,7 @@ mod png;
 
 pub use confirm::confirmed;
 pub use optional::optional_absolute;
-pub use png::png;
+pub use png::{picture, png};
 
 use prybar_service::{Result, ServiceError};
 use std::path::{Path, PathBuf};

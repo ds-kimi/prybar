@@ -2,6 +2,7 @@
 //! schema, over the shared `prybar-service` layer the CLI also uses.
 
 mod guard;
+mod image;
 mod object;
 mod params;
 mod reply;
