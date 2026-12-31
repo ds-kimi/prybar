@@ -1,3 +1,4 @@
+mod line;
 mod rest;
 mod turn;
 
@@ -18,12 +19,13 @@ impl Chain {
     /// are by themselves, where it is. Gives its new state.
     pub fn place(
         &self,
-        world: &mut [Rigid],
+        (world, base): (&mut [Rigid], &[Rigid]),
         (was, taken): (Option<&Moving>, &[Option<DVec3>]),
         t: f64,
     ) -> Moving {
+        let line = self.line(world, base);
         let mut next = self.next(world, taken, t);
-        let long: Vec<f64> = next.own.windows(2).map(|w| w[0].distance(w[1])).collect();
+        let long: Vec<f64> = line.iter().map(|l| l.length()).collect();
         let rest = was.is_none().then(|| self.rest(&next, &long)).flatten();
         let mut now = was.cloned().unwrap_or_else(|| Moving {
             t: t - rest.map_or(0.0, |r| r.long),
@@ -39,7 +41,7 @@ impl Chain {
             now.before.clone_from(&now.at);
         }
         let (at, short) = self.exact(&now.at, &next.pins, &long);
-        next.turn = Some(self.turn(world, &next.own, &at, now.turn));
+        next.turn = Some(self.turn(world, &line, &at, now.turn));
         (next.at, next.before) = (now.at, now.before);
         (next.h, next.short) = (now.h, short);
         next

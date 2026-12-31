@@ -5,18 +5,18 @@ use crate::math::{arc, Rigid};
 
 impl Chain {
     /// Puts each bone at its point, turned along the row. `was` and what it
-    /// gives is the turn of the first.
+    /// gives is the turn of the first. `line` is what [`Chain::line`] says.
     pub fn turn(
         &self,
         world: &mut [Rigid],
-        own: &[DVec3],
+        line: &[DVec3],
         at: &[DVec3],
         was: Option<DQuat>,
     ) -> DQuat {
-        let first = first(own[1] - own[0], at[1] - at[0], was);
+        let first = first(line[0], at[1] - at[0], was);
         let mut turn = first;
         for (i, &b) in self.bones.iter().enumerate() {
-            let more = arc(turn * (own[i + 1] - own[i]), at[i + 1] - at[i]);
+            let more = arc(turn * line[i], at[i + 1] - at[i]);
             turn = (more * turn).normalize();
             world[b] = Rigid {
                 pos: at[i],

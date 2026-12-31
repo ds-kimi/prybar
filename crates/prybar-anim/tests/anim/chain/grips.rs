@@ -63,3 +63,24 @@ fn pins_too_close_are_told() {
     let end = path(&ir, &b, first + 4)[9].0;
     assert!(end.distance(Vec3::new(1.0, -12.0, 20.0)) < 0.01, "{end}");
 }
+
+/// Keys that carry a grip and stay where they ended, and the rope let go
+/// there: they move one bone of it and leave the bones beside it as long as
+/// they are, each still along its own length.
+#[test]
+fn keys_that_place_a_bone_do_not_stretch_its_neighbors() {
+    let (ir, first) = rope(16);
+    let b = made(
+        &ir,
+        "\"seconds\": 1.5, \"chain\": [{\"from\": \"rope0\", \"to\": \"rope15\", \"pins\": [\
+         {\"bone\": \"rope0\"}, {\"bone\": \"rope8\", \"till\": 0.7}]}], \"keys\": [\
+         {\"t\": 0, \"bone\": \"rope8\", \"at\": [8, -12, 14], \"in\": \"model\"}, \
+         {\"t\": 0.6, \"bone\": \"rope8\", \"at\": [3, -12, 16], \"in\": \"model\"}]",
+    );
+    for (f, row) in frames(&ir, &b, first).iter().enumerate() {
+        for (i, w) in row.windows(2).enumerate() {
+            let off = (w[0].1 * Vec3::X).angle_between(w[1].0 - w[0].0);
+            assert!(off < 0.02, "frame {f}, bone {i}: {off}");
+        }
+    }
+}

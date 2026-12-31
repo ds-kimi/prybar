@@ -29,7 +29,7 @@ impl Placed {
         if let Some((l, off)) = holds.limbs.place(plan, i, (world, &self.base), t) {
             self.missed[l] = off;
         }
-        if let Some((c, now)) = holds.chains.place(&plan.chains, i, world, t) {
+        if let Some((c, now)) = holds.chains.place(&plan.chains, i, (world, &self.base), t) {
             self.chains[c] = Some(now);
         }
     }

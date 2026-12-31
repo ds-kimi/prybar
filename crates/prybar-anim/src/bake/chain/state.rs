@@ -64,11 +64,11 @@ impl Chains {
         &self,
         chains: &[Chain],
         i: usize,
-        world: &mut [Rigid],
+        (world, base): (&mut [Rigid], &[Rigid]),
         t: f64,
     ) -> Option<(usize, Moving)> {
         let c = chains.iter().position(|c| c.last() == Some(i))?;
         let was = (self.now[c].as_ref(), &*self.taken[c]);
-        Some((c, chains[c].place(world, was, t)))
+        Some((c, chains[c].place((world, base), was, t)))
     }
 }
