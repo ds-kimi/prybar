@@ -55,3 +55,18 @@ fn workshop_items_on_a_missing_drive_are_reported() {
     assert_eq!(r.skipped.len(), 1);
     assert_eq!(r.skipped[0].path, items.to_string_lossy());
 }
+
+#[test]
+fn a_link_that_cannot_be_followed_is_not_called_missing() {
+    let (_tmp, dir) = game(&["addons/readme.txt"]);
+    // Links to themselves: they exist, and the system refuses them.
+    symlink("loop", dir.join("addons/loop")).unwrap();
+    symlink("gone", dir.join("addons/dead")).unwrap();
+    symlink("models", dir.join("models")).unwrap();
+    let r = find(&dir, "a.mdl");
+    let why: Vec<_> = r.skipped.iter().map(|s| s.reason.as_str()).collect();
+    assert_eq!(why.len(), 3, "{why:?}");
+    assert_eq!(why[0], "link to something that is not there");
+    assert!(why[1].starts_with("cannot be opened: "), "{why:?}");
+    assert_eq!(why[2], "link, not followed");
+}

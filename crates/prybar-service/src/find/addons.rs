@@ -26,7 +26,7 @@ fn addon(path: PathBuf, skipped: &mut Vec<Skipped>) -> Option<Place> {
         });
     }
     if !path.is_file() {
-        skipped.push(skip(&path, GONE));
+        skipped.push(unusable(&path));
         return None;
     }
     let origin = match Format::from_path(&path)? {
@@ -35,6 +35,17 @@ fn addon(path: PathBuf, skipped: &mut Vec<Skipped>) -> Option<Place> {
         _ => return None,
     };
     Some(Place::package(origin, path))
+}
+
+/// Why something that is neither a file nor a folder was left out. A link
+/// may lead somewhere real and still be refused: Windows does not follow
+/// a junction it does not trust, in an SSH session for one.
+pub fn unusable(path: &Path) -> Skipped {
+    match path.metadata() {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => skip(path, GONE),
+        Err(e) => skip(path, format!("cannot be opened: {e}")),
+        Ok(_) => skip(path, "not a file or a folder"),
+    }
 }
 
 /// Whether a file name ends with `suffix`, which is lower case.
