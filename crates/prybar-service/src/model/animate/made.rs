@@ -2,7 +2,7 @@ use super::SpecInput;
 use crate::import::ImportedModel;
 use prybar_anim::bones::Added;
 use prybar_anim::check::{check, Finding};
-use prybar_anim::{Baked, Clip, Delivered, Known};
+use prybar_anim::{Baked, Clip, Delivered, Known, Source};
 use serde::Serialize;
 use std::path::PathBuf;
 
@@ -53,6 +53,9 @@ pub struct SequenceMade {
     pub max_frames: usize,
     #[serde(rename = "loop")]
     pub looping: bool,
+    /// How a motion file was put on the model.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source: Option<Source>,
     /// What is likely not meant.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
@@ -76,6 +79,7 @@ impl SequenceMade {
             frames: baked.frames.len(),
             max_frames: prybar_anim::MAX_FRAMES,
             looping: baked.looping,
+            source: baked.source,
             warnings: baked.warnings.into_iter().chain(done.warnings).collect(),
             qc_lines: Vec::new(),
         }

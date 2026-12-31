@@ -2,7 +2,7 @@
 
 mod goal;
 mod limb;
-mod rides;
+pub mod rides;
 mod times;
 mod tree;
 

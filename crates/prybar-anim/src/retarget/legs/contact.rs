@@ -1,0 +1,73 @@
+use glam::DVec3;
+
+/// A foot stands when it is no higher over the ground than this and no
+/// faster, in lengths of the leg.
+const LOW: f64 = 0.04;
+const SLOW: f64 = 0.25;
+/// Seconds it must do so at least, and in which it goes over to it.
+const SHORT: f64 = 0.1;
+const BLEND: f64 = 0.15;
+
+/// Holds a foot in one place while it stands. `ground` is how high the ankle
+/// is then, `long` the leg.
+pub fn pin(path: &mut [DVec3], (ground, long): (f64, f64), fps: f64) {
+    let mut held = Vec::new();
+    for (from, till) in stands(path, (ground, long), fps) {
+        let sum: DVec3 = path[from..=till].iter().sum();
+        let mut place = sum / (till - from + 1) as f64;
+        place.z = ground;
+        held.push((from, till, place));
+    }
+    let own = path.to_vec();
+    for (i, p) in path.iter_mut().enumerate() {
+        let next = held.iter().position(|h| h.1 >= i).unwrap_or(held.len());
+        match held.get(next).filter(|h| h.0 <= i) {
+            Some(h) => *p = h.2,
+            None => {
+                let near = [
+                    next.checked_sub(1).map(|n| held[n]),
+                    held.get(next).copied(),
+                ];
+                *p += toward(near, &own, i, BLEND * fps);
+                p.z = p.z.max(ground);
+            }
+        }
+    }
+}
+
+/// How far a foot in the air is taken along by where it stood before and
+/// where it will. `reach` is for how many frames.
+fn toward(near: [Option<(usize, usize, DVec3)>; 2], own: &[DVec3], i: usize, reach: f64) -> DVec3 {
+    let [before, after] = near;
+    // Two of them never pull at once.
+    let gap = before.zip(after).map(|(b, a)| (a.0 - b.1) as f64 / 2.0);
+    let reach = gap.map_or(reach, |g| g.min(reach)).max(1.0);
+    let edges = [before.map(|h| (h.1, h.2)), after.map(|h| (h.0, h.2))];
+    let pull = |(edge, place): (usize, DVec3)| {
+        let k = (1.0 - edge.abs_diff(i) as f64 / reach).max(0.0);
+        (place - own[edge]) * (k * k * (3.0 - 2.0 * k))
+    };
+    edges.into_iter().flatten().map(pull).sum()
+}
+
+/// First and last frames of each time a foot stands.
+fn stands(path: &[DVec3], (ground, long): (f64, f64), fps: f64) -> Vec<(usize, usize)> {
+    let slow = SLOW * long / fps;
+    let still = |i: usize| {
+        let near = path[i.saturating_sub(1)..path.len().min(i + 2)].windows(2);
+        path[i].z < ground + LOW * long
+            && near
+                .into_iter()
+                .all(|w| (w[1] - w[0]).with_z(0.0).length() < slow)
+    };
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for i in (0..path.len()).filter(|&i| still(i)) {
+        match out.last_mut() {
+            // One frame that jitters is no step.
+            Some(last) if i - last.1 <= 2 => last.1 = i,
+            _ => out.push((i, i)),
+        }
+    }
+    out.retain(|s| (s.1 - s.0) as f64 >= SHORT * fps);
+    out
+}

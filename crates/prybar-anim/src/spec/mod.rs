@@ -22,6 +22,9 @@ pub(crate) use near::{explain, hint};
 
 use serde::Deserialize;
 use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use crate::bvh::Bvh;
 
 /// The only version there is.
 pub const VERSION: u32 = 1;
@@ -56,11 +59,28 @@ pub struct Spec {
     pub fade_out: Option<f64>,
 }
 
-/// A sequence of the model: one still `frame`, or all of it.
+/// A sequence of the model: one still `frame`, or all of it. Or a motion
+/// file.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Base {
+    #[serde(default)]
     pub sequence: String,
+    /// Instead of a sequence: the path of a BVH file. [`Spec`] is only text,
+    /// so whoever has the disk reads it into `clip`.
+    pub bvh: Option<String>,
+    #[serde(skip)]
+    pub clip: Option<Arc<Bvh>>,
+    /// The part of the file, in its seconds.
+    pub from: Option<f64>,
+    pub till: Option<f64>,
+    /// Joints of the file and the bones they move, where names do not tell;
+    /// `null` for a joint that is to move nothing.
+    #[serde(default)]
+    pub map: BTreeMap<String, Option<String>>,
+    /// Takes the way over the ground off.
+    #[serde(default)]
+    pub in_place: bool,
     pub frame: Option<f64>,
     /// Plays the whole sequence this many times faster.
     pub speed: Option<f64>,

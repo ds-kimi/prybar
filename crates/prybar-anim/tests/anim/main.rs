@@ -2,6 +2,7 @@
 
 mod beats;
 mod bones;
+mod bvh;
 mod chain;
 mod check;
 mod deliver;

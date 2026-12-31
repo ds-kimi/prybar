@@ -40,7 +40,7 @@ pub struct Length {
 impl<'a> Plan<'a> {
     pub fn new(ir: &'a ModelIr, spec: &'a Spec) -> Result<Self, Error> {
         let names = Names::new(&ir.bones, &spec.names)?;
-        let base = Base::new(ir, spec.base.as_ref())?;
+        let base = Base::new(ir, spec.base.as_ref(), &names)?;
         let length = length(spec, &base)?;
         let tracks = tracks(spec, &names, length.seconds)?;
         let mut warnings: Vec<String> = base
@@ -82,16 +82,9 @@ fn driven(bones: &[Bone], tracks: &[Track]) -> Vec<String> {
 }
 
 fn length(spec: &Spec, base: &Base<'_>) -> Result<Length, Error> {
-    let own = match base {
-        Base::Whole {
-            last,
-            fps,
-            rate: Some(rate),
-            ..
-        } if *last > 0.0 => Some((last / rate, *fps)),
-        _ => None,
-    };
-    let none = "is missing: only a base that is a whole sequence has a length of its own";
+    let own = base.own();
+    let none =
+        "is missing: only a base that is a whole sequence or a BVH file has a length of its own";
     let seconds = spec.seconds.or(own.map(|o| o.0));
     let seconds = seconds.ok_or_else(|| Error::spec("seconds", none))?;
     let fps = spec.fps.or(own.map(|o| o.1.clamp(1.0, MAX_FPS)));

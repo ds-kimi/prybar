@@ -13,9 +13,10 @@ mod solve;
 mod state;
 
 pub use find::all;
+pub use find::rides::rides;
 pub use now::Now;
 pub use short::short;
-pub use solve::many;
+pub use solve::{many, two};
 pub use state::Limbs;
 
 use glam::{DQuat, DVec3};

@@ -5,6 +5,7 @@ mod turn;
 mod two;
 
 pub use many::many;
+pub use two::two;
 
 use glam::DVec3;
 
@@ -22,7 +23,7 @@ pub fn bend(limb: &Limb, (world, base): (&mut [Rigid], &[Rigid]), end: Rigid, be
     let swung: Vec<DVec3> = own.iter().map(|p| swing * *p).collect();
     let hinge = swing * root.rot * limb.hinge;
     let mut at: Vec<DVec3> = if last == 2 {
-        two::two(swung, line, hinge * bent.sure)
+        two(swung, line, hinge * bent.sure)
     } else {
         let long = swung.windows(2).map(|w| w[0].distance(w[1]));
         let long: Vec<f64> = long.collect();

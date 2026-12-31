@@ -34,11 +34,30 @@ fn sequence(s: &mut String, q: &SequenceMade) {
         s,
         "ok   {how} {name}: {long} s, {frames} frames at {fps} fps"
     );
-    for w in &q.warnings {
-        let _ = writeln!(s, "     warn: {w}");
-    }
+    s.push_str(&notes(q));
     s.push_str(&super::look::findings(&q.checks));
     for l in &q.qc_lines {
         let _ = writeln!(s, "     {l}");
     }
+}
+
+/// How a motion file went on the model, and the warnings.
+pub fn notes(q: &SequenceMade) -> String {
+    let mut s = String::new();
+    if let Some(m) = &q.source {
+        let (bones, far, fast) = (m.bones.len(), m.travel, m.speed);
+        let _ = writeln!(
+            s,
+            "     motion: {bones} bones follow it; it goes {far} units over the ground, {fast} a second"
+        );
+        for (what, names) in [("still", &m.still), ("unused joints", &m.unused)] {
+            if !names.is_empty() {
+                let _ = writeln!(s, "     {what}: {}", names.join(", "));
+            }
+        }
+    }
+    for w in &q.warnings {
+        let _ = writeln!(s, "     warn: {w}");
+    }
+    s
 }
