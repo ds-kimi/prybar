@@ -38,6 +38,8 @@ struct File {
     activity: Option<String>,
     fade_in: Option<f64>,
     fade_out: Option<f64>,
+    #[serde(default)]
+    weights: BTreeMap<String, f64>,
 }
 
 impl Spec {
@@ -82,6 +84,7 @@ impl File {
             activity: self.activity,
             fade_in: self.fade_in,
             fade_out: self.fade_out,
+            weights: self.weights,
         })
     }
 }

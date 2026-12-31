@@ -59,6 +59,9 @@ pub struct Spec {
     /// Seconds in which the game blends from and to other sequences.
     pub fade_in: Option<f64>,
     pub fade_out: Option<f64>,
+    /// How much of each bone the game takes from this sequence, 0 to 1, for
+    /// one that plays over others. A bone not named goes with its parent.
+    pub weights: BTreeMap<String, f64>,
 }
 
 /// A sequence of the model: one still `frame`, or all of it. Or a motion

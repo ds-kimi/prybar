@@ -15,3 +15,4 @@ mod motion;
 mod rig;
 mod schema;
 mod unseen;
+mod weights;

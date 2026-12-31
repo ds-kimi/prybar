@@ -3,6 +3,7 @@
 mod events;
 mod lost;
 mod put;
+mod weights;
 
 use prybar_mdl::ir::{ModelIr, Sequence};
 
@@ -37,6 +38,9 @@ pub fn deliver(
     (seq.anims, seq.group_size, seq.param_index) = (vec![anim], [1, 1], [-1, -1]);
     seq.flags = (seq.flags & !(LOOPING | LAYER)) | i32::from(baked.looping);
     said(&mut seq, spec, baked)?;
+    if let Some(w) = weights::weights(&ir.bones, spec)? {
+        seq.bone_weights = w;
+    }
     let name = seq.name.clone();
     match old {
         Some(i) => ir.sequences[i] = seq,
@@ -64,7 +68,7 @@ fn start(
     let before = old.map(|i| (&*ir, i)).or(shared);
     let mut seq = before.map_or_else(|| fresh(&spec.name), |(m, i)| m.sequences[i].clone());
     if let Some((from, i)) = before {
-        lost::lost((from, i), baked, spec.events.is_none(), &mut warnings);
+        lost::lost((from, i), baked, spec, &mut warnings);
     }
     if old.is_none() && before.is_some() {
         warnings.push(format!(
