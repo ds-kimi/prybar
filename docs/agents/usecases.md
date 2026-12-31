@@ -252,6 +252,8 @@ MCP: `render_model {"model", "inline": true, "show": ["attachments", "origin"], 
 
 ## Make an animation
 
+Full tutorial with a tested spec per kind (reload, swing, door, wave, rope, tail): `plugins/prybar/skills/prybar/animate.md` (MCP resource `prybar://guides/animate`).
+
 Anything with bones: a reload, a door, a wave, a rope. You write a spec (JSON), look at a strip of pictures, fix it, then write the project. Example: a door that turns its handle and swings open.
 
 ```sh

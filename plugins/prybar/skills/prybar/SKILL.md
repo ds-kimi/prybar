@@ -1,6 +1,6 @@
 ---
 name: prybar
-description: Decompile, inspect, compile and package Source engine models and addons (MDL 04-53, QC/SMD/VTA/VRD, VPK, GMA, APK, HFS, studiomdl, Steam Workshop) with the prybar CLI or MCP server. Use when the user works with Garry's Mod or Source models, .mdl/.vpk/.gma files, wants to edit or make a Source model in Blender (.blend, .glb, glTF), or asks to decompile, recompile, reskin, retexture, unpack, pack or publish them.
+description: Decompile, inspect, compile and package Source engine models and addons (MDL 04-53, QC/SMD/VTA/VRD, VPK, GMA, APK, HFS, studiomdl, Steam Workshop) with the prybar CLI or MCP server. Use when the user works with Garry's Mod or Source models, .mdl/.vpk/.gma files, wants to edit or make a Source model in Blender (.blend, .glb, glTF), wants an animation made or changed (reload, draw, swing, wave, door, rope), or asks to decompile, recompile, reskin, retexture, unpack, pack or publish them.
 ---
 
 # prybar
@@ -29,7 +29,8 @@ Source engine modding toolkit: CLI `prybar` and MCP server `prybar-mcp`. Prefer 
 2c2. To know where things are (attachments, bones, origin, a muzzle), add `--show attachments,origin --ruler` to `render`: exact views with a numbered unit grid; `--mark name=x,y,z` draws your own point, `--focus <name|x,y,z> --span <units>` zooms in, `--slice 0` cuts it open there, `--plain` shows dark parts. `measure <model> [--show ...] [--openings +x] [--probe +x:1.05,4.3] [--point name=x,y,z]` gives the same as numbers, finds round openings and writes the `$attachment` QC line (MCP `render_model` with `show`, `ruler`, `marks`, `views`, `focus`, `span`; `measure_model`). Never guess a position from pixels: read the ruler, then check the point with `--mark`. Recipe: `docs/agents/usecases.md`, "See where things are".
 2d. To change how a model looks, see "Reskin a model" below.
 2e. To know what a model needs, or ship it complete, `deps <inputs...> [-r] [-g game]` lists every file with where it was found or `missing`; `bundle <inputs...> -o <dir|out.gma|out.vpk> [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]` copies or packs exactly those (`--with` puts a reskin's built files in place of the originals) (MCP `model_deps`, `bundle_model`; `overwrite` needs `confirm: true`). Bundle exits 7 when files are missing: tell the user which.
-2f. To animate a body from a sentence, `animate generate "<prompt>" --like <model> -o <dir>` (MCP `generate_motion`) on this machine; which other models there are, by computer, licence and price: `docs/motion-models.md`. `--provider uthana|meshy` costs the user money: only when they ask for it, and `--yes` (MCP `confirm: true`) only after they saw the offer.
+2f. To make or change an animation (reload, swing, door, wave, rope, tail), read [animate.md](animate.md) first (MCP resource `prybar://guides/animate`): the loop, the traps and a tested spec per kind.
+2f2. To animate a body from a sentence, `animate generate "<prompt>" --like <model> -o <dir>` (MCP `generate_motion`) on this machine; which other models there are, by computer, licence and price: `docs/motion-models.md`. `--provider uthana|meshy` costs the user money: only when they ask for it, and `--yes` (MCP `confirm: true`) only after they saw the offer.
 3. Edit the QC or SMD files.
 4. `games --detect --save` once, then `compile -g <game>` on a .qc, or on the whole output folder with `-r` (per-QC report, exit 7 if some failed).
 5. `pack` the addon folder to `.gma` (needs `addon.json`) or `.vpk`.
@@ -90,6 +91,7 @@ Wrong output, a crash, exit 1 or an MCP error not caused by the input: stop and 
 
 ## Reference
 
+- [animate.md](animate.md): make an animation
 - `docs/agents/errors.md`: every error, cause, fix
 - `docs/agents/usecases.md`: task recipes
 - `docs/agents/blender.md`: edit or make a model in Blender

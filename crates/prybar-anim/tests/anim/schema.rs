@@ -26,3 +26,21 @@ fn the_bones_examples_are_good_too() {
         }
     }
 }
+
+/// The recipes of the guide: whoever copies one gets a spec that is read.
+#[test]
+fn the_guide_has_only_good_recipes() {
+    const GUIDE: &str = include_str!("../../../../plugins/prybar/skills/prybar/animate.md");
+    let blocks: Vec<&str> = GUIDE.split("```json\n").skip(1).collect();
+    assert!(blocks.len() > 10);
+    for block in blocks {
+        let json = block.split("```").next().unwrap();
+        let bones = json.starts_with("{ \"v\": 1,\n  \"bones\"");
+        let read = if bones {
+            prybar_anim::bones::BonesSpec::parse(json.as_bytes()).map(|_| ())
+        } else {
+            Spec::parse(json.as_bytes()).map(|_| ())
+        };
+        assert!(read.is_ok(), "{read:?} in {json}");
+    }
+}
