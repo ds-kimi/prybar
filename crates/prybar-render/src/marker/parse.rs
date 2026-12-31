@@ -12,9 +12,10 @@ pub fn point(s: &str) -> Option<[f32; 3]> {
 }
 
 fn direction(s: &str) -> Result<Angle, String> {
-    match s.parse()? {
-        Angle::Free => Err("Point: aim it at +x, -x, +y, -y, top or bottom".into()),
-        a => Ok(a),
+    let a: Angle = s.parse()?;
+    match a.exact() {
+        None => Err("Point: aim it at +x, -x, +y, -y, top or bottom".into()),
+        Some(_) => Ok(a),
     }
 }
 

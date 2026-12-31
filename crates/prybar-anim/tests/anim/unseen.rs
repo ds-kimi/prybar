@@ -35,6 +35,8 @@ fn keys_that_nobody_sees_are_told() {
     );
     let other = key("other", "");
     assert!(other[0].contains("no part of the mesh"), "{other:?}");
+    // The player's hands go there in the game.
+    assert!(key("R Forearm", "").is_empty());
     // A helper that carries what is drawn is no mistake.
     let follow = ", \"follow\": [{\"bones\": [\"gun\"], \"to\": \"other\"}]";
     assert!(key("other", follow).is_empty());

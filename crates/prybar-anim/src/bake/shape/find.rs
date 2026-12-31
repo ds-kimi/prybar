@@ -18,15 +18,15 @@ pub fn all(
     for (i, h) in spec.hand.iter().enumerate() {
         let at = format!("hand[{i}]");
         let t = inside(&format!("{at}.t"), h.t, seconds)?;
-        let bones = fingers((&at, h), ir, names)?;
-        let turns = turns((&at, h), ir, &bones, warnings)?;
+        let (bones, row) = fingers((&at, h), ir, names)?;
+        let turns = turns((&at, h), ir, (&bones, &row), warnings)?;
         for (n, &bone) in bones.iter().enumerate() {
             let formed = Formed {
                 t,
                 ease: h.ease,
                 amount: h.amount.unwrap_or(1.0),
                 turn: turns.as_ref().map(|turns| turns[n]),
-                whole: h.only.is_empty(),
+                of: bones.len(),
             };
             add(&mut out, bone, formed, &at)?;
         }
@@ -35,7 +35,7 @@ pub fn all(
     Ok(out)
 }
 
-/// At one time a shape for some fingers goes before one for the hand.
+/// At one time a shape for fewer bones goes before one for more.
 fn add(all: &mut Vec<Finger>, bone: usize, new: Formed, at: &str) -> Result<(), Error> {
     let Some(finger) = all.iter_mut().find(|f| f.bone == bone) else {
         let points = vec![new];
@@ -43,11 +43,11 @@ fn add(all: &mut Vec<Finger>, bone: usize, new: Formed, at: &str) -> Result<(), 
         return Ok(());
     };
     match finger.points.iter_mut().find(|p| p.t == new.t) {
-        Some(old) if old.whole == new.whole => {
+        Some(old) if old.of == new.of => {
             let why = format!("already has a shape at {} s", new.t);
             return Err(Error::spec(at, why));
         }
-        Some(old) if old.whole => *old = new,
+        Some(old) if old.of > new.of => *old = new,
         Some(_) => {}
         None => finger.points.push(new),
     }
@@ -62,7 +62,7 @@ fn close(f: &mut Finger, spec: &Spec, seconds: f64) {
         ease: Ease::InOut,
         amount: 0.0,
         turn: None,
-        whole: true,
+        of: usize::MAX,
     };
     if f.points[0].t > 0.0 {
         f.points.insert(0, base(0.0));

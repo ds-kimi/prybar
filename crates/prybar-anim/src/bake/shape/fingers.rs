@@ -15,12 +15,13 @@ use crate::Error;
 const LITTLE: f64 = 15.0;
 
 /// The finger bones `h` is for: those below its hand, or all bones there
-/// when none is known to be one.
+/// when none is known to be one. Then all bones of the fingers these are
+/// part of: how bent one is, is seen on the whole of it.
 pub fn fingers(
     (at, h): (&str, &Hand),
     ir: &ModelIr,
     names: &Names<'_>,
-) -> Result<Vec<usize>, Error> {
+) -> Result<(Vec<usize>, Vec<usize>), Error> {
     let hand = names.bone(&format!("{at}.bone"), &h.bone)?;
     let parents = ir.bones.iter().enumerate().map(|(i, b)| parent(b, i));
     let parents: Vec<Option<usize>> = parents.collect();
@@ -35,11 +36,16 @@ pub fn fingers(
         let why = format!("nothing is below {:?} to shape", ir.bones[hand].name);
         return Err(Error::spec(at, why));
     }
-    if !h.only.is_empty() {
-        let tops = only((at, h), &bones, names)?;
-        bones.retain(|&b| tops.iter().any(|&t| b == t || under(b, t, &parents)));
+    if h.only.is_empty() {
+        return Ok((bones.clone(), bones));
     }
-    Ok(bones)
+    let tops = only((at, h), &bones, names)?;
+    let below = |b: usize| tops.iter().any(|&t| b == t || under(b, t, &parents));
+    let above = |b: usize| tops.iter().any(|&t| under(t, b, &parents));
+    let row = bones.iter().copied().filter(|&b| below(b) || above(b));
+    let row = row.collect();
+    bones.retain(|&b| below(b));
+    Ok((bones, row))
 }
 
 /// The fingers `h` names, each one of `bones`.
@@ -52,11 +58,11 @@ fn only((at, h): (&str, &Hand), bones: &[usize], names: &Names<'_>) -> Result<Ve
     h.only.iter().map(one).collect()
 }
 
-/// How `h` turns `bones`; `None` leaves them to the base.
+/// How `h` turns `bones`, part of the fingers `row`; `None` leaves them to the base.
 pub fn turns(
     (at, h): (&str, &Hand),
     ir: &ModelIr,
-    bones: &[usize],
+    (bones, row): (&[usize], &[usize]),
     warnings: &mut Vec<String>,
 ) -> Result<Option<Vec<DQuat>>, Error> {
     let of = |pose: &[Rigid]| Some(bones.iter().map(|&b| pose[b].rot).collect());
@@ -67,7 +73,7 @@ pub fn turns(
         Shape::Fist => 1,
     };
     let none = "needs a model with sequences to take the fingers from";
-    let (ends, bends) = curl::ends(ir, bones).ok_or_else(|| Error::spec(at, none))?;
+    let (ends, bends) = curl::ends(ir, row).ok_or_else(|| Error::spec(at, none))?;
     if bends < LITTLE {
         let word = ["open", "fist"][which];
         let why = format!(

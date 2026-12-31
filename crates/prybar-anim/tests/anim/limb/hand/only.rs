@@ -27,3 +27,19 @@ fn a_finger_of_another_hand_is_an_error() {
         assert!(e.contains("hand[0].only") && e.contains(why), "{e}");
     }
 }
+
+/// Its last bone alone, and a finger given as `bone` beside the hand.
+#[test]
+fn the_smaller_part_counts() {
+    let full = 1.2f32.to_degrees();
+    let tip = "{\"t\": 0.5, \"bone\": \"L Hand\", \"shape\": \"fist\", \"only\": [\"L Finger11\"]}";
+    assert!((bent(tip, 30)[1] - full).abs() < 0.05);
+    let hand = "{\"t\": 0.5, \"bone\": \"L Hand\", \"shape\": \"base\"}";
+    let part =
+        "{\"t\": 0.5, \"bone\": \"L Finger1\", \"shape\": {\"sequence\": \"grip\", \"t\": 0.4}}";
+    let deg = bent(&format!("{hand}, {part}"), 30);
+    assert!(
+        deg[0].abs() < 0.05 && (deg[1] - full).abs() < 0.05,
+        "{deg:?}"
+    );
+}

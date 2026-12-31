@@ -1,12 +1,17 @@
-use prybar_mdl::ir::{ModelIr, SubModel};
+mod drives;
+
+use prybar_mdl::ir::ModelIr;
 use prybar_scene::pose::parent;
 
 use super::key::Track;
 use super::names::Names;
+use crate::rig::bones;
 use crate::Spec;
+use drives::{drives, up};
 
 /// Tells about keys on bones that move nothing: no part of the mesh hangs on
-/// them, or only one that is not shown by default.
+/// them, or only one that is not shown by default. Not of parts of a body
+/// without a mesh: the game puts the player's hands on those of a view model.
 pub fn unseen(ir: &ModelIr, spec: &Spec, names: &Names<'_>, tracks: &[Track]) -> Vec<String> {
     let models = ir.body_parts.iter().flat_map(|p| &p.models);
     let any = drives(ir, models);
@@ -16,42 +21,28 @@ pub fn unseen(ir: &ModelIr, spec: &Spec, names: &Names<'_>, tracks: &[Track]) ->
     }
     let used = used(ir, spec, names);
     let keyed = |i: &usize| !(tracks[*i].moves.is_empty() && tracks[*i].turns.is_empty());
-    let dead = (0..ir.bones.len()).filter(|&i| keyed(&i) && !used[i] && !first[i]);
-    dead.map(|i| {
-        let name = &ir.bones[i].name;
-        match any[i] {
-            true => format!(
-                "what hangs on {name:?} is not shown by default: another choice of a body group \
-                 has it (see \"inspect\", and --bodygroup of a picture)"
-            ),
-            false => format!(
-                "no part of the mesh hangs on {name:?}, so its keys move nothing that can be seen"
-            ),
-        }
-    })
-    .collect()
+    let parents: Vec<_> = ir
+        .bones
+        .iter()
+        .enumerate()
+        .map(|(i, b)| parent(b, i))
+        .collect();
+    let info = bones::all(ir, &parents, None);
+    let worn = |i: usize| !any[i] && info[i].role.is_some();
+    let dead = (0..ir.bones.len()).filter(|&i| keyed(&i) && !used[i] && !first[i] && !worn(i));
+    dead.map(|i| said(&ir.bones[i].name, any[i])).collect()
 }
 
-/// Whether each bone, or one below it, moves a vertex of `models`.
-fn drives<'a>(ir: &ModelIr, models: impl Iterator<Item = &'a SubModel>) -> Vec<bool> {
-    let mut out = vec![false; ir.bones.len()];
-    let weights = models.flat_map(|m| &m.vertices).flat_map(|v| &v.weights);
-    for (bone, _) in weights.filter(|w| w.1 > 0.0) {
-        if let Some(o) = out.get_mut(usize::from(*bone)) {
-            *o = true;
-        }
+fn said(name: &str, other: bool) -> String {
+    match other {
+        true => format!(
+            "what hangs on {name:?} is not shown by default: another choice of a body group \
+             has it (see \"inspect\", and --bodygroup of a picture)"
+        ),
+        false => format!(
+            "no part of the mesh hangs on {name:?}, so its keys move nothing that can be seen"
+        ),
     }
-    up(ir, out)
-}
-
-/// Passes what is true of a bone on to those above it.
-fn up(ir: &ModelIr, mut out: Vec<bool>) -> Vec<bool> {
-    for (i, b) in ir.bones.iter().enumerate().rev() {
-        if let Some(p) = parent(b, i).filter(|_| out[i]) {
-            out[p] = true;
-        }
-    }
-    out
 }
 
 /// Bones that something else goes by: an attachment, or what the spec puts

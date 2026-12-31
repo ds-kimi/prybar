@@ -1,7 +1,8 @@
-use glam::{Vec3, Vec4};
+use glam::Vec3;
 use prybar_scene::material::Alpha;
-use prybar_scene::mesh::{Part, Scene, STRIDE};
+use prybar_scene::mesh::{Part, Scene};
 
+use super::project::{cut, project};
 use super::Mesh;
 use crate::camera::Camera;
 use crate::surface::{Surface, Surfaces};
@@ -45,15 +46,14 @@ pub fn queue<'a>(
     for part in &mesh.scene.parts {
         let s = surfaces.by_material.get(&part.material).unwrap_or(&BLANK);
         for tri in triangles(mesh.scene, part) {
-            let found = tri.map(|i| corners.get(i as usize).copied().flatten());
-            let [Some(a), Some(b), Some(c)] = found else {
-                continue;
-            };
-            if s.alpha == Alpha::Blend && s.texture.is_some() {
-                let far = [a, b, c].map(|k| if cam.exact { k.z } else { 1.0 / k.iw });
-                late.push((far[0] + far[1] + far[2], ([a, b, c], s)));
-            } else {
-                solid.push(([a, b, c], s));
+            let blend = s.alpha == Alpha::Blend && s.texture.is_some();
+            for tri in seen((cam, side), mesh.vertices, &corners, tri) {
+                if !blend {
+                    solid.push((tri, s));
+                    continue;
+                }
+                let far = tri.map(|k| if cam.exact { k.z } else { 1.0 / k.iw });
+                late.push((far[0] + far[1] + far[2], (tri, s)));
             }
         }
     }
@@ -61,6 +61,19 @@ pub fn queue<'a>(
     let first_late = solid.len();
     solid.extend(late.into_iter().map(|(_, job)| job));
     (solid, first_late)
+}
+
+/// What there is to see of a triangle: all of it, unless it goes past the eye.
+fn seen(
+    (cam, side): (&Camera, u32),
+    vertices: &[f32],
+    corners: &[Option<Corner>],
+    tri: [u32; 3],
+) -> Vec<[Corner; 3]> {
+    match tri.map(|i| corners.get(i as usize).copied().flatten()) {
+        [Some(a), Some(b), Some(c)] => vec![[a, b, c]],
+        _ => cut(cam, vertices, tri, side),
+    }
 }
 
 /// Refuses triangles that would take too long to fill.
@@ -88,35 +101,4 @@ fn triangles<'a>(scene: &'a Scene, part: &Part) -> impl Iterator<Item = [u32; 3]
         .saturating_add(part.count as usize)
         .min(scene.indices.len());
     scene.indices[first..end].as_chunks::<3>().0.iter().copied()
-}
-
-/// Every vertex in pixel space; `None` behind the camera or broken.
-fn project(cam: &Camera, vertices: &[f32], side: u32) -> Vec<Option<Corner>> {
-    let s = side as f32;
-    let each = vertices.as_chunks::<STRIDE>().0.iter();
-    each.map(|v| {
-        // The camera ignored these when framing (see `camera::fit`); one
-        // such vertex would streak its triangles across the picture.
-        if !v[..3].iter().all(|p| p.is_finite() && p.abs() < 1e7) {
-            return None;
-        }
-        let c = cam.view_proj * Vec4::new(v[0], v[1], v[2], 1.0);
-        if !(c.w > 1e-6 && c.is_finite()) {
-            return None;
-        }
-        let iw = 1.0 / c.w;
-        let (x, y, z) = (
-            (c.x * iw * 0.5 + 0.5) * s,
-            (0.5 - c.y * iw * 0.5) * s,
-            c.z * iw,
-        );
-        let n = Vec3::new(v[3], v[4], v[5]);
-        let n = if n.is_finite() { n } else { Vec3::ZERO };
-        let uv = [v[6], v[7]];
-        [x, y, z]
-            .iter()
-            .all(|f| f.is_finite())
-            .then_some(Corner { x, y, z, iw, uv, n })
-    })
-    .collect()
 }

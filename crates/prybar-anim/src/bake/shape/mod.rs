@@ -27,8 +27,9 @@ pub struct Formed {
     pub amount: f64,
     /// Its turn on its parent; none for the base pose.
     pub turn: Option<DQuat>,
-    /// Asked for the whole hand, so one for this finger goes before it.
-    pub whole: bool,
+    /// How many bones it was asked for: one for a finger goes before one
+    /// for the whole hand.
+    pub of: usize,
 }
 
 impl Timed for Formed {
