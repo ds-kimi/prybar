@@ -18,8 +18,8 @@ mod write;
 pub use animate::{
     beats, beats_text, checked, drawn, generate, make as animate, motion_ready, motion_setup,
     parts, preview, rig, AddedBones, AnimateOptions, Animated, Checked, Finding, Found,
-    GenerateOptions, Generated, GeneratedClip, MotionSetup, Parts, Previewed, Rig, SequenceMade,
-    SpecInput, Told, ANIMATE_SCHEMA, PREVIEW_CELLS,
+    GenerateOptions, Generated, GeneratedClip, MotionProvider, MotionSetup, Parts, Previewed, Rig,
+    SequenceMade, SpecInput, Told, ANIMATE_SCHEMA, PREVIEW_CELLS,
 };
 pub(crate) use batch::{cancelled, failure, place, Placed};
 pub use batch::{decompile, CANCELLED};

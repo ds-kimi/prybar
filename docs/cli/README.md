@@ -19,7 +19,7 @@ prybar [--json] [--quiet] <command> [args]
 | `animate beats <model> --sequence S [--spec <spec.json>]` | A sequence as a table: what moves when and how far, who holds what, pauses, events. See [Beats and checks](#beats-and-checks) |
 | `animate check <model> [--sequence S]` | What is probably wrong with the sequences a model has |
 | `animate schema` | The format of a spec, with an example of every block |
-| `animate generate "<prompt>" -o <dir> [--like <model>] [--seconds S] [--seeds N] [--seed N] [--path left,forward]... [--name <name>] [--overwrite]` | Body motions from a text prompt, made on this machine. See [Motion from a prompt](#motion-from-a-prompt) |
+| `animate generate "<prompt>" -o <dir> [--like <model>] [--seconds S] [--seeds N] [--seed N] [--path left,forward]... [--name <name>] [--overwrite] [--provider local|kimodo|uthana|meshy] [--yes]` | Body motions from a text prompt, made on this machine unless `--provider` names an online service. See [Motion from a prompt](#motion-from-a-prompt) |
 | `animate setup [--yes]` | What `generate` needs and what is missing; `--yes` downloads the motion model |
 | `deps <inputs...> [-r] [-g game] [--with <folder>]` | Every file a model needs (companions, materials, textures, `$includemodel`s, animation-event sounds) with where each was found (`loose`, `package`, `game_folder`, `game_vpk`) or `missing`; `-g` searches one configured game instead of all |
 | `bundle <inputs...> -o <dir\|out.gma\|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]` | Copies exactly those files into a game-layout folder or packs them (`--with`: a folder searched first, e.g. `skin apply` output, whose files replace the originals); exit 7 when files are missing unless `--allow-missing`; refuses a non-empty `-o` without `--overwrite`; `--skip-game` leaves out stock game content |
@@ -205,7 +205,8 @@ or a bone made with `--bones` before (`--overwrite` replaces it); 6 when studiom
 makes four clips of 3 seconds with
 [SprongMotion](https://github.com/SegerEnd/sprongmotion-runtime) by Seger
 Endendijk ([segerend.nl](https://segerend.nl)), on the CPU, in seconds. Nothing
-is sent anywhere. Set it up once:
+is sent anywhere. Other models, by computer, licence and price:
+[motion-models.md](../motion-models.md). Set it up once:
 
 1. `animate setup` shows source, size (33 MB), licence (Apache-2.0) and
    checksum of the model file; `animate setup --yes` downloads it to `motion/`
@@ -224,9 +225,20 @@ Good for simple actions of the whole body. A clip has no fingers and knows no
 objects: put `hand`, `reach`, `follow` and `chain` on top in the spec, then
 `animate preview` and `make` as for any other. `--seconds` is 0.5 to 10,
 `--path 0,0 --path 0,2 --path 1,3` gives places to pass, in metres to the left
-and forward. When a seed fails it stops there and
+and forward (local model only). When a seed fails it stops there and
 keeps the clips before it (`failures`). Exit codes: 3 when it is not set up, 6
 when the helper made nothing, 7 when some clips are missing.
+
+`--provider kimodo` runs a kimodo.cpp you built, named under `[motion.kimodo]`
+in the config file. `--provider uthana` and `--provider meshy` are online
+services for your own key in `UTHANA_API_KEY` or `MESHY_API_KEY`: without
+`--yes` nothing is sent, and the error (exit 2) says what would be and the
+price. They get the prompt and the length, never the model, its name or a path.
+With these three there is one clip unless you give `--seeds`, and for a
+service the seed only numbers the files. An order is never sent twice:
+`<name>_s<seed>.ordered.txt` names the job while it runs and stays when it went
+wrong, and the same call is refused until you delete it. A clip that cannot be
+read is kept as `<name>_s<seed>.unreadable.bvh`.
 
 ### Bones for things that have none
 

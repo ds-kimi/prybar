@@ -30,8 +30,13 @@ pub enum ToolError {
          export the model yourself (File > Export > glTF 2.0) and import the .glb"
     )]
     NoBlender(String),
-    #[error("the motion helper could not make the clip: {0}")]
+    #[error("{0}")]
+    NotSetUp(String),
+    #[error("the clip could not be made: {0}")]
     Motion(String),
+    /// A service was asked, and may have taken the order and the money.
+    #[error("the clip could not be made: {0}")]
+    Ordered(String),
     #[error("Blender could not export the file: {0}")]
     Blender(String),
 }

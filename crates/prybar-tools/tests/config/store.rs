@@ -1,7 +1,14 @@
-use prybar_tools::config::{load, save, Config, Game, Packer};
+use prybar_tools::config::{load, save, Config, Game, KimodoFiles, Motion, Packer};
 
 fn sample() -> Config {
     Config {
+        motion: Some(Motion {
+            kimodo: Some(KimodoFiles {
+                program: "/k/kmd-generate".into(),
+                model: "/k/soma.gguf".into(),
+                text: "/k/text.gguf".into(),
+            }),
+        }),
         blender: Some("apps/Blender".into()),
         games: vec![Game {
             name: "garrysmod".into(),

@@ -51,4 +51,13 @@ fn an_old_strip_does_not_stay_beside_a_new_clip() {
         0,
     );
     assert!(!png.exists());
+    // One that cannot be read replaces nothing.
+    let bvh = tmp.path().join("out/waves_s1.bvh");
+    let good = std::fs::read(&bvh).unwrap();
+    std::fs::write(&png, "new").unwrap();
+    let args = ["--seeds", "1", "--overwrite", "--seconds", "0.5"];
+    let r = json(generate(tmp.path(), "waves", &args), 6);
+    let why = r["failures"][0]["error"].as_str().unwrap();
+    assert!(why.contains("waves_s1.unreadable.bvh"), "{why}");
+    assert!(png.exists() && std::fs::read(&bvh).unwrap() == good);
 }

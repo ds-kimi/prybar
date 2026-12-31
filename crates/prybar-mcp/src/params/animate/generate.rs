@@ -1,14 +1,6 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-fn seconds() -> f64 {
-    3.0
-}
-
-fn seeds() -> u32 {
-    4
-}
-
 fn seed() -> u32 {
     1
 }
@@ -17,12 +9,12 @@ fn seed() -> u32 {
 pub struct GenerateArgs {
     /// What a person does, in plain English: "a person waves with the right hand". One simple action works best.
     pub prompt: String,
-    /// Length, 0.5 to 10 seconds; 3 by default.
-    #[serde(default = "seconds")]
-    pub seconds: f64,
-    /// How many clips to make, 1 to 16; 4 by default. Each seed gives another one.
-    #[serde(default = "seeds")]
-    pub seeds: u32,
+    /// `local` (default, SprongMotion) or `kimodo` (one the user built) on this machine; `uthana` or `meshy`: online, for the user's own key and money. Use those only when the user asks for them.
+    pub provider: Option<String>,
+    /// Length: 0.5 to 10 seconds, 4 to 10 for uthana, 2 to 10 in steps of 0.5 for meshy. 3 by default, 4 for uthana.
+    pub seconds: Option<f64>,
+    /// How many clips to make, 1 to 16. 4 by default, 1 with another provider than `local`. Each seed gives another one.
+    pub seeds: Option<u32>,
     /// The first seed, 1 by default. The same seed and prompt give the same clip.
     #[serde(default = "seed")]
     pub seed: u32,
@@ -38,7 +30,7 @@ pub struct GenerateArgs {
     /// Replace files of the same names. Needs `confirm`.
     #[serde(default)]
     pub overwrite: bool,
-    /// Must be `true` with `overwrite`. Ask the user first.
+    /// Must be `true` with `overwrite`, and to send anything to `uthana` or `meshy`. Without it the error says what would be sent and the price: show that to the user, and set this only after they agree.
     #[serde(default)]
     pub confirm: bool,
 }

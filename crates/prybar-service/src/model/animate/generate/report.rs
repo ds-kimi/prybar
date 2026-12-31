@@ -1,4 +1,4 @@
-use super::{name, GenerateOptions};
+use super::{name, GenerateOptions, Provider};
 use crate::model::animate::SequenceMade;
 use crate::model::Failure;
 use serde::Serialize;
@@ -11,6 +11,7 @@ pub struct Generated {
     /// What the specs call their sequence.
     pub name: String,
     pub seconds: f64,
+    pub provider: Provider,
     /// Name and hash of the motion model.
     pub model: String,
     /// Words of the prompt it does not know: say them another way.
@@ -40,7 +41,7 @@ pub struct GeneratedClip {
 
 impl Generated {
     /// With the names of all files, which are not there yet.
-    pub fn new(o: &GenerateOptions) -> Self {
+    pub fn new(o: &GenerateOptions, (seconds, seeds): (f64, u32)) -> Self {
         let name = o.name.clone().unwrap_or_else(|| name::of(&o.prompt));
         let clip = |seed: u32| {
             let file = |ext: &str| o.out.join(format!("{name}_s{seed}.{ext}"));
@@ -54,8 +55,9 @@ impl Generated {
         };
         Generated {
             prompt: o.prompt.clone(),
-            clips: (o.seed..o.seed + o.seeds).map(clip).collect(),
-            seconds: o.seconds,
+            clips: (o.seed..o.seed + seeds).map(clip).collect(),
+            seconds,
+            provider: o.provider,
             name,
             ..Self::default()
         }

@@ -35,6 +35,7 @@ pub(crate) fn tool_error(e: ToolError) -> ServiceError {
         ToolError::UnknownGame(_) | ToolError::MissingTool { .. } | ToolError::NoBlender(_) => {
             ServiceError::Usage(e.to_string())
         }
+        ToolError::NotSetUp(what) => ServiceError::NotFound(what),
         ToolError::Config { .. } => ServiceError::invalid("config", e),
         ToolError::Io { path, source } => ServiceError::Io { path, source },
         _ => ServiceError::Tool(e.to_string()),

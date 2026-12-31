@@ -9,5 +9,5 @@ mod store;
 
 pub use detect::{detect_games, game_from_install};
 pub use known::{KnownGame, KNOWN_GAMES};
-pub use model::{Config, Game, Packer};
+pub use model::{Config, Game, KimodoFiles, Motion, Packer};
 pub use store::{config_path, load, load_default, save};

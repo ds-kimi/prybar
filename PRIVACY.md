@@ -1,6 +1,6 @@
 # Privacy
 
-Prybar is a tool you run on your own machine. It does not need an account and does not phone home by default, with two exceptions described here: update checks, and anonymous analytics in the desktop app (`prybar-gui`) only. A third download, for motions from text, only happens when you ask for it.
+Prybar is a tool you run on your own machine. It does not need an account and does not phone home by default, with two exceptions described here: update checks, and anonymous analytics in the desktop app (`prybar-gui`) only. A third download, for motions from text, only happens when you ask for it, and prompts go to an online service only when you choose one and agree.
 
 ## Anonymous analytics (desktop app only)
 
@@ -68,6 +68,15 @@ Turn it off with `PRYBAR_NO_UPDATE_CHECK=1` (also off in CI), or the auto-update
 ## Motions from text
 
 `prybar animate setup --yes` downloads one file, the SprongMotion model, from huggingface.co and checks its SHA-256. That is a plain request that sends nothing about you. Nothing is downloaded without `--yes`. `prybar animate generate` and the MCP tool `generate_motion` run on your machine: prompts, models and clips stay there.
+
+Two online services can be used instead, with your own API key. Each is asked only when you name it, and nothing is sent before you agree with `--yes` (MCP: `confirm: true`); without that you are told what would be sent and the price.
+
+| Provider | Address | What it gets |
+|---|---|---|
+| `uthana` | uthana.com | the prompt, the length, your `UTHANA_API_KEY` |
+| `meshy` | api.meshy.ai; the clip comes from assets.meshy.ai | the prompt, the length, your `MESHY_API_KEY` |
+
+They also see your IP address, as any site does. Your model, its name and your paths are never sent. The key is read from the environment, and prybar does not store or print it. What the services do with prompts and results is in their terms: [Uthana](https://uthana.com/terms) says it may train on them. `kimodo` is a program on your machine and sends nothing.
 
 ## Questions
 

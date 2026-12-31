@@ -4,15 +4,27 @@ use std::path::PathBuf;
 #[derive(Debug, Args)]
 pub struct AnimateGenerateArgs {
     /// What a person does, in plain English: "a person waves with the
-    /// right hand". Not sent anywhere.
+    /// right hand". Not sent anywhere unless `--provider` names a service.
     pub prompt: String,
-    /// Length, 0.5 to 10 seconds.
-    #[arg(long, default_value_t = 3.0)]
-    pub seconds: f64,
-    /// How many clips to make (1 to 16); each seed gives another one.
-    #[arg(long, default_value_t = 4)]
-    pub seeds: u32,
-    /// The first seed. The same seed and prompt give the same clip.
+    /// Who makes them: `local` (SprongMotion) and `kimodo` (a kimodo.cpp
+    /// you built, named in the config) on this machine; `uthana` and `meshy`
+    /// are services for your own key in UTHANA_API_KEY or MESHY_API_KEY.
+    #[arg(long, default_value = "local", value_parser = ["local", "kimodo", "uthana", "meshy"])]
+    pub provider: String,
+    /// Send the prompt to the service and pay for it. Without this you are
+    /// told what would be sent and the price.
+    #[arg(long)]
+    pub yes: bool,
+    /// Length: 0.5 to 10 seconds, 4 to 10 for uthana, 2 to 10 for meshy;
+    /// 3 by default, 4 for uthana.
+    #[arg(long)]
+    pub seconds: Option<f64>,
+    /// How many clips to make (1 to 16); each seed gives another one. 4 by
+    /// default, 1 with another provider than `local`.
+    #[arg(long)]
+    pub seeds: Option<u32>,
+    /// The first seed. The same seed and prompt give the same
+    /// clip, but not from a service.
     #[arg(long, default_value_t = 1)]
     pub seed: u32,
     /// Places to pass on the ground, `left,forward` in metres, twice or

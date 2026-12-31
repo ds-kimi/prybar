@@ -18,3 +18,11 @@ pub fn bounded(path: &Path) -> Result<Vec<u8>, ToolError> {
         false => Ok(out),
     }
 }
+
+/// The last thing a program said.
+pub fn why(log: &str) -> String {
+    let line = log.lines().rev().find(|l| !l.trim().is_empty());
+    let line = line.unwrap_or("it gave no reason").trim();
+    let line = line.strip_prefix("prybar-motion: ").unwrap_or(line);
+    line.chars().take(300).collect()
+}
