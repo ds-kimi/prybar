@@ -87,11 +87,11 @@ model's own sequences, so a model with few of them gets fewer checks.
 | `past_range` | a joint of a body is 75 degrees from every pose of 10 or more sequences |
 | `frozen` | nothing moves (made clips only) |
 | `out_of_view` | what a view model holds leaves the picture and stays out for 0.3 s |
-| `crossing` | a finger joint is 0.6 units deeper in the box around a held part than ever |
+| `crossing` | a finger joint is 0.6 units deeper in the box around a held part than in any sequence |
 
-They were set on the sequences of real models: of the 677 of one character 21
-have a finding, all real (poses put in a row, falls and throws, feet that do
-slide, a hand that ends elsewhere); of the 6 of a pistol 2, for a slide
+They were set on the sequences of real models: of the 377 of one character that
+are no layers 21 have a finding (poses put in a row, falls and throws, feet
+that do slide, a hand that ends elsewhere); of the 7 of a pistol 2, for a slide
 and a hammer that end where they did not start.
 
 ## Limits

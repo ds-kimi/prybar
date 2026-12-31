@@ -1,10 +1,10 @@
 use serde::Serialize;
 
 use super::split::{keys, off, Tolerance, LEAST};
+use super::worth::worth;
 use super::{round, Span, Time};
-use crate::known::loose;
 use crate::math::{turned, Rigid};
-use crate::rig::{short, Role};
+use crate::rig::short;
 use crate::{Clip, Known};
 
 /// More would be a list, not a table.
@@ -47,8 +47,25 @@ type Moved = (f64, usize, Option<usize>, Vec<Rigid>, Vec<String>);
 
 /// The parts that move most.
 pub(super) fn parts(k: &Known, clip: &Clip, time: &Time) -> Vec<Part> {
+    let chosen = moved(k, clip, worth(k));
+    // Only fingers or a spine move: then those are what it is about.
+    let found = match chosen.is_empty() {
+        true => moved(k, clip, k.parents.iter().copied().enumerate().collect()),
+        false => chosen,
+    };
+    let one = |(_, i, on, path, with): Moved| Part {
+        bone: k.rig.bones[i].name.clone(),
+        on: on.map(|o| k.rig.bones[o].name.clone()),
+        with,
+        beats: cut(&path, time),
+    };
+    found.into_iter().map(one).collect()
+}
+
+/// Those of `bones` that move, the most first.
+fn moved(k: &Known, clip: &Clip, bones: Vec<(usize, Option<usize>)>) -> Vec<Moved> {
     let mut found: Vec<Moved> = Vec::new();
-    for (i, on) in worth(k) {
+    for (i, on) in bones {
         let path = clip.seen(i, on);
         let most = Tolerance::of(&path).1;
         let much = (most.units / LEAST.units).max(most.degrees / LEAST.degrees);
@@ -64,43 +81,12 @@ pub(super) fn parts(k: &Known, clip: &Clip, time: &Time) -> Vec<Part> {
     }
     found.sort_by(|a, b| b.0.total_cmp(&a.0));
     found.truncate(MOST);
-    let one = |(_, i, on, path, with): Moved| Part {
-        bone: k.rig.bones[i].name.clone(),
-        on: on.map(|o| k.rig.bones[o].name.clone()),
-        with,
-        beats: cut(&path, time),
-    };
-    found.into_iter().map(one).collect()
+    found
 }
 
 fn alike(a: &Rigid, b: &Rigid) -> bool {
     let (units, degrees) = off(a, b);
     units < 1.5 && degrees < 1.0
-}
-
-/// Bones to look at and what to see them from: loose parts on the one that
-/// leads them, hands, feet, hips and head in the model, hinges and slides on
-/// what carries them; all bones when there is none of these.
-fn worth(k: &Known) -> Vec<(usize, Option<usize>)> {
-    let mut out: Vec<(usize, Option<usize>)> = Vec::new();
-    for l in loose(k) {
-        out.push((l.head, None));
-        out.extend(l.parts.iter().map(|&p| (p, Some(l.head))));
-    }
-    for role in [Role::Hand, Role::Foot, Role::Pelvis, Role::Head] {
-        out.extend(k.with_role(role).into_iter().map(|i| (i, None)));
-    }
-    for m in &k.rig.moves {
-        let on = m.on.as_ref().and_then(|o| k.bone(o));
-        let body = |i: &usize| k.rig.bones[*i].role.is_some();
-        out.extend(k.bone(&m.bone).filter(|i| !body(i)).map(|i| (i, on)));
-    }
-    if out.is_empty() {
-        out.extend(k.parents.iter().copied().enumerate());
-    }
-    let mut seen = std::collections::HashSet::new();
-    out.retain(|b| seen.insert(b.0));
-    out
 }
 
 /// One beat between every two keys; holds next to each other are one.

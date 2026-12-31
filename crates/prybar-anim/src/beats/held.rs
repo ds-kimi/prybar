@@ -31,9 +31,11 @@ pub(super) fn held(k: &Known, clip: &Clip, time: &Time) -> Vec<Grip> {
     let hands = k.with_role(Role::Hand);
     let mut out = Vec::new();
     for l in loose(k) {
+        // The hand known to carry it comes first among equals.
+        let usual = l.hand.iter().chain(&hands);
         for &part in std::iter::once(&l.head).chain(&l.parts) {
             let lead = (part != l.head).then_some(l.head);
-            let by: Vec<(usize, Vec<Rigid>)> = (lead.iter().chain(&hands))
+            let by: Vec<(usize, Vec<Rigid>)> = (lead.iter().chain(usual.clone()))
                 .map(|&b| (b, clip.seen(part, Some(b))))
                 .collect();
             let mut found = Vec::new();

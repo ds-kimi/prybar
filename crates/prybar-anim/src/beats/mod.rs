@@ -7,11 +7,14 @@ mod part;
 mod rest;
 mod split;
 mod text;
+mod time;
+mod worth;
 
 pub use held::Grip;
 pub use part::{Beat, Part};
 pub(crate) use split::off;
 pub use text::text;
+use time::Time;
 
 use serde::Serialize;
 
@@ -64,13 +67,7 @@ pub struct Fired {
 
 /// Reads `clip`, called `name`, with the `events` it has.
 pub fn beats(k: &Known, clip: &Clip, name: &str, events: &[EventInfo]) -> Beats {
-    let step = clip.world.len().div_ceil(MOST).max(1);
-    let thin = Clip {
-        world: clip.world.iter().step_by(step).cloned().collect(),
-        fps: clip.fps / step as f64,
-        looping: clip.looping,
-    };
-    let time = Time::new(clip, step);
+    let (thin, time) = time::thin(clip, MOST);
     let parts = part::parts(k, &thin, &time);
     let fired = |e: &EventInfo| Fired {
         event: e.clone(),
@@ -90,35 +87,6 @@ pub fn beats(k: &Known, clip: &Clip, name: &str, events: &[EventInfo]) -> Beats 
         pauses,
         settle,
         events: events.iter().map(fired).collect(),
-    }
-}
-
-/// Turns looked-at frames into spans.
-pub(crate) struct Time {
-    fps: f64,
-    last: usize,
-    step: usize,
-}
-
-impl Time {
-    fn new(clip: &Clip, step: usize) -> Self {
-        Self {
-            fps: clip.fps,
-            last: clip.world.len().saturating_sub(1),
-            step,
-        }
-    }
-
-    fn span(&self, a: usize, b: usize) -> Span {
-        let frames = [a, b].map(|f| (f * self.step).min(self.last));
-        let [from, till] = frames.map(|f| round(f as f64 / self.fps, 1e3));
-        let share = frames.map(|f| round(f as f64 / self.last.max(1) as f64, 100.0));
-        Span {
-            from,
-            till,
-            frames,
-            share,
-        }
     }
 }
 

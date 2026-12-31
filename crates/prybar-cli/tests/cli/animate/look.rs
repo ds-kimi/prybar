@@ -53,5 +53,8 @@ fn a_jump_is_told_when_it_is_made() {
         (&15.into(), &9.0.into())
     );
     let all = run(tmp.path(), &["animate", "check"], 0);
-    assert!(all.is_array(), "{all}");
+    assert_eq!(
+        (&all["checked"], &all["sequences"]),
+        (&0.into(), &Value::Array(Vec::new()))
+    );
 }

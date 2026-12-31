@@ -1,24 +1,35 @@
 use crate::cli::{AnimateBeatsArgs, AnimateCheckArgs};
 use crate::output::Output;
-use prybar_service::model::{self, Checked, Finding};
+use prybar_service::model::{self, Checked, Finding, Told};
 use prybar_service::Result;
 
 pub fn beats(a: &AnimateBeatsArgs, out: &Output) -> Result<u8> {
     let what = (a.sequence.as_deref(), a.spec.as_deref());
-    out.emit(&model::beats(&a.model, what)?, model::beats_text);
+    out.emit(&model::beats(&a.model, what)?, |t: &Told| {
+        model::beats_text(&t.beats) + &notes(&t.notes)
+    });
     Ok(0)
 }
 
 pub fn check(a: &AnimateCheckArgs, out: &Output) -> Result<u8> {
     let found = model::checked(&a.model, a.sequence.as_deref())?;
-    out.emit(&found, |all: &Vec<Checked>| {
-        let one = |c: &Checked| format!("{}\n{}", c.sequence, findings(&c.findings));
-        match all.iter().all(|c| c.findings.is_empty()) {
-            true => "ok   nothing found\n".to_owned(),
-            false => all.iter().map(one).collect(),
+    out.emit(&found, |c: &Checked| {
+        let with = c.sequences.len();
+        let mut s = format!("ok   {} checked, {with} with findings\n", c.checked);
+        if !c.skipped.is_empty() {
+            let skipped = c.skipped.len();
+            s += &format!("     {skipped} not checked: layers, or without frames to look at\n");
         }
+        for f in &c.sequences {
+            s += &format!("{}\n{}", f.sequence, findings(&f.checks));
+        }
+        s + &notes(&c.notes)
     });
     Ok(0)
+}
+
+fn notes(all: &[String]) -> String {
+    all.iter().map(|n| format!("     note: {n}\n")).collect()
 }
 
 /// One line for each.

@@ -1,5 +1,6 @@
 use super::lines;
-use super::read::{spec, Shared};
+use super::read::spec;
+use super::shared::Shared;
 use super::{AnimateOptions, Animated, SequenceMade};
 use crate::import::{compile_one, deliver};
 use crate::model::export::write_gltf;
@@ -45,8 +46,8 @@ pub fn make(
 /// Every spec in `ir`, the model `like`.
 fn add(ir: &mut ModelIr, like: &str, specs: &[PathBuf]) -> Result<Vec<SequenceMade>> {
     let read: Vec<Spec> = specs.iter().map(|p| spec(p)).collect::<Result<_>>()?;
-    let shared = Shared::new(ir, like, &read);
-    let known = shared.all.as_ref().unwrap_or(ir).clone();
+    let shared = Shared::new(ir, like);
+    let known = shared.whole(ir);
     let known = Known::new(&known);
     let one = |(path, spec): (&PathBuf, &Spec)| {
         let done = shared.add(ir, spec);

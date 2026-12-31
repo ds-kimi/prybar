@@ -204,7 +204,9 @@ Each entry of `checks` has `check` (`jump`, `loop_gap`, `not_back`,
 `foot_slide`, `floor`, `lost_grip`, `left_behind`, `wrong_bend`, `past_range`,
 `frozen`, `out_of_view`, `crossing`), `t`, `frame`, `bone`, `amount` with its
 `unit`, and a `hint`. They are warnings, never an error: a door may well leave
-the picture. `crates/prybar-anim/README.md` has the thresholds.
+the picture. `animate check` reports `checked` (how many), `skipped` (layers and
+sequences without frames, which are not looked at), `sequences` (those with
+findings) and `notes` (`$includemodel` files not found). `crates/prybar-anim/README.md` has the thresholds.
 
 ## Motion
 

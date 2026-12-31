@@ -1,4 +1,5 @@
-use super::read::{spec, Shared};
+use super::read::spec;
+use super::shared::Shared;
 use super::SequenceMade;
 use crate::model::render::{film, games, pick, seq, written};
 use crate::model::{open, RenderOptions, RenderedFile};
@@ -28,8 +29,8 @@ pub fn preview(path: &Path, like: &str, o: &RenderOptions, out: &Path) -> Result
     Sources::check_override(o.with.as_deref())?;
     let mut old = open(like)?;
     let (mut new, spec) = (old.clone(), spec(path)?);
-    let shared = Shared::new(&new, like, std::slice::from_ref(&spec));
-    let known = shared.all.as_ref().unwrap_or(&new).clone();
+    let shared = Shared::new(&new, like);
+    let known = shared.whole(&new);
     let made = shared.add(&mut new, &spec);
     let (baked, done) = made.map_err(|e| ServiceError::invalid(path.display(), e))?;
     let made = SequenceMade::new(&Known::new(&known), baked, done);

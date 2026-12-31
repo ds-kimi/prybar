@@ -7,12 +7,13 @@ mod made;
 mod make;
 mod preview;
 mod read;
+mod shared;
 
-pub use look::{beats, checked, Checked};
+pub use look::{beats, checked, Checked, Found, Told};
 pub use made::{AnimateOptions, Animated, SequenceMade};
 pub use make::make;
 pub use preview::{preview, Previewed, PREVIEW_CELLS};
-pub use prybar_anim::beats::{text as beats_text, Beats};
+pub use prybar_anim::beats::text as beats_text;
 pub use prybar_anim::check::Finding;
 pub use prybar_anim::rig::Rig;
 pub use prybar_anim::spec::SCHEMA as ANIMATE_SCHEMA;

@@ -48,6 +48,8 @@ pub fn crossing(k: &Known, clip: &Clip, own: Option<usize>) -> Vec<Finding> {
         fingers.filter_map(move |i| {
             let inside = |r: &Rigid| b.map_or(0.0, |b| depth(b, r.pos));
             let seen = k.own((i, Some(part)), own);
+            // Nothing to compare with: a box alone does not tell.
+            seen.first()?;
             let usual = seen.iter().map(inside).fold(0.0, f64::max);
             let path = clip.seen(i, Some(part));
             let deep = path.iter().map(inside).enumerate();
