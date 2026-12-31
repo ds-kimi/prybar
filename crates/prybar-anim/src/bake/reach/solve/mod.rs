@@ -4,6 +4,8 @@ mod many;
 mod turn;
 mod two;
 
+pub use many::many;
+
 use glam::DVec3;
 
 use super::done::Bent;
@@ -17,12 +19,14 @@ pub fn bend(limb: &Limb, (world, base): (&mut [Rigid], &[Rigid]), end: Rigid, be
     let (root, last) = (world[limb.joints[0]], own.len() - 1);
     let line = end.pos - root.pos;
     let swing = arc(own[last], line);
-    let swung = own.iter().map(|p| swing * *p).collect();
+    let swung: Vec<DVec3> = own.iter().map(|p| swing * *p).collect();
     let hinge = swing * root.rot * limb.hinge;
     let mut at: Vec<DVec3> = if last == 2 {
         two::two(swung, line, hinge * bent.sure)
     } else {
-        many::many(swung, line, hinge)
+        let long = swung.windows(2).map(|w| w[0].distance(w[1]));
+        let long: Vec<f64> = long.collect();
+        many(swung, &long, line, hinge)
     };
     let around = axis_angle(at[last], bent.roll);
     for p in &mut at {

@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 // limits: allow fns -- one generator per part of a spec
-use prybar_anim::spec::{Ease, Follow, Hand, Keep, Key, Like, Reach, Shape};
+use prybar_anim::spec::{Chain, Ease, Follow, Hand, Keep, Key, Like, Pin, Reach, Shape};
 
 fn name() -> impl Strategy<Value = String> {
     let known = [
@@ -102,6 +102,27 @@ fn hand() -> impl Strategy<Value = Hand> {
         bone,
         shape,
         ..Hand::default()
+    })
+}
+
+pub fn chain() -> impl Strategy<Value = Chain> {
+    let time = || prop::option::of(number());
+    let pin = (name(), prop::option::of(name()), time(), time());
+    let pin = pin.prop_map(|(bone, to, from, till)| Pin {
+        bone,
+        to,
+        from,
+        till,
+        ..Pin::default()
+    });
+    let bones = prop::sample::subsequence(vec!["gun", "mag", "shoulder"], 2..4);
+    let chain = (bones, prop::collection::vec(pin, 0..3), number(), time());
+    chain.prop_map(|(bones, pins, stiffness, gravity)| Chain {
+        bones: bones.into_iter().map(String::from).collect(),
+        pins: (stiffness > 0.2).then_some(pins),
+        stiffness,
+        gravity,
+        ..Chain::default()
     })
 }
 

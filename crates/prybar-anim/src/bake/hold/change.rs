@@ -1,5 +1,6 @@
 use super::order::order;
 use super::{Hold, Taken};
+use crate::bake::chain::{Chain, Chains};
 use crate::bake::frames::place;
 use crate::bake::local::on_parents;
 use crate::bake::plan::Plan;
@@ -11,6 +12,8 @@ pub struct Holds {
     pub now: Vec<Option<Hold>>,
     /// What each limb does.
     pub limbs: Limbs,
+    /// Where each chain is.
+    pub chains: Chains,
     /// The bones in the order to place them.
     pub order: Vec<usize>,
     /// Which `follow` entry each hold is.
@@ -22,9 +25,11 @@ pub struct Holds {
 impl Holds {
     /// What is held from the start sits on its holder as in the base, even
     /// when a key has the holder elsewhere at once.
-    pub fn new(plan: &Plan<'_>) -> Result<Self, Error> {
+    /// `after` is where chains were at the end of the round before.
+    pub fn new(plan: &Plan<'_>, after: Option<Chains>) -> Result<Self, Error> {
         let mut times: Vec<f64> = plan.taken.iter().flat_map(|f| [f.from, f.till]).collect();
         times.extend(plan.limbs.iter().flat_map(Limb::times));
+        times.extend(plan.chains.iter().flat_map(Chain::times));
         times.retain(|t| t.is_finite() && *t > 0.0);
         times.sort_by(|a, b| b.total_cmp(a));
         times.dedup();
@@ -41,6 +46,7 @@ impl Holds {
         Ok(Holds {
             order: order(plan, (&now, &limbs.now), 0.0)?,
             limbs,
+            chains: Chains::new(plan, after, &base),
             entry,
             now,
             times,
@@ -72,6 +78,9 @@ impl Holds {
         }
         self.now = next;
         self.limbs.change(plan, (&placed.world, &placed.own), t);
+        // They go on from here, not from the frame before.
+        self.chains.now = placed.chains;
+        self.chains.change(&plan.chains, &placed.world, t);
         self.order = order(plan, (&self.now, &self.limbs.now), t)?;
         Ok(())
     }

@@ -1,7 +1,7 @@
 use serde::Deserialize;
 
-use super::turns::turns;
-use super::{Ease, Turn};
+use crate::spec::turns::turns;
+use crate::spec::{Ease, Turn};
 
 /// The end of a limb goes to a place, and the bones above it bend so it
 /// gets there. With nothing but `bone` it stays where it is, however the

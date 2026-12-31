@@ -1,13 +1,16 @@
 //! What can be told wrong without the model.
 
+mod base;
+mod chains;
 mod game;
 mod limbs;
 mod lists;
 mod number;
 
-use super::{Base, End, Spec};
+use super::{End, Spec};
 use crate::{
-    Error, MAX_FOLLOWS, MAX_FPS, MAX_HANDS, MAX_KEYS, MAX_NAME, MAX_NAMES, MAX_REACHES, MAX_SECONDS,
+    Error, MAX_CHAINS, MAX_FOLLOWS, MAX_FPS, MAX_HANDS, MAX_KEYS, MAX_NAMES, MAX_REACHES,
+    MAX_SECONDS,
 };
 use number::{name, within};
 
@@ -32,12 +35,9 @@ impl Spec {
             (self.names.len(), MAX_NAMES, "names"),
             (self.reach.len(), MAX_REACHES, "reach"),
             (self.hand.len(), MAX_HANDS, "hand"),
+            (self.chain.len(), MAX_CHAINS, "chain"),
         ])?;
-        name("name", &self.name)?;
-        if self.name.contains(['"', '\\', '/', '\n', '\r']) {
-            let why = "a sequence name cannot hold quotes, slashes or line breaks";
-            return Err(Error::spec("name", why));
-        }
+        own_name(&self.name)?;
         if let Some(s) = self.seconds {
             within("seconds", s, 1.0 / MAX_FPS, MAX_SECONDS)?;
         }
@@ -49,11 +49,21 @@ impl Spec {
             return Err(Error::spec("end", why));
         }
         short_names(self)?;
-        self.base.as_ref().map_or(Ok(()), base)?;
+        self.base.as_ref().map_or(Ok(()), base::check)?;
         game::check(self)?;
         lists::check(self)?;
-        limbs::check(self)
+        limbs::check(self)?;
+        chains::check(self)
     }
+}
+
+fn own_name(own: &str) -> Result<(), Error> {
+    name("name", own)?;
+    if own.contains(['"', '\\', '/', '\n', '\r']) {
+        let why = "a sequence name cannot hold quotes, slashes or line breaks";
+        return Err(Error::spec("name", why));
+    }
+    Ok(())
 }
 
 fn short_names(spec: &Spec) -> Result<(), Error> {
@@ -66,24 +76,4 @@ fn short_names(spec: &Spec) -> Result<(), Error> {
         }
     }
     Ok(())
-}
-
-fn base(b: &Base) -> Result<(), Error> {
-    if b.sequence.is_empty() || b.sequence.len() > MAX_NAME {
-        return Err(Error::spec(
-            "base.sequence",
-            "is not the name of a sequence",
-        ));
-    }
-    let given = [b.frame.is_some(), b.speed.is_some(), b.fit];
-    if given.iter().filter(|g| **g).count() > 1 {
-        let why = "frame, speed and fit exclude each other: \"frame\" is one still pose, \
-                   \"speed\" and \"fit\" play the whole sequence";
-        return Err(Error::spec("base", why));
-    }
-    if let Some(f) = b.frame {
-        within("base.frame", f, 0.0, crate::MAX_FRAMES as f64)?;
-    }
-    b.speed
-        .map_or(Ok(()), |s| within("base.speed", s, 0.01, 100.0))
 }

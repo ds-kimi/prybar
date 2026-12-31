@@ -1,3 +1,5 @@
+use super::chain::{Chains, Moving};
+use super::finish::further;
 use super::hold::Holds;
 use super::key::Around;
 use super::local::on_parents;
@@ -16,9 +18,22 @@ pub struct Placed {
     pub own: Vec<Rigid>,
     /// How far the end of each limb is from where it is wanted.
     pub missed: Vec<f64>,
+    pub chains: Vec<Option<Moving>>,
 }
 
 impl Placed {
+    /// Bends the limb and moves the chain whose last bone `i` is. The bones of
+    /// one come one after the other, so all of it is there.
+    fn bend(&mut self, (plan, holds): (&Plan<'_>, &Holds), i: usize, t: f64) {
+        let world = &mut self.world;
+        if let Some((l, off)) = holds.limbs.place(plan, i, (world, &self.base), t) {
+            self.missed[l] = off;
+        }
+        if let Some((c, now)) = holds.chains.place(&plan.chains, i, world, t) {
+            self.chains[c] = Some(now);
+        }
+    }
+
     /// The pose in which bone `i` is taken or let go: before its keys, which
     /// stay on top whoever holds it. One that is let go is back on its
     /// parent, so both are as they are without their limb being bent.
@@ -39,13 +54,17 @@ pub struct Made {
     pub ends: [Vec<Rigid>; 2],
     /// The furthest each limb was off its goal, and when.
     pub most: Vec<(f64, f64)>,
+    /// How much too short each chain was for its pins, and when.
+    pub taut: Vec<(f64, f64)>,
 }
 
-pub fn all(plan: &Plan<'_>) -> Result<Made, Error> {
-    let mut holds = Holds::new(plan)?;
+/// `after` is where chains were at the end of the round before.
+pub fn all(plan: &Plan<'_>, after: Option<Chains>) -> Result<Made, Error> {
+    let mut holds = Holds::new(plan, after)?;
     let length = plan.length;
     let mut frames = Vec::with_capacity(length.frames);
     let mut most = vec![(0.0, 0.0); plan.limbs.len()];
+    let mut taut = vec![(0.0, 0.0); plan.chains.len()];
     let mut ends = [Vec::new(), Vec::new()];
     for i in 0..length.frames {
         // The last frame is the end even when no frame falls on it.
@@ -54,10 +73,11 @@ pub fn all(plan: &Plan<'_>) -> Result<Made, Error> {
         let t = if end { length.seconds } else { t };
         holds.advance(plan, t)?;
         let placed = place(plan, &holds, t);
-        for (most, now) in most.iter_mut().zip(placed.missed) {
-            *most = if now > most.0 { (now, t) } else { *most };
-        }
+        let short = placed.chains.iter().flatten().map(|c| c.short);
+        further(&mut taut, short, t);
+        further(&mut most, placed.missed.into_iter(), t);
         frames.push(placed.world);
+        holds.chains.now = placed.chains;
         ends[usize::from(i > 0)] = placed.own;
     }
     Ok(Made {
@@ -65,6 +85,7 @@ pub fn all(plan: &Plan<'_>) -> Result<Made, Error> {
         holds,
         ends,
         most,
+        taut,
     })
 }
 
@@ -73,29 +94,28 @@ pub fn place(plan: &Plan<'_>, holds: &Holds, t: f64) -> Placed {
     let mut local = plan.base.at(t, plan.length.seconds);
     let base = on_parents(plan.bones, &local);
     plan.hands.iter().for_each(|h| h.shape(&mut local, t));
-    let mut world = vec![Rigid::IDENTITY; base.len()];
-    let (mut carried, mut own) = (world.clone(), world.clone());
-    let mut missed = vec![0.0; plan.limbs.len()];
-    for &i in &holds.order {
-        let parent = parent(&plan.bones[i], i).map_or(Rigid::IDENTITY, |p| world[p]);
-        let held = holds.now[i].as_ref();
-        let held = held.map(|h| h.carry(i, &plan.bones[i], (&world, &base), t));
-        carried[i] = held.unwrap_or_else(|| parent.then(local[i]));
-        world[i] = Around::new(carried[i], parent, &world).keyed(&plan.tracks[i], t);
-        plan.closing
-            .iter()
-            .for_each(|c| c.close((plan, holds), i, &mut world, t));
-        own[i] = world[i];
-        // The bones of a limb come one after the other, then it bends.
-        if let Some(l) = plan.limbs.iter().position(|l| l.last() == i) {
-            missed[l] = holds.limbs.now[l].place(&plan.limbs[l], &mut world, &base, t);
-        }
-    }
-    Placed {
-        carried,
-        world,
+    let empty = vec![Rigid::IDENTITY; base.len()];
+    let mut now = Placed {
+        carried: empty.clone(),
+        world: empty.clone(),
         base,
-        own,
-        missed,
+        own: empty,
+        missed: vec![0.0; plan.limbs.len()],
+        chains: holds.chains.now.clone(),
+    };
+    for &i in &holds.order {
+        let (bone, world) = (&plan.bones[i], &now.world);
+        let parent = parent(bone, i).map_or(Rigid::IDENTITY, |p| world[p]);
+        let held = holds.now[i].as_ref();
+        let held = held.map(|h| h.carry(i, bone, (world, &now.base), t));
+        now.carried[i] = held.unwrap_or_else(|| parent.then(local[i]));
+        let around = Around::new(now.carried[i], parent, world);
+        now.world[i] = around.keyed(&plan.tracks[i], t);
+        let world = &mut now.world;
+        let closing = plan.closing.iter();
+        closing.for_each(|c| c.close((plan, holds), i, world, t));
+        now.own[i] = now.world[i];
+        now.bend((plan, holds), i, t);
     }
+    now
 }

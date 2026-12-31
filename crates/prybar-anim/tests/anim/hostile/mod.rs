@@ -5,12 +5,13 @@ use prybar_anim::spec::End;
 use prybar_anim::{bake, rig, Spec};
 
 use crate::model::model;
-use any::{limbs, lists, number};
+use any::{chain, limbs, lists, number};
 
 proptest! {
     #[test]
     fn any_spec_bakes_or_says_why(
-        (keys, follow) in lists(), (reach, hand) in limbs(), loops: bool, fps in number(),
+        (keys, follow) in lists(), (reach, hand) in limbs(),
+        chain in prop::option::of(chain()), loops: bool, fps in number(),
     ) {
         let spec = Spec {
             name: "any".into(),
@@ -22,6 +23,7 @@ proptest! {
             follow,
             reach,
             hand,
+            chain: chain.into_iter().collect(),
             ..Spec::default()
         };
         if let Ok(b) = bake(&model(), &spec) {

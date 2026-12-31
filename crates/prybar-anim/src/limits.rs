@@ -9,6 +9,10 @@ pub const MAX_KEYS: usize = 1000;
 pub const MAX_FOLLOWS: usize = 256;
 pub const MAX_REACHES: usize = 256;
 pub const MAX_HANDS: usize = 256;
+pub const MAX_CHAINS: usize = 64;
+/// Bones of one chain, and what holds them.
+pub const MAX_CHAIN: usize = 64;
+pub const MAX_PINS: usize = 64;
 /// Places one move goes through.
 pub const MAX_THROUGH: usize = 64;
 pub const MAX_EVENTS: usize = 256;
