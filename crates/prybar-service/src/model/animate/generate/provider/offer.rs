@@ -1,5 +1,5 @@
-use super::provider::{MESHY, UTHANA};
-use super::{GenerateOptions, Provider};
+use super::{Provider, MESHY, UTHANA};
+use crate::model::GenerateOptions;
 use crate::{Result, ServiceError};
 use prybar_tools::motion::Key;
 

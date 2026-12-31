@@ -1,6 +1,7 @@
 //! Against a server on this machine that plays the service. No key is spent
 //! and nothing leaves.
 
+mod again;
 mod key;
 mod meshy;
 mod server;

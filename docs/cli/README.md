@@ -235,8 +235,10 @@ services for your own key in `UTHANA_API_KEY` or `MESHY_API_KEY`: without
 `--yes` nothing is sent, and the error (exit 2) says what would be and the
 price. They get the prompt and the length, never the model, its name or a path.
 With these three there is one clip unless you give `--seeds`, and for a
-service the seed only numbers the files. An order is never sent twice; a clip
-that cannot be read is still written.
+service the seed only numbers the files. An order is never sent twice:
+`<name>_s<seed>.ordered.txt` names the job while it runs and stays when it went
+wrong, and the same call is refused until you delete it. A clip that cannot be
+read is kept as `<name>_s<seed>.unreadable.bvh`.
 
 ### Bones for things that have none
 

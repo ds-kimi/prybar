@@ -7,6 +7,7 @@ publish.workspace = true
 description = "Operations shared by the prybar CLI and MCP server"
 
 [dependencies]
+tempfile.workspace = true
 prybar-anim = { path = "../prybar-anim" }
 prybar-io.workspace = true
 prybar-vpk = { path = "../prybar-vpk" }
@@ -36,7 +37,6 @@ workshop = ["prybar-workshop/workshop"]
 
 [dev-dependencies]
 prybar-testkit = { path = "../prybar-testkit" }
-tempfile.workspace = true
 insta = "1"
 
 [lints]

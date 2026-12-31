@@ -2,13 +2,14 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use super::place::moved;
+use super::place::{got, moved};
+use super::wait::{wait, Look, Patience};
 use super::Key;
 
 const PATIENCE: Duration = Duration::from_secs(60);
 const MAX_ANSWER: u64 = 1 << 20;
-const MAX_CLIP: u64 = 16 << 20;
 const MAX_HOPS: usize = 3;
+const FETCHES: u32 = 20;
 
 /// One service: where it is, and the key that goes there and nowhere else.
 #[derive(Debug, Clone)]
@@ -47,33 +48,31 @@ impl Web {
         Ok((answer.status().as_u16(), said))
     }
 
-    /// Fetches a clip. The key only goes to the service itself.
-    pub fn file(&self, url: &str) -> Result<Vec<u8>, String> {
+    /// Fetches a clip, more than once if need be: it is paid.
+    pub fn clip(&self, url: &str, every: Duration, tell: &dyn Fn(&str)) -> Result<Vec<u8>, String> {
+        let most = every * FETCHES;
+        wait(Patience { every, most }, tell, || {
+            self.file(url).unwrap_or_else(Look::Failed)
+        })
+    }
+
+    /// One try. The key only goes to the service itself.
+    fn file(&self, url: &str) -> Result<Look<Vec<u8>>, String> {
         let mut url = url.to_owned();
         for _ in 0..=MAX_HOPS {
-            let own = self.allowed(&url)?;
             let mut ask = self.agent().get(&url);
-            if own {
+            if self.allowed(&url)? {
                 ask = ask.header("Authorization", (self.auth)(&self.key));
             }
             // Not its own words: they may hold the address, which is a pass.
-            let mut answer = ask.call().map_err(|_| "the clip could not be fetched")?;
-            let status = answer.status().as_u16();
-            if let Some(next) = moved(&answer) {
-                url = if next.starts_with('/') {
-                    format!("{}{next}", self.base)
-                } else {
-                    next
-                };
+            let Ok(answer) = ask.call() else {
+                return Ok(Look::Missed("the clip could not be fetched".into()));
+            };
+            if let Some(next) = moved(&url, &answer) {
+                url = next;
                 continue;
             }
-            if status != 200 {
-                return Err(format!("the clip could not be fetched: HTTP {status}"));
-            }
-            let read = answer.body_mut().with_config().limit(MAX_CLIP);
-            return read
-                .read_to_vec()
-                .map_err(|_| "the clip broke off or is too long".into());
+            return got(answer);
         }
         Err("the clip is sent on from place to place".into())
     }

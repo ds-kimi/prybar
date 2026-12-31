@@ -1,13 +1,10 @@
 use std::time::{Duration, Instant};
 
-/// Answers that may fail in a row before it is given up. Asking how a job
-/// goes costs nothing, unlike ordering it, which is never done twice.
-const MISSES: usize = 5;
-
 /// How one look at a job went.
 pub enum Look<T> {
     Busy,
-    /// No proper answer.
+    /// No proper answer: look again. That costs nothing, unlike ordering,
+    /// which is never done twice.
     Missed(String),
     Failed(String),
     Done(T),
@@ -26,19 +23,25 @@ pub fn wait<T>(
     mut look: impl FnMut() -> Look<T>,
 ) -> Result<T, String> {
     let start = Instant::now();
-    let mut missed = 0;
-    while start.elapsed() < p.most {
-        std::thread::sleep(p.every);
-        match look() {
+    loop {
+        let missed = match look() {
             Look::Done(v) => return Ok(v),
             Look::Failed(why) => return Err(why),
-            Look::Missed(why) if missed + 1 >= MISSES => return Err(why),
-            Look::Missed(_) => missed += 1,
-            Look::Busy => {
-                missed = 0;
-                tell(&format!("waiting, {} s", start.elapsed().as_secs()));
-            }
+            Look::Missed(why) => Some(why),
+            Look::Busy => None,
+        };
+        let past = start.elapsed().as_secs();
+        if start.elapsed() >= p.most {
+            return Err(missed.unwrap_or_else(|| format!("not done after {past} s")));
         }
+        let why = missed.map_or(String::new(), |why| format!(", {why}"));
+        tell(&format!("waiting, {past} s{why}"));
+        std::thread::sleep(p.every);
     }
-    Err(format!("not done after {} s", p.most.as_secs()))
+}
+
+/// Says nothing about what was asked, so it may be asked again; for an order
+/// it does not say either whether it was taken.
+pub fn passing(status: u16) -> bool {
+    matches!(status, 408 | 429 | 500..)
 }

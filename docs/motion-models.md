@@ -62,7 +62,7 @@ prybar animate generate "a person waves" --provider uthana --seconds 5 --like bo
 
 - Uthana: 4 to 10 seconds. Meshy: 2 to 10 in steps of 0.5, prompts up to 400 letters.
 - One clip unless you give `--seeds`; each one costs. There is no real seed: the same number gives another clip.
-- An order is never sent twice. When something fails after it, the message names the job: look at the service's site before you order again.
+- An order is never sent twice. While one runs, `<name>_s<seed>.ordered.txt` beside the clip names the job. When something fails after the order, the file stays and the same call is refused: look at the service's site, then delete the file to order again.
 - When Uthana is busy a clip can take half an hour.
 
 Both providers and Kimodo were tested against stand-ins only, not yet with a real key or a real build.

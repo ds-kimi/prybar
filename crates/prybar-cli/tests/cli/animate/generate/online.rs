@@ -56,6 +56,12 @@ fn a_yes_orders_once_and_only_there() {
         assert_eq!(out.len(), 1, "{out:?}");
         assert!(out[0].starts_with(&format!("CONNECT {host}")), "{out:?}");
         assert!(!out[0].contains(KEY));
+        // Nor by whoever did not wait for the end, whatever they allow.
+        let again = [&args[..], &["--overwrite"]].concat();
+        let (why, out) = asked(tmp.path(), KEY, &again, 2);
+        assert!(why.contains("waves_s1.ordered.txt exists"), "{why}");
+        assert!(why.contains("ordered before") && out.is_empty(), "{out:?}");
+        std::fs::remove_file(tmp.path().join("out/waves_s1.ordered.txt")).unwrap();
     }
     assert!(!tmp.path().join("m.gguf.args").exists());
 }

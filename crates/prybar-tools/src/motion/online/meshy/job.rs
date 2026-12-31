@@ -2,7 +2,7 @@ use serde_json::{json, Value};
 
 use super::{Meshy, MODE, SITE};
 use crate::motion::online::wait::Look;
-use crate::motion::online::{id, refused, unsure};
+use crate::motion::online::{id, passing, refused, turned_down, unsure};
 use crate::motion::Ask;
 use crate::ToolError;
 
@@ -14,7 +14,7 @@ impl Meshy {
         match id(&v["id"]) {
             Some(id) if status < 300 => Ok(id.to_owned()),
             _ if status < 300 => Err(unsure(SITE, "it gave no id")),
-            _ => Err(ToolError::Motion(refused(status, &self.said(&v)))),
+            _ => Err(turned_down(SITE, status, &self.said(&v))),
         }
     }
 
@@ -25,7 +25,8 @@ impl Meshy {
         };
         let out = &v["output"];
         match v["status"].as_str() {
-            _ if status != 200 => Look::Missed(refused(status, &self.said(&v))),
+            _ if passing(status) => Look::Missed(refused(status, &self.said(&v))),
+            _ if status != 200 => Look::Failed(refused(status, &self.said(&v))),
             Some("SUCCEEDED") if out["motion_format"] == "bvh" => {
                 Look::Done(out["motion_url"].as_str().unwrap_or("").to_owned())
             }

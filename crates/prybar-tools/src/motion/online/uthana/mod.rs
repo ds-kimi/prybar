@@ -41,10 +41,12 @@ impl Uthana {
 impl Provider for Uthana {
     fn make(&self, ask: &Ask, tell: &dyn Fn(&str)) -> Result<Made, ToolError> {
         let job = self.order(ask)?;
-        let motion = wait(self.patience, tell, || self.look(&job));
+        let tell = |m: &str| tell(&format!("{SITE} {job}: {m}"));
+        let motion = wait(self.patience, &tell, || self.look(&job));
         let bvh = motion.and_then(|m| {
             let path = format!("/motion/file/motion_viewer/{BODY}/{m}/bvh/motion.bvh?fps=30");
-            self.web.file(&format!("{}{path}", self.web.base))
+            let url = format!("{}{path}", self.web.base);
+            self.web.clip(&url, self.patience.every, &tell)
         });
         Ok(Made {
             bvh: bvh.map_err(|why| lost(SITE, &job, &why))?,

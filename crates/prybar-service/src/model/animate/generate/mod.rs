@@ -1,11 +1,10 @@
-//! Clips from a text prompt, made on this machine, put on a model and
-//! compared by the checks.
+//! Clips from a text prompt, made on this machine or by a service, put on
+//! a model and compared by the checks.
 
 mod ask;
 mod draw;
 mod judge;
 mod name;
-mod offer;
 mod provider;
 mod report;
 mod setup;
@@ -26,7 +25,7 @@ use prybar_tools::motion;
 /// Nothing is sent to a service without `o.yes`.
 pub fn generate(o: &GenerateOptions, progress: &(dyn Fn(&str) + Sync)) -> Result<Generated> {
     let size = ask::check(o)?;
-    offer::agreed(o, size)?;
+    provider::agreed(o, size)?;
     let maker = o.provider.open()?;
     // Before the work, not after: a mistyped model or folder.
     if let Some(like) = &o.like {
@@ -65,9 +64,14 @@ fn one(
         seed: clip.seed,
         path: &o.path,
     };
-    let made = maker.make(&ask, &|m| progress(m));
-    let made = made.map_err(crate::tools::tool_error)?;
-    write::write(clip, &out.name, &made.bvh)?;
+    let by = (o.provider, maker);
+    let (made, slip) = provider::order(by, &ask, clip, progress)?;
+    let wrote = write::write(clip, &out.name, &made.bvh);
+    // It is on the disk, if only as one that cannot be read.
+    if !matches!(wrote, Err(ServiceError::Io { .. })) {
+        slip.close();
+    }
+    wrote?;
     out.model = made.model;
     out.unknown_words = made.unknown_words;
     Ok(())

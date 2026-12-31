@@ -2,7 +2,7 @@ use serde_json::{json, Value};
 
 use super::{Uthana, MODEL, SITE};
 use crate::motion::online::wait::Look;
-use crate::motion::online::{id, refused, unsure};
+use crate::motion::online::{id, passing, refused, turned_down, unsure};
 use crate::motion::Ask;
 use crate::ToolError;
 
@@ -17,12 +17,12 @@ impl Uthana {
         let (status, v) = answer.map_err(|e| unsure(SITE, &e))?;
         // Errors come with status 200 too.
         if let Some(why) = self.said(&v) {
-            return Err(ToolError::Motion(refused(status, &why)));
+            return Err(turned_down(SITE, status, &why));
         }
         match id(&v["data"]["create_text_to_motion_job"]["job"]["id"]) {
             Some(id) if status < 300 => Ok(id.to_owned()),
             _ if status < 300 => Err(unsure(SITE, "it gave no id")),
-            _ => Err(ToolError::Motion(refused(status, "it gave no reason"))),
+            _ => Err(turned_down(SITE, status, "it gave no reason")),
         }
     }
 
@@ -41,7 +41,13 @@ impl Uthana {
                 Look::Failed(self.web.key.hide(why))
             }
             (Some(_), _) => Look::Busy,
-            (None, _) => Look::Missed(refused(status, &self.said(&v).unwrap_or_default())),
+            (None, _) => {
+                let why = refused(status, &self.said(&v).unwrap_or_default());
+                match status == 200 || passing(status) {
+                    true => Look::Missed(why),
+                    false => Look::Failed(why),
+                }
+            }
         }
     }
 

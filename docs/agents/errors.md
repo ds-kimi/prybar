@@ -147,6 +147,7 @@ Format of the message: `<input>: <detail>`.
 | `the motion model is not set up ...` | `animate generate` / `generate_motion` need a model file and a helper once: show the user `prybar animate setup`, and run it with `--yes` only after they agree to the download |
 | `the clip could not be made: ...` | what the program or the service said. Local: build `prybar-motion` again from `tools/motion` if it does not start. `the key was refused`, `no credit ...`: for the user to settle with the service |
 | `... It was ordered as <job> and may be paid ...`, `no answer to the order ...` | the user looks at the service's site first; never order again by yourself |
+| `<file>.ordered.txt exists (...): this clip was ordered before ...` | a call for it still runs, or was cut off or failed after the order. Wait, or let the user look at the site; delete the file only after they agree to pay again |
 | `nothing was sent yet. <site> would get the prompt ...` | the offer of an online provider: show it to the user, then `--yes` / `confirm: true` only after they agree |
 | `UTHANA_API_KEY is not set ...`, `MESHY_API_KEY is not set ...` | the user puts their own key in the environment of prybar or of the MCP server; never ask for it in the chat |
 | `kimodo is not set up ...`, `motion.kimodo.<file>: ...` | `[motion.kimodo]` in the config file names the program and its two files with full paths: `docs/motion-models.md` |

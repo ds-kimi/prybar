@@ -1,3 +1,9 @@
+mod offer;
+mod slip;
+
+pub use offer::agreed;
+pub use slip::order;
+
 use crate::{Result, ServiceError};
 use prybar_tools::motion::{Key, Kimodo, Meshy, Provider as Maker, Uthana};
 use serde::Serialize;

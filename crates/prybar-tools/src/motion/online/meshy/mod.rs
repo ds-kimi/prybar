@@ -40,8 +40,9 @@ impl Meshy {
 impl Provider for Meshy {
     fn make(&self, ask: &Ask, tell: &dyn Fn(&str)) -> Result<Made, ToolError> {
         let job = self.order(ask)?;
-        let url = wait(self.patience, tell, || self.look(&job));
-        let bvh = url.and_then(|url| self.web.file(&url));
+        let tell = |m: &str| tell(&format!("{SITE} {job}: {m}"));
+        let url = wait(self.patience, &tell, || self.look(&job));
+        let bvh = url.and_then(|url| self.web.clip(&url, self.patience.every, &tell));
         Ok(Made {
             bvh: bvh.map_err(|why| lost(SITE, &job, &why))?,
             model: format!("meshy {MODE}"),

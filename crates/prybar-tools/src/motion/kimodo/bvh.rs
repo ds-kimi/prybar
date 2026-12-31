@@ -50,22 +50,23 @@ fn frames(s: &mut String, m: &Motion) {
     }
 }
 
-/// Degrees about z, then x, then y, of a turn given as x y z w.
-fn angles(q: [f64; 4]) -> [f64; 3] {
+/// Degrees about z, x and y of a turn given as x y z w: about y first, in
+/// the axes of the parent, as the order of the channels says.
+pub(super) fn angles(q: [f64; 4]) -> [f64; 3] {
     let long = q.iter().map(|v| v * v).sum::<f64>().sqrt();
     if long < 1e-6 {
         return [0.0; 3];
     }
     let [x, y, z, w] = q.map(|v| v / long);
-    let up = (2.0 * (x * w - y * z)).clamp(-1.0, 1.0);
+    let up = (2.0 * (x * w + y * z)).clamp(-1.0, 1.0);
     // Straight up or down z and y turn about the same line.
     let (about_z, about_y) = match up.abs() < 0.999_999 {
         true => (
-            (2.0 * (x * y + z * w)).atan2(1.0 - 2.0 * (x * x + z * z)),
-            (2.0 * (x * z + y * w)).atan2(1.0 - 2.0 * (x * x + y * y)),
+            (2.0 * (z * w - x * y)).atan2(1.0 - 2.0 * (x * x + z * z)),
+            (2.0 * (y * w - x * z)).atan2(1.0 - 2.0 * (x * x + y * y)),
         ),
         false => (
-            (2.0 * (z * w - x * y)).atan2(1.0 - 2.0 * (y * y + z * z)),
+            (2.0 * (z * w + x * y)).atan2(1.0 - 2.0 * (y * y + z * z)),
             0.0,
         ),
     };

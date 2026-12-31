@@ -15,6 +15,7 @@ cp prompt.txt "$1.prompt"
 echo "$# $4 $5" >> "$1.args"
 [ "$5" = 13 ] && { echo "prybar-motion: bad luck" >&2; exit 1; }
 printf 'HIERARCHY\nROOT Hips\n{\nOFFSET 0 0 0\nCHANNELS 3 Xposition Yposition Zposition\nEnd Site\n{\nOFFSET 0 1 0\n}\n}\nMOTION\nFrames: 2\nFrame Time: 0.05\n0 0 0\n0 1 0\n' > "$3"
+[ "$4" = 0.5 ] && echo broken > "$3"
 echo '{"model":"fake@1","unknown_words":["zorblax"]}'
 "#;
 
