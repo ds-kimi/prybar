@@ -37,5 +37,5 @@ pub use limits::{
     MAX_FRAMES, MAX_HANDS, MAX_JOINTS, MAX_KEYS, MAX_NAME, MAX_NAMES, MAX_NUMBER, MAX_PINS,
     MAX_REACHES, MAX_SECONDS, MAX_THROUGH,
 };
-pub use retarget::Source;
+pub use retarget::{takes_motion, Source};
 pub use spec::Spec;

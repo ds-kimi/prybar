@@ -2,6 +2,7 @@
 //! worked out by `prybar-anim`; what is read and written is here.
 
 mod boned;
+mod generate;
 mod input;
 mod lines;
 mod look;
@@ -11,6 +12,9 @@ mod parts;
 mod preview;
 mod shared;
 
+pub use generate::{
+    generate, motion_ready, motion_setup, GenerateOptions, Generated, GeneratedClip, MotionSetup,
+};
 pub use input::SpecInput;
 pub use look::{beats, checked, Checked, Found, Told};
 pub use made::{AnimateOptions, Animated, SequenceMade};

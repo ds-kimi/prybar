@@ -18,6 +18,7 @@ mod turns;
 mod work;
 
 pub(crate) use clip::{clip, Clip};
+pub use pairs::takes_motion;
 
 use serde::Serialize;
 

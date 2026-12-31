@@ -15,7 +15,7 @@ mod workshop;
 
 pub use animate::{
     AnimateArgs, AnimateBeatsArgs, AnimateBonesArgs, AnimateCheckArgs, AnimateCommand,
-    AnimateMakeArgs, AnimatePreviewArgs, AnimateRigArgs,
+    AnimateGenerateArgs, AnimateMakeArgs, AnimatePreviewArgs, AnimateRigArgs, AnimateSetupArgs,
 };
 pub use deps::{BundleArgs, DepsArgs};
 pub use export::{ExportArgs, FormatArg, UnitsArg};

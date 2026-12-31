@@ -20,6 +20,7 @@ impl Prybar {
                 + Self::measure_router()
                 + Self::rig_router()
                 + Self::animate_router()
+                + Self::generate_router()
                 + Self::deps_router()
                 + Self::texture_router()
                 + Self::skin_router()

@@ -1,6 +1,6 @@
 # Privacy
 
-Prybar is a tool you run on your own machine. It does not need an account and does not phone home by default, with two exceptions described here: update checks, and anonymous analytics in the desktop app (`prybar-gui`) only.
+Prybar is a tool you run on your own machine. It does not need an account and does not phone home by default, with two exceptions described here: update checks, and anonymous analytics in the desktop app (`prybar-gui`) only. A third download, for motions from text, only happens when you ask for it.
 
 ## Anonymous analytics (desktop app only)
 
@@ -64,6 +64,10 @@ Every event queued or sent is appended to `sent.jsonl` in the `telemetry` folder
 The desktop app checks for a new release at launch; the CLI and MCP server check at most once a day. This is a plain request to the GitHub releases API and sends nothing about you or your files. Downloads are verified with SHA256 and a minisign signature before anything is replaced.
 
 Turn it off with `PRYBAR_NO_UPDATE_CHECK=1` (also off in CI), or the auto-update switch in the app's Settings > Updates.
+
+## Motions from text
+
+`prybar animate setup --yes` downloads one file, the SprongMotion model, from huggingface.co and checks its SHA-256. That is a plain request that sends nothing about you. Nothing is downloaded without `--yes`. `prybar animate generate` and the MCP tool `generate_motion` run on your machine: prompts, models and clips stay there.
 
 ## Questions
 

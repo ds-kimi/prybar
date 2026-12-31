@@ -1,11 +1,11 @@
 use prybar_mdl::ir::ModelIr;
-use prybar_scene::pose::parent;
 
+use super::own::{roll, Own};
 use super::{all, named::named, From};
 use crate::bake::Names;
 use crate::bvh::Bvh;
 use crate::retarget::body::{Body, Limb, Named, Tree};
-use crate::rig::{self, name, Role};
+use crate::rig::name;
 use crate::Error;
 
 /// The body in a model and in a file, and what goes with what.
@@ -19,9 +19,6 @@ pub struct Found {
     pub joints: Body,
 }
 
-const NO_BODY: &str = "the model has no pelvis and two legs that its bones tell of, so a BVH file \
-                       cannot move it";
-
 impl Found {
     pub fn new(
         ir: &ModelIr,
@@ -29,18 +26,11 @@ impl Found {
         names: &Names<'_>,
         map: &std::collections::BTreeMap<String, Option<String>>,
     ) -> Result<Self, Error> {
-        let bones = ir.bones.iter().enumerate();
-        let parents: Vec<_> = bones.map(|(i, b)| parent(b, i)).collect();
-        let named_bones = rig::describe(ir, None).bones;
-        let named_bones = named_bones.iter().map(|b| roll(&b.name, (b.role, b.side)));
-        let named_bones: Vec<Named> = named_bones.collect();
-        let body = Body::of(&Tree {
-            names: &named_bones,
-            parents: &parents,
-        });
-        if body.pelvis.is_none() || body.legs.iter().any(|l| l.joints.is_none()) {
-            return Err(Error::spec("base.bvh", NO_BODY));
-        }
+        let Own {
+            parents,
+            named: named_bones,
+            body,
+        } = Own::of(ir)?;
         let mut from = all(parents.len(), &skeleton(bvh), &body);
         named(&mut from, bvh, map, |at, n| names.bone(at, n))?;
         let joints = moved(&body, &from);
@@ -85,14 +75,5 @@ fn moved(body: &Body, from: &[Option<From>]) -> Body {
         head: body.head.and_then(one),
         arms: [0, 1].map(|i| limb(&body.arms[i])),
         legs: [0, 1].map(|i| limb(&body.legs[i])),
-    }
-}
-
-/// `LeftForeArmRoll` is no forearm: it is in the row of the limb, or beside
-/// it, and only shares a turn.
-fn roll(name: &str, own: Named) -> Named {
-    match own.1.is_some() && name.to_ascii_lowercase().contains("roll") {
-        true => (Some(Role::Twist), own.1),
-        false => own,
     }
 }

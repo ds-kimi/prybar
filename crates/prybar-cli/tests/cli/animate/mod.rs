@@ -1,5 +1,8 @@
 // limits: allow fns -- one helper for short runs of one command
 mod bones;
+// The stand-in for the helper is a shell script.
+#[cfg(unix)]
+mod generate;
 mod look;
 
 use super::fixture::{json, model, prybar};

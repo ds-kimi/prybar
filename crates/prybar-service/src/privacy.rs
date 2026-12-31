@@ -1,6 +1,6 @@
 //! The desktop app's analytics choice and its local sent-data log, read
 //! and changed from the CLI or MCP. Only the GUI ever sends anything; the
-//! CLI and MCP server send nothing, so this is about the app.
+//! CLI and MCP server send nothing about you, so this is about the app.
 
 use std::path::{Path, PathBuf};
 
@@ -8,6 +8,8 @@ use prybar_telemetry::{Entry, Store};
 use serde::Serialize;
 
 use crate::{Result, ServiceError};
+
+const MOTION: &str = "`animate setup --yes` downloads one file from huggingface.co; `animate generate` runs on this machine and sends nothing, neither prompts nor models";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PrivacyReport {
@@ -17,6 +19,8 @@ pub struct PrivacyReport {
     pub blocked_by: Option<&'static str>,
     pub prefs_file: PathBuf,
     pub log_file: PathBuf,
+    /// What making motions from text fetches and keeps.
+    pub motion_model: &'static str,
     /// Every payload the app queued or sent, oldest first.
     pub log: Vec<Entry>,
 }
@@ -47,6 +51,7 @@ pub fn privacy(set: Option<bool>, clear_log: bool) -> Result<PrivacyReport> {
         on: !text.lines().any(|l| l.trim() == "telemetry=off"),
         blocked_by: prybar_telemetry::blocked(),
         log_file: store.log_path(),
+        motion_model: MOTION,
         log: store.entries(),
         prefs_file: prefs,
     })

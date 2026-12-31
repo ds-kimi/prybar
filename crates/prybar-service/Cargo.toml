@@ -20,6 +20,7 @@ prybar-import = { path = "../prybar-import" }
 prybar-scene = { path = "../prybar-scene" }
 prybar-render = { path = "../prybar-render" }
 prybar-export = { path = "../prybar-export" }
+prybar-update = { path = "../prybar-update" }
 prybar-tools = { path = "../prybar-tools" }
 prybar-workshop = { path = "../prybar-workshop" }
 prybar-telemetry = { path = "../prybar-telemetry" }

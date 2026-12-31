@@ -90,7 +90,7 @@ About **30× faster** than Crowbar on a multi-core machine and about **8× faste
 
 ## MCP server
 
-`prybar-mcp` speaks MCP over stdio and exposes the same operations as tools: `inspect_model`, `decompile_model`, `export_model`, `import_model`, `render_model`, `measure_model`, `describe_rig`, `animate_model`, `model_deps`, `bundle_model`, `find_files`, `list_package`, `unpack_package`, `pack_package`, `compile_model`, `view_model`, `list_skins`, `extract_skins`, `skin_status`, `apply_skins`, `edit_skin_file`, `decode_texture`, `encode_texture`, `texture_info`, `publish_workshop`, `workshop_items`, `workshop_item`, `workshop_status`, `workshop_download`, `check_bbcode`, `check_preview`, `games_list`, `config_get`, `config_set`, `privacy`, `check_update`. Client snippets for Claude Desktop, Claude Code, Cursor, Codex and VS Code: [docs/agents/mcp-config.md](docs/agents/mcp-config.md).
+`prybar-mcp` speaks MCP over stdio and exposes the same operations as tools: `inspect_model`, `decompile_model`, `export_model`, `import_model`, `render_model`, `measure_model`, `describe_rig`, `animate_model`, `generate_motion`, `model_deps`, `bundle_model`, `find_files`, `list_package`, `unpack_package`, `pack_package`, `compile_model`, `view_model`, `list_skins`, `extract_skins`, `skin_status`, `apply_skins`, `edit_skin_file`, `decode_texture`, `encode_texture`, `texture_info`, `publish_workshop`, `workshop_items`, `workshop_item`, `workshop_status`, `workshop_download`, `check_bbcode`, `check_preview`, `games_list`, `config_get`, `config_set`, `privacy`, `check_update`. Client snippets for Claude Desktop, Claude Code, Cursor, Codex and VS Code: [docs/agents/mcp-config.md](docs/agents/mcp-config.md).
 
 ## For AI agents
 

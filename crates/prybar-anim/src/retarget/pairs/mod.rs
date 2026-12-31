@@ -2,9 +2,11 @@
 
 mod found;
 mod named;
+mod own;
 mod told;
 
 pub use found::Found;
+pub use own::takes_motion;
 pub use told::told;
 
 use super::body::{Body, Limb};

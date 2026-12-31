@@ -13,7 +13,9 @@ mod skin;
 mod texture;
 mod workshop;
 
-pub use animate::{AnimateArgs, DescribeArgs, PreviewArgs as AnimatePreviewArgs, What};
+pub use animate::{
+    AnimateArgs, DescribeArgs, GenerateArgs, PreviewArgs as AnimatePreviewArgs, What,
+};
 pub use config::{ConfigSetArgs, GamesArgs};
 pub use deps::{BundleArgs, DepsArgs};
 pub use external::{CompileArgs, PublishArgs, ViewArgs};
