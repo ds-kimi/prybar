@@ -318,7 +318,6 @@ Wave, then point ahead (Kleiner). The hand goes to places in the model, the elbo
 
 Feet that must stand while the hips move: `{"bone": "L Foot"}` in `reach`, nothing else.
 
-
 ## A player's gesture, and a clip in both views
 
 A reload or a wave that other players see plays over standing, walking and crouching. Tried by mixing it with stock poses, not in the game.
