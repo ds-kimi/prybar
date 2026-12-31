@@ -50,3 +50,18 @@ fn a_circle_says_what_to_do() {
         assert!(e.contains(w), "{e}");
     }
 }
+
+/// A hand that takes something the moment it should be there: that is the
+/// only moment it can be too far.
+#[test]
+fn a_hand_that_takes_from_too_far_says_so() {
+    let ir = body();
+    let ask = "\"seconds\": 1, \"follow\": [{\"bones\": [\"mag\"], \"to\": \"L Hand\", \"from\": 0.5}], \
+               \"reach\": [{\"bone\": \"L Hand\", \"at\": [7, -25, 0], \"from\": 0.5, \"till\": 0.5}]";
+    let b = made(&ir, ask).unwrap();
+    let why = &b.warnings[0];
+    assert!(
+        why.contains("6.00 units short") && why.contains("0.50 s"),
+        "{why}"
+    );
+}

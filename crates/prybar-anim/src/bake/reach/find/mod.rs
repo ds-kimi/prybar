@@ -48,6 +48,10 @@ pub fn all(
     apart(&out, names).map(|()| out)
 }
 
+/// Seconds. What sets out at 0 s from an earlier goal needs that one to be
+/// reached first, or it would set out from the base pose.
+const SOON: f64 = 1e-9;
+
 /// Sorts the goals of a limb. None sets out before the one before it was
 /// reached.
 fn in_turn(mut limb: Limb) -> Result<Limb, Error> {
@@ -59,7 +63,10 @@ fn in_turn(mut limb: Limb) -> Result<Limb, Error> {
             let why = format!("its bone already reaches for something at {before} s");
             return Err(Error::spec(&*goal.at, why));
         }
-        goal.start = goal.start.max(before);
+        goal.start = goal.start.max(before.max(SOON));
+        if let Place::Then(t) = &mut goal.place {
+            *t = t.max(SOON);
+        }
     }
     for goal in &limb.goals {
         if matches!(goal.place, Place::Then(t) if t > goal.start) {

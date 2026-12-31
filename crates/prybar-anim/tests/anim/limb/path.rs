@@ -39,3 +39,20 @@ fn a_tip_goes_through_places() {
         assert!(high - low < high * 0.1, "{low} to {high}");
     }
 }
+
+/// The second goal sets out at the start, from the first one and not from
+/// the base pose; a third goes back to where the hand was then.
+#[test]
+fn a_goal_at_the_start_is_kept_when_the_next_sets_out_at_once() {
+    let ir = body();
+    let ask =
+        "\"seconds\": 2, \"reach\": [{\"bone\": \"L Hand\", \"at\": [0, -9, 6], \"blend\": 0}, \
+               {\"bone\": \"L Hand\", \"at\": [2, -12, 2], \"from\": 1, \"blend\": 1}, \
+               {\"bone\": \"L Hand\", \"like\": {\"t\": 0}, \"from\": 2, \"blend\": 1}]";
+    let hand = path(&ir, &made(&ir, ask).unwrap(), LEFT[2]);
+    let near = |f: usize, at: Vec3| hand[f].0.distance(at) < 1e-3;
+    let first = Vec3::new(0.0, -9.0, 6.0);
+    assert!(near(0, first), "{}", hand[0].0);
+    assert!(near(30, Vec3::new(2.0, -12.0, 2.0)));
+    assert!(near(60, first), "{}", hand[60].0);
+}
