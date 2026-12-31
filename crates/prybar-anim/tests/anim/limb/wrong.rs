@@ -27,6 +27,10 @@ fn a_reach_that_cannot_be() {
         &reach(", \"like\": {\"sequence\": \"grip\", \"t\": 0.5}"),
         &["0.400 s"],
     );
+    fails(
+        &reach(", \"like\": {\"t\": 0.5}, \"from\": 0.4"),
+        &["reach[0].like.t", "after it sets out"],
+    );
     fails(&reach(", \"from\": 0.5, \"till\": 0.4"), &["lets go"]);
 }
 

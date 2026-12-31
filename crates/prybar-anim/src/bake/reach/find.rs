@@ -1,6 +1,6 @@
 use super::goal::goal;
 use super::limb::limb;
-use super::Limb;
+use super::{Limb, Place};
 use crate::bake::base::Base;
 use crate::bake::names::Names;
 use crate::{Error, Spec};
@@ -50,6 +50,12 @@ fn in_turn(limb: &mut Limb) -> Result<(), Error> {
             return Err(Error::spec(&*goal.at, why));
         }
         goal.start = goal.start.max(before);
+    }
+    for goal in &limb.goals {
+        if matches!(goal.place, Place::Then(t) if t > goal.start) {
+            let why = format!("is a time after it sets out ({:.3} s)", goal.start);
+            return Err(Error::spec(format!("{}.like.t", goal.at), why));
+        }
     }
     Ok(())
 }

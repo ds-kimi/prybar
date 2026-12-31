@@ -16,17 +16,13 @@ fn a_hand_takes_and_brings_back() {
         &format!(
             "{TAKE} \"reach\": [\
              {{\"bone\": \"L Hand\", \"to\": \"mag\", \"at\": [0, 0, -1], \"from\": 0.5, \"till\": 0.5}}, \
-             {{\"bone\": \"L Hand\", \"to\": \"gun\", \"at\": [3, 4, -8], \"from\": 0.9, \"blend\": 0.4}}, \
-             {{\"bone\": \"L Hand\", \"to\": \"gun\", \"at\": [0, 1, -3], \"from\": 1.4, \"till\": 1.4, \
+             {{\"bone\": \"L Hand\", \"to\": \"gun\", \"move\": [2, 1, -5], \"from\": 0.9, \"blend\": 0.4}}, \
+             {{\"bone\": \"L Hand\", \"to\": \"gun\", \"like\": {{\"t\": 0.5}}, \"from\": 1.4, \"till\": 1.4, \
              \"blend\": 0.3}}]"
         ),
     )
     .unwrap();
-    assert!(
-        b.warnings.iter().all(|w| w.contains("mag")),
-        "{:?}",
-        b.warnings
-    );
+    assert!(b.warnings.is_empty(), "{:?}", b.warnings);
     let (hand, mag) = (path(&ir, &b, LEFT[2]), path(&ir, &b, 1));
     assert!((hand[50].0.distance(mag[50].0) - 1.0).abs() < 1e-3);
     for i in LEFT.into_iter().chain([1]) {

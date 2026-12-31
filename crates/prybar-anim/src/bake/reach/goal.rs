@@ -16,15 +16,16 @@ pub fn goal(
     (ir, seconds): (&ModelIr, f64),
     names: &Names<'_>,
 ) -> Result<Goal, Error> {
-    let (by, on) = carrier(at, r.to.as_deref().unwrap_or("model"), ir, names)?;
-    let place = place((at, r), end, ir, (by, on))?;
+    let (to, on) = carrier(at, r.to.as_deref().unwrap_or("model"), ir, names)?;
+    let place = place((at, r), end, ir, (to, on))?;
     let [start, from, till, back] = times((at, r), seconds)?;
     let turns = r.turn.iter().map(|t| axis_angle(t.axis.0, t.deg));
     Ok(Goal {
         at: at.into(),
-        by,
+        to,
         on,
         place,
+        by: r.by.unwrap_or_default().into(),
         turn: turns.fold(DQuat::IDENTITY, |all, one| one * all),
         point: r.point.unwrap_or_default().into(),
         through: r.through.iter().map(|&v| v.into()).collect(),
@@ -47,6 +48,9 @@ fn place(
         let at = r.at.map(DVec3::from_array);
         return Ok(at.map_or(Place::Here, Place::At));
     };
+    if let (None, Some(t)) = (&like.sequence, like.t) {
+        return Ok(Place::Then(t));
+    }
     let world = on_parents(&ir.bones, &moment(ir, like, &format!("{at}.like"))?);
     let on = held(by, &world).then(on);
     Ok(Place::Like(on.sees(world[end])))

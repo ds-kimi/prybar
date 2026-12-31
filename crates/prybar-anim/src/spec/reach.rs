@@ -19,8 +19,12 @@ pub struct Reach {
     pub to: Option<String>,
     /// The place in the axes of `to`.
     pub at: Option<[f64; 3]>,
-    /// The place and direction it has on `to` in another sequence.
+    /// The place and direction it has on `to` in another sequence, or had
+    /// earlier in this one.
     pub like: Option<Like>,
+    /// Units from there, or from where it is, in the axes of `to`.
+    #[serde(rename = "move")]
+    pub by: Option<[f64; 3]>,
     /// Turned from there, in the axes of `to`.
     #[serde(default, deserialize_with = "turns")]
     pub turn: Vec<Turn>,
@@ -44,11 +48,12 @@ pub struct Reach {
     pub ease: Ease,
 }
 
-/// One moment of a sequence of the model.
+/// One moment of a sequence of the model, or of the animation itself when
+/// none is named.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Like {
-    pub sequence: String,
+    pub sequence: Option<String>,
     pub frame: Option<f64>,
     /// Seconds instead of a frame.
     pub t: Option<f64>,

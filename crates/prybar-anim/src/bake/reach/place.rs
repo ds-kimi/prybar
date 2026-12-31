@@ -14,7 +14,7 @@ impl Now {
                 goal, link, start, ..
             } => {
                 let g = &limb.goals[*goal];
-                let on = held(g.by, world).then(g.on);
+                let on = held(g.to, world).then(g.on);
                 let k = g.there(t);
                 let from = start.map_or(own, |s| on.then(s));
                 let to = on.then(*link);

@@ -11,11 +11,13 @@ mod now;
 mod place;
 mod short;
 mod solve;
+mod state;
 mod times;
 
 pub use find::all;
 pub use now::Now;
 pub use short::short;
+pub use state::Limbs;
 
 use glam::{DQuat, DVec3};
 
@@ -43,10 +45,12 @@ pub struct Limb {
 pub struct Goal {
     /// The entry in the spec.
     pub at: String,
-    pub by: Space,
-    /// From `by` to the attachment on it.
+    pub to: Space,
+    /// From `to` to the attachment on it.
     pub on: Rigid,
     pub place: Place,
+    /// Moved and turned from the place.
+    pub by: DVec3,
     pub turn: DQuat,
     pub point: DVec3,
     pub through: Vec<DVec3>,
@@ -65,6 +69,8 @@ pub enum Place {
     Here,
     At(DVec3),
     Like(Rigid),
+    /// Where the end was at this time, on what carries the goal.
+    Then(f64),
 }
 
 impl Limb {

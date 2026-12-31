@@ -69,6 +69,11 @@ fn reach() -> impl Strategy<Value = Reach> {
         root: (n > 0.5).then_some(root),
         to: Some(to),
         at,
+        by: at,
+        like: (at.is_none() && n > 0.3).then_some(Like {
+            t: Some(n - 0.3),
+            ..Like::default()
+        }),
         through: at.into_iter().collect(),
         point: at,
         roll: n * 100.0,
@@ -82,7 +87,7 @@ fn reach() -> impl Strategy<Value = Reach> {
 fn hand() -> impl Strategy<Value = Hand> {
     let like = |t| {
         Shape::Like(Like {
-            sequence: "work".into(),
+            sequence: Some("work".into()),
             frame: None,
             t: Some(t),
         })

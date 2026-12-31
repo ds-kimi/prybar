@@ -24,8 +24,14 @@ pub enum Now {
 
 impl Now {
     /// What it does from `t` on. `world` is the pose at `t` before that,
-    /// and `above` what the limb hangs on.
-    pub fn next(&self, limb: &Limb, (world, above): (&[Rigid], Rigid), t: f64) -> Now {
+    /// `above` what the limb hangs on, and `then` where the end was at the
+    /// times its goals look back to.
+    pub fn next(
+        &self,
+        limb: &Limb,
+        (world, above, then): (&[Rigid], Rigid, &[Rigid]),
+        t: f64,
+    ) -> Now {
         let Some(goal) = limb.goals.iter().rposition(|g| g.start <= t) else {
             return Now::Free;
         };
@@ -40,22 +46,19 @@ impl Now {
                 from: above.sees(end),
                 roll,
             },
-            _ => {
-                let here = held(g.by, world).then(g.on).sees(end);
-                Now::Goes {
-                    goal,
-                    link: g.link(here),
-                    start: (!matches!(self, Now::Free)).then_some(here),
-                    roll,
-                }
-            }
+            _ => Now::Goes {
+                goal,
+                link: g.link(g.seen(limb, world), then[goal]),
+                start: (!matches!(self, Now::Free)).then(|| g.seen(limb, world)),
+                roll,
+            },
         }
     }
 
     /// The bone whose place it needs.
     pub fn on(&self, limb: &Limb) -> Option<usize> {
         match (self, limb) {
-            (Now::Goes { goal, .. }, l) => match l.goals[*goal].by {
+            (Now::Goes { goal, .. }, l) => match l.goals[*goal].to {
                 Space::Bone(b) => Some(b),
                 _ => None,
             },
@@ -65,9 +68,15 @@ impl Now {
 }
 
 impl Goal {
-    fn link(&self, here: Rigid) -> Rigid {
+    /// The end of its limb, seen from what carries the goal.
+    pub fn seen(&self, limb: &Limb, world: &[Rigid]) -> Rigid {
+        held(self.to, world).then(self.on).sees(world[limb.end()])
+    }
+
+    fn link(&self, here: Rigid, then: Rigid) -> Rigid {
         let place = match self.place {
             Place::Like(place) => place,
+            Place::Then(_) => then,
             _ => here,
         };
         let rot = (self.turn * place.rot).normalize();
@@ -75,6 +84,9 @@ impl Goal {
             Place::At(v) => v - rot * self.point,
             _ => place.pos,
         };
-        Rigid { pos, rot }
+        Rigid {
+            pos: pos + self.by,
+            rot,
+        }
     }
 }

@@ -14,7 +14,8 @@ pub fn times((at, r): (&str, &Reach), seconds: f64) -> Result<[f64; 4], Error> {
     let till = till.unwrap_or(f64::INFINITY);
     let blend = r.blend.unwrap_or(BLEND);
     // What stays where it is has nowhere to go to first.
-    let stays = r.at.is_none() && r.like.is_none() && r.turn.is_empty() && r.roll == 0.0;
+    let stays =
+        r.at.is_none() && r.like.is_none() && r.by.is_none() && r.turn.is_empty() && r.roll == 0.0;
     let start = if stays { from } else { from - blend };
     Ok([start.max(0.0), from, till, till + blend])
 }

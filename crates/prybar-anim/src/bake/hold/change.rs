@@ -1,16 +1,16 @@
 use super::order::order;
 use super::{Hold, Taken};
-use crate::bake::frames::{above, place};
+use crate::bake::frames::place;
 use crate::bake::local::on_parents;
 use crate::bake::plan::Plan;
-use crate::bake::reach::Now;
+use crate::bake::reach::{Limb, Limbs};
 use crate::Error;
 
 /// Who holds each bone at the time reached so far.
 pub struct Holds {
     pub now: Vec<Option<Hold>>,
     /// What each limb does.
-    pub limbs: Vec<Now>,
+    pub limbs: Limbs,
     /// The bones in the order to place them.
     pub order: Vec<usize>,
     /// Which `follow` entry each hold is.
@@ -24,8 +24,7 @@ impl Holds {
     /// when a key has the holder elsewhere at once.
     pub fn new(plan: &Plan<'_>) -> Result<Self, Error> {
         let mut times: Vec<f64> = plan.taken.iter().flat_map(|f| [f.from, f.till]).collect();
-        let goals = plan.limbs.iter().flat_map(|l| &l.goals);
-        times.extend(goals.flat_map(|g| [g.start, g.till, g.back]));
+        times.extend(plan.limbs.iter().flat_map(Limb::times));
         times.retain(|t| t.is_finite() && *t > 0.0);
         times.sort_by(|a, b| b.total_cmp(a));
         times.dedup();
@@ -38,10 +37,9 @@ impl Holds {
             Some(Hold::new(Some(f), (i, &plan.bones[i]), (&base, &base), 0.0))
         };
         let now: Vec<_> = entry.iter().enumerate().map(hold).collect();
-        let limb = |l| Now::Free.next(l, (&base, above(plan, l, &base)), 0.0);
-        let limbs: Vec<_> = plan.limbs.iter().map(limb).collect();
+        let limbs = Limbs::new(plan, &base);
         Ok(Holds {
-            order: order(plan, (&now, &limbs), 0.0)?,
+            order: order(plan, (&now, &limbs.now), 0.0)?,
             limbs,
             entry,
             now,
@@ -75,11 +73,8 @@ impl Holds {
             next[i] = Some(Hold::new(f, (i, bone), (&world, &placed.base), t));
         }
         self.now = next;
-        for (limb, now) in plan.limbs.iter().zip(&mut self.limbs) {
-            let above = above(plan, limb, &placed.world);
-            *now = now.next(limb, (&placed.world, above), t);
-        }
-        self.order = order(plan, (&self.now, &self.limbs), t)?;
+        self.limbs.change(plan, &placed.world, t);
+        self.order = order(plan, (&self.now, &self.limbs.now), t)?;
         Ok(())
     }
 }

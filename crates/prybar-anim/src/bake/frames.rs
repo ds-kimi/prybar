@@ -68,7 +68,7 @@ pub fn place(plan: &Plan<'_>, holds: &Holds, t: f64) -> Placed {
         world[i] = around.keyed(&plan.tracks[i], t);
         // The bones of a limb come one after the other, then it bends.
         if let Some(l) = plan.limbs.iter().position(|l| l.last() == i) {
-            missed[l] = bend(plan, (l, &holds.limbs[l]), &mut world, t);
+            missed[l] = bend(plan, (l, &holds.limbs.now[l]), &mut world, t);
         }
     }
     Placed {

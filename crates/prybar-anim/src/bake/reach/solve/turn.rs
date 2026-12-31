@@ -14,7 +14,7 @@ pub fn follow(
 ) {
     let last = own.len() - 1;
     let turns = turns(own, at, whole);
-    let line = (at[last] - at[last - 1]).normalize_or_zero();
+    let line = at[last] - at[last - 1];
     let more = wrung(turns[last - 1] * world[limb.end()].rot, end, line);
     let long = (own[last - 1], own[last]);
     let mut on = 0;
@@ -23,15 +23,11 @@ pub fn follow(
             on = j;
         }
         let shares = limb.twists.contains(&m);
-        let on = if shares {
-            carrier(own, world[m].pos)
-        } else {
-            on
-        };
-        let mut turn = turns[on.min(last - 1)];
-        if shares && on == last - 1 {
-            turn = axis_angle(line, more * part(long, world[m].pos)) * turn;
-        }
+        let near = shares.then(|| carrier(own, world[m].pos));
+        let on = near.unwrap_or(on);
+        let share = if shares && on == last - 1 { more } else { 0.0 };
+        let share = axis_angle(line, share * part(long, world[m].pos));
+        let turn = share * turns[on.min(last - 1)];
         let pos = at[on] + turn * (world[m].pos - own[on]);
         let rot = (turn * world[m].rot).normalize();
         world[m] = Rigid { pos, rot };
@@ -41,7 +37,10 @@ pub fn follow(
 
 /// What the end turns more than the bone before it, around that bone.
 fn wrung(was: DQuat, end: DQuat, line: DVec3) -> f64 {
-    around((end * was.conjugate()).normalize(), line)
+    around(
+        (end * was.conjugate()).normalize(),
+        line.normalize_or_zero(),
+    )
 }
 
 /// The turn of each long bone, on top of that of the one before it.
