@@ -20,6 +20,14 @@ pub enum AnimateCommand {
     /// Draw what a spec makes, without writing or compiling a model: a
     /// strip of 12 moments unless `--strip` or `--trail` says otherwise.
     Preview(Box<AnimatePreviewArgs>),
+    /// Read an animation back as a table: which part moves when and how
+    /// far, who holds what, pauses, events. Look at two or three real ones
+    /// before writing a spec, and at your own after.
+    Beats(AnimateBeatsArgs),
+    /// Look for what is likely wrong in a model's sequences: jumps, loops
+    /// with a gap, sliding feet, lost grips. `preview` and `make` do the same
+    /// for a spec, under `checks`.
+    Check(AnimateCheckArgs),
     /// Print the format of a spec with an example of every block.
     Schema,
 }
@@ -54,6 +62,28 @@ pub struct AnimatePreviewArgs {
     pub look: LookArgs,
     #[command(flatten)]
     pub motion: MotionArgs,
+}
+
+#[derive(Debug, Args)]
+pub struct AnimateBeatsArgs {
+    /// One .mdl file or a package ref (`pak_dir.vpk:models/props/crate.mdl`).
+    pub model: String,
+    /// Sequence name or index.
+    #[arg(long, required_unless_present = "spec")]
+    pub sequence: Option<String>,
+    /// A spec instead: what it makes of the model.
+    #[arg(long, conflicts_with = "sequence")]
+    pub spec: Option<PathBuf>,
+}
+
+#[derive(Debug, Args)]
+pub struct AnimateCheckArgs {
+    /// One .mdl file or a package ref (`pak_dir.vpk:models/props/crate.mdl`).
+    pub model: String,
+    /// Sequence name or index; by default all, and only those with findings
+    /// are listed.
+    #[arg(long)]
+    pub sequence: Option<String>,
 }
 
 #[derive(Debug, Args)]

@@ -18,6 +18,7 @@ pub fn preview(a: &AnimatePreviewArgs, out: &Output) -> Result<u8> {
         for w in &d.made.warnings {
             s += &format!("     warn: {w}\n");
         }
+        s += &super::look::findings(&d.made.checks);
         s
     });
     Ok(0)

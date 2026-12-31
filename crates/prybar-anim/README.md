@@ -12,6 +12,10 @@ a door, a reload and a wave are the same thing here.
   turns that into what a model stores.
 
 - `deliver((&mut ir, all), &spec, &baked)`: the sequence in the model, over the one of the same name.
+- `Known::new(ir)`: the model with what its own sequences tell of it; made
+  once. `Clip::baked(ir, &baked)` or `Clip::of(ir, sequence)`: one motion.
+- `beats::beats(&known, &clip, name, events)`: the motion as a table.
+- `check::check(&known, &clip, own)`: what is probably wrong with it.
 - `spec::SCHEMA`: the format with examples, as JSON (`prybar animate schema`).
 
 ## Format
@@ -64,6 +68,31 @@ For each bone, after those it depends on: its base pose on its parent, or
 what it follows; then its keys on top. So keys on a slide work while it
 follows a gun that turns. Two bones that depend on each other are an error
 that names both.
+
+## Checks
+
+Warnings with a time, a bone, a number and what to try. Most compare with the
+model's own sequences, so a model with few of them gets fewer checks.
+
+| Check | Found when |
+|---|---|
+| `jump` | a bone moves 3 units or 25 degrees between two frames, 6 times more than before and after |
+| `loop_gap` | a loop ends 0.4 units or 4 degrees from where it starts |
+| `not_back` | a few bones stay away while most come back |
+| `foot_slide` | a standing foot goes 6 units; the even speed of a walk on the spot is taken off |
+| `floor` | a foot, knee or hand is 1.5 units lower than ever, and below z 0 |
+| `lost_grip` | what a hand carries shifts 0.6 units or 12 degrees in it |
+| `left_behind` | a loose part stays in the air while its group moves away |
+| `wrong_bend` | an elbow or knee bends against its usual way |
+| `past_range` | a joint of a body is 75 degrees from every pose of 10 or more sequences |
+| `frozen` | nothing moves (made clips only) |
+| `out_of_view` | what a view model holds leaves the picture and stays out for 0.3 s |
+| `crossing` | a finger joint is 0.6 units deeper in the box around a held part than in any sequence |
+
+They were set on the sequences of real models: of the 377 of one character that
+are no layers 21 have a finding (poses put in a row, falls and throws, feet
+that do slide, a hand that ends elsewhere); of the 7 of a pistol 2, for a slide
+and a hammer that end where they did not start.
 
 ## Limits
 

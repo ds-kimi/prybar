@@ -1,4 +1,6 @@
 // limits: allow fns -- one helper for short runs of one command
+mod look;
+
 use super::fixture::{json, model, prybar};
 use serde_json::Value;
 use std::path::Path;

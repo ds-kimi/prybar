@@ -37,7 +37,7 @@ pub fn model() -> ModelIr {
     }
 }
 
-fn bone(name: &str, parent: i32, position: [f32; 3], [x, y, z]: [f32; 3]) -> Bone {
+pub fn bone(name: &str, parent: i32, position: [f32; 3], [x, y, z]: [f32; 3]) -> Bone {
     Bone {
         name: name.into(),
         parent,
@@ -47,14 +47,14 @@ fn bone(name: &str, parent: i32, position: [f32; 3], [x, y, z]: [f32; 3]) -> Bon
     }
 }
 
-fn rest(b: &Bone) -> Pose {
+pub fn rest(b: &Bone) -> Pose {
     Pose {
         position: b.position,
         quat: b.quat,
     }
 }
 
-fn anim(fps: f32, frames: Vec<Vec<Pose>>) -> Animation {
+pub fn anim(fps: f32, frames: Vec<Vec<Pose>>) -> Animation {
     Animation {
         fps,
         frame_count: frames.len(),
@@ -63,7 +63,7 @@ fn anim(fps: f32, frames: Vec<Vec<Pose>>) -> Animation {
     }
 }
 
-fn sequence(name: &str, anim: i16) -> Sequence {
+pub fn sequence(name: &str, anim: i16) -> Sequence {
     Sequence {
         name: name.into(),
         anims: vec![anim],

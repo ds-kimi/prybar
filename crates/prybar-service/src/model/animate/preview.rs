@@ -1,9 +1,11 @@
-use super::read::{spec, Shared};
+use super::read::spec;
+use super::shared::Shared;
 use super::SequenceMade;
 use crate::model::render::{film, games, pick, seq, written};
 use crate::model::{open, RenderOptions, RenderedFile};
 use crate::texture::Sources;
 use crate::{Result, ServiceError};
+use prybar_anim::Known;
 use prybar_mdl::ModelIr;
 use prybar_render::Take;
 use serde::Serialize;
@@ -27,9 +29,11 @@ pub fn preview(path: &Path, like: &str, o: &RenderOptions, out: &Path) -> Result
     Sources::check_override(o.with.as_deref())?;
     let mut old = open(like)?;
     let (mut new, spec) = (old.clone(), spec(path)?);
-    let made = Shared::new(&new, like, std::slice::from_ref(&spec)).add(&mut new, &spec);
+    let shared = Shared::new(&new, like);
+    let known = shared.whole(&new);
+    let made = shared.add(&mut new, &spec);
     let (baked, done) = made.map_err(|e| ServiceError::invalid(path.display(), e))?;
-    let made = SequenceMade::new(baked, done);
+    let made = SequenceMade::new(&Known::new(&known), baked, done);
     let sources = Sources::for_model(like, &games()).with_override(o.with.as_deref());
     let other = (o.motion.compare.as_deref(), o.no_includes);
     let (other, notes) = seq::resolve(&mut old, other, &sources)?;

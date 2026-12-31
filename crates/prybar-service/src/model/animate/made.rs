@@ -1,5 +1,6 @@
 use crate::import::ImportedModel;
-use prybar_anim::{Baked, Delivered};
+use prybar_anim::check::{check, Finding};
+use prybar_anim::{Baked, Clip, Delivered, Known};
 use serde::Serialize;
 use std::path::PathBuf;
 
@@ -48,13 +49,18 @@ pub struct SequenceMade {
     /// What is likely not meant.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
+    /// What looks wrong in the motion, measured against the model's own.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub checks: Vec<Finding>,
     /// The sequence and its animation in the QC.
     pub qc_lines: Vec<String>,
 }
 
 impl SequenceMade {
-    pub fn new(baked: Baked, done: Delivered) -> Self {
+    /// `known` is the model before.
+    pub fn new(known: &Known, baked: Baked, done: Delivered) -> Self {
         SequenceMade {
+            checks: check(known, &Clip::baked(known.ir, &baked), None),
             name: done.name,
             replaced: done.replaced,
             seconds: (baked.seconds() * 1e3).round() / 1e3,

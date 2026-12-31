@@ -12,16 +12,22 @@
 //! frames on every system.
 
 mod bake;
+pub mod beats;
+pub mod check;
+mod clip;
 mod deliver;
 mod error;
+mod known;
 mod limits;
 mod math;
 pub mod rig;
 pub mod spec;
 
 pub use bake::{bake, Baked};
+pub use clip::Clip;
 pub use deliver::{deliver, Delivered};
 pub use error::Error;
+pub use known::Known;
 pub use limits::{
     MAX_ANIMATIONS, MAX_BONES, MAX_BYTES, MAX_EVENTS, MAX_FOLLOWS, MAX_FPS, MAX_FRAMES, MAX_KEYS,
     MAX_NAME, MAX_NAMES, MAX_NUMBER, MAX_SECONDS,
