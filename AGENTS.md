@@ -10,7 +10,7 @@ prybar --json decompile <inputs...> -o <dir> [-r] [--split-qc] [--flat] [--no-in
 prybar --json export <inputs...> -o <dir> [-r] [--flat] [--format glb|gltf] [--units meters|source] [--lods] [--no-animations] [--all-sequences] [--physics] [--no-includes]
 prybar --json import <inputs>... -o <dir> [-r] [--flat] [-g game] [--compile] [--like <mdl|qc>] [--name <modelname>] [--units meters|source] [--up y|z] [--scale F] [--fps F] [--overwrite] [--no-materials]
 prybar --json render <model> -o <out.png> [--size N] [--yaw D] [--pitch D] [--bodygroup part=choice] [--skin N] [--lod N] [--sequence S] [--frame F] [--grid N] [--background #rrggbb] [--no-includes]
-    [--view +x,-y,top,3d|quad|all] [--show attachments,origin,bones,hitboxes,hull,eye,illum] [--mark name=x,y,z]... [--ruler] [--focus <name|x,y,z>] [--span units] [--slice units] [--plain]
+    [--view +x,-y,top,3d|quad|all|eye[:fov]] [--show attachments,origin,bones,hitboxes,hull,eye,illum] [--mark name=x,y,z]... [--ruler] [--focus <name|x,y,z>] [--span units] [--slice units] [--plain]
 prybar --json measure <model> [--show attachments,origin,bones,...] [--openings +x] [--probe +x:1.05,4.3]... [--point name=x,y,z[:aim][@bone]]... [--focus <name|x,y,z>] [--bodygroup part=choice] [--lod N] [--sequence S] [--frame F] [--no-includes]
 prybar --json render <model> -o <out.png> --sequence S --strip N [--from s] [--till s] [--trail <name>]... [--compare S] [--gif <out.gif>]
 prybar --json animate rig <model> [--sequence S] [--frame F] [--bones <bones.json>] [--no-includes]
@@ -18,7 +18,7 @@ prybar --json animate bones <model> [--spec <bones.json>] [-o <out.png>]
 prybar --json animate beats <model> --sequence S | --spec <spec.json>
 prybar --json animate check <model> [--sequence S]
 prybar animate schema
-prybar --json animate preview <spec.json> --like <model> -o <out.png> [--bones <bones.json>] [options of render]
+prybar --json animate preview <spec.json> --like <model> -o <out.png> [--bones <bones.json>] [--other <model> [--other-spec <spec.json>]] [options of render]
 prybar --json animate make <spec.json>... --like <model> -o <dir> [--bones <bones.json>] [--compile -g game] [--check-only] [--glb] [--lua] [--overwrite]
 prybar --json animate generate "<prompt>" -o <dir> [--like <model>] [--seconds S] [--seeds N] [--seed N] [--path left,forward]... [--name <name>] [--overwrite] [--provider local|kimodo|uthana|meshy] [--yes]
 prybar --json animate setup [--yes]

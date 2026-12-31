@@ -32,12 +32,17 @@ pub fn fit(at: &mut [DVec3], held: &[usize], long: &[f64]) -> Unfit {
     worst
 }
 
-/// Puts lengths right without moving either end.
+/// Puts lengths right without moving either end. Almost straight, a row comes
+/// to its end only slowly: what is left then is shared by all.
 fn between(at: &mut [DVec3], long: &[f64]) {
     let (from, line) = (at[0], at[at.len() - 1] - at[0]);
     let row = at.iter().map(|p| *p - from).collect();
     let row = many(row, long, line, DVec3::ZERO);
-    at.iter_mut().zip(row).for_each(|(o, p)| *o = p + from);
+    let left = line - row.last().copied().unwrap_or(line);
+    let each = left / long.len().max(1) as f64;
+    let row = row.into_iter().enumerate();
+    let row = row.map(|(i, p)| from + p + each * i as f64);
+    at.iter_mut().zip(row).for_each(|(o, p)| *o = p);
 }
 
 fn off(at: &[DVec3], long: &[f64]) -> bool {

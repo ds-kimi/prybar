@@ -1,3 +1,7 @@
+mod face;
+mod only;
+mod palm;
+
 use super::body::{body, made, FINGER};
 
 /// The turn of a finger on its parent, in degrees, in frame `f`.

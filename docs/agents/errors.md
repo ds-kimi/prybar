@@ -74,6 +74,9 @@ When nothing was decompiled, exported or imported the run exits with the failure
 | `specs: expected 1 to 16 specs, with spec_files` / `out: needed for compile and glb` / `game: needed for compile` | `animate_model`: give a spec; to write files give `out`, to compile `out` and `game` too |
 | `specs: bones alone do not move, ...` | `animate_model` with `bones` only shows them at rest: give a spec for a strip, trail, GIF or beats |
 | `sequence: needed for this `what`` / `model: needed ...` | `describe_rig`: `beats` reads one `sequence`; only `format` works without a `model` |
+| `compare shows the model alone: ...` / `The two models have N bones, ...` / `other: is only for the picture, ...` | `--other` / `other` is for looking: leave out `compare`, take a model with fewer bones, or give `preview` with `out` |
+| `the pins of "X" and "Y" do not fit their chain ...` | the two bones are pinned further apart, or closer, than the bones between them are long: move one, or pin another bone |
+| `what hangs on "X" is not shown by default ...` / `no part of the mesh hangs on "X" ...` | you keyed a bone that moves nothing you can see: look with `--bodygroup`, or key another bone |
 | `<qc> has the sequence "X", which would be lost: ...` / `... has the bone "X", ...` | an earlier `animate make` / `animate_model` made it in that folder: give both specs in one call, use another `out`, or overwrite after asking the user |
 | `sequence `X` is a layer or has no frames` | layers are added onto another pose and cannot be read or checked alone: take another sequence |
 | note `No round opening faces that way` | the end may be square, tilted or painted on: try another side or the attachment's name, else `render --ruler` and `--probe` |

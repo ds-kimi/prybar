@@ -4,6 +4,7 @@ mod bones;
 #[cfg(unix)]
 mod generate;
 mod look;
+mod pair;
 
 use super::fixture::{json, model, prybar};
 use serde_json::Value;

@@ -55,6 +55,24 @@ fn a_hand_goes_along_with_a_rope() {
     assert!(both.unwrap_err().contains("depends on"));
 }
 
+/// A pin that takes a bone on its way takes it along: it does not stay
+/// behind for the time of its `blend`.
+#[test]
+fn a_moving_bone_is_taken_along() {
+    let (ir, first) = rope(8);
+    let ask = "\"seconds\": 1, \"chain\": [{\"from\": \"rope0\", \"to\": \"rope7\", \"gravity\": 0, \
+               \"pins\": [{\"bone\": \"rope0\"}, {\"bone\": \"rope4\", \"from\": 0.5, \"blend\": 0.2}]}], \
+               \"keys\": [{\"t\": 1, \"bone\": \"rope0\", \"in\": \"model\", \"ease\": \"linear\", \
+               \"move\": [-40, 0, 0]}]";
+    let b = made(&ir, ask);
+    assert!(b.warnings.is_empty(), "{:?}", b.warnings);
+    let all = frames(&ir, &b, first);
+    for w in all[15..].windows(2) {
+        let went = w[0][4].0.x - w[1][4].0.x;
+        assert!((went - 40.0 / 30.0).abs() < 0.05, "{went}");
+    }
+}
+
 #[test]
 fn pins_too_far_apart_are_told() {
     let (ir, _) = rope(5);

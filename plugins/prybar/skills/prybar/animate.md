@@ -20,8 +20,8 @@ Copy this list and tick it off.
 2. **Read two or three real ones** of the same kind with `beats`: first in this model, else in the user's games (`prybar --json find <word> -g <game> --ext mdl`, MCP `find_files`). Write down total time, the largest turn, the time of each sound, how long it holds still. For the direction of a turn, call `rig` at the frame where it is largest and compare the `axes` with those of frame 0. No reference found: tell the user, and use "Starting numbers" below.
 3. **Write a table before any key**: time, what moves, who holds it, sound. Compare it with the reference: same share of the time for each part?
 4. **Write the big poses only**: base, `follow`, keys of the thing that leads, `reach` for the hands. Every number comes from `rig`, `measure`, `beats` or the user. You are not sure which way an axis turns: try it with 20 degrees and look.
-5. **Preview.** Read `warnings` and `checks`, then open the picture. For each row of the table, write down what you see and in which cell: right **direction**? right **amount**? does it **come back**? does the hand **touch** what it holds? "Looks good" is not an answer.
-6. **Look close** wherever something is taken, put in or let go: `--from 0.8 --till 1.3 --strip 8 --view=+x --focus <x,y,z> --span 16 --plain`.
+5. **Preview**, first with `--plain`: the shapes are easier to read. Read `problems` in the answer before you open the picture: every warning and check, one a line, and most of them cannot be seen in it. An empty list does not mean that it is good. Then open the picture. For each row of the table, write down what you see and in which cell: right **direction**? right **amount**? does it **come back**? does the hand **touch** what it holds? "Looks good" is not an answer.
+6. **Look close** wherever something is taken, put in or let go, and wherever it moves fast. A note in `report.notes` that begins with "Between the cells" means the strip hides a movement: `--from 0.8 --till 1.3 --strip 8 --view=+x --focus <x,y,z> --span 16 --plain`.
 7. **Fix the worst thing, preview again.** Then timing, then the small movement and the settle.
 8. **Put it beside the reference**: `--compare <sequence>`. Is it as big? Is it still for longer?
 9. **Stop after 5 rounds.** Show the user the best one (`--gif`) and say what is still wrong with it.
@@ -48,6 +48,9 @@ Copy this list and tick it off.
 - **Loose parts.** Many weapons have no hierarchy. Copy the groups that the rig lists under `follow` into your spec, or the gun leaves without its slide.
 - **Taking something**: the reach to it needs `"from"` and `"till"` at the same moment, the moment its `follow` to the hand starts. With no `till` it is a circle, which is an error.
 - **"stays 2.5 units short of its goal"** means that the hand does not touch what it takes, and carries it at a distance. Move the goal closer to the shoulder.
+- **`till` goes back in its own `blend`**, 0.15 s if you give none: an arm that drops like a stone. For a slow way home leave `till` out and end with `"like": {"sequence": "idle", "frame": 0}` and a `blend` of 0.4 to 0.6.
+- **How a hand is turned**: say it with `face`, not with a `turn` you guess. The rig gives `fingers` and `palm` of each hand in its own axes (`limbs`). On a ValveBiped they are `x` and `-y`, so `"face": [{"axis": "x", "to": "-y"}, {"axis": "-y", "to": "z"}]` points the fingers to the front with the palm up. The first is exact, the second as near as can be, so put first what matters most.
+- **A key that moves nothing**: the part you see may not hang on that bone, or hang there only in another choice of a body group. `problems` says so. Look with `--bodygroup`.
 - **An elbow that `jump`s** went through where the arm cannot be. Move the place on the way out to the side by a few units, until the check is quiet.
 - **Sound names** come from the `events` of the model's own sequences or from the user. prybar does not know if a name exists.
 - **The picture of a strip does not follow the bone.** `--focus` stays where the bone was at the first moment. A flat colour: you are inside something, look from the other side (`--view=-y`).
@@ -55,13 +58,13 @@ Copy this list and tick it off.
 
 ### What the player sees
 
-A view model has the player's eye at 0,0,0. Look from behind it and cut off what is behind the eye:
+Look at every view model with `--view eye`: the player's own eye, with perspective. What is dark is off a 16:9 screen.
 
 ```sh
-prybar --json animate preview reload.json --like v_pistol.mdl -o fp.png --strip 12 --view=+y --focus 0,-12,-3 --span 24 --slice 11
+prybar --json animate preview reload.json --like v_pistol.mdl -o fp.png --strip 12 --view eye
 ```
 
-MCP: `"preview": {"strip": 12, "views": ["+y"], "focus": "0,-12,-3", "span": 24, "slice": 11}`. For a long weapon `--focus 0,-20,-6 --span 50 --slice 19`: the slice is the distance from the focus to the eye, less 1. This view has no perspective: near things are larger in the game. What is lower than about 0.6 times its distance from the eye is out of the picture.
+MCP: `"preview": {"strip": 12, "views": ["eye"]}`. The weapon's `ViewModelFOV` is 54 unless its script says otherwise: `eye:62`. For distances use `--view=+y` and the others, which have no perspective.
 
 ## Starting numbers
 
@@ -75,7 +78,7 @@ Only when no reference is found. Measured with `beats` on a pistol (Glock, Works
 | Slide of a shot | back in 1 frame, home in 4 | 1.5 units |
 | Crowbar blow in first person | 0.5 to 0.7 s, the hit at 0.13 s, **no wind-up** | hand travels 17 units and turns by 95 degrees |
 
-A blow with a wind-up (0.15 s) reads better from outside, but feels late to the player who clicked. Ask, or say which you made.
+A blow with a wind-up (0.15 s) reads better from outside, but feels late to the player who clicked. In first person leave it out, as the recipe below does.
 
 ## Which way to make it
 
@@ -207,102 +210,99 @@ Inspect: show one side, then the other, with a small turn going on during each l
 
 ## Swing
 
-A blow from right to left with a crowbar. The key sits on the bone at the elbow, so the turn makes the arc. The hand reaches for the bone that holds the bar.
+A blow from right to left with a crowbar, as the stock ones: no wind-up, the hit at 0.13 s. The key sits on the bone at the elbow, so the turn makes the arc. The hand reaches for the bone that holds the bar.
 
 ```json
-{ "v": 1, "name": "swing_left", "seconds": 0.85, "fps": 30, "end": "base", "activity": "ACT_VM_PRIMARYATTACK", "fade_in": 0.05,
+{ "v": 1, "name": "swing_left", "seconds": 0.75, "fps": 30, "end": "base", "activity": "ACT_VM_PRIMARYATTACK", "fade_in": 0.05,
   "base": {"sequence": "idle01", "frame": 0},
   "names": {"arm": "ValveBiped.HandControlRotGrandmaR", "grip": "ValveBiped.HandControlRotR", "hand": "ValveBiped.Bip01_R_Hand"},
   "events": [
-    {"t": 0.2, "sound": "Weapon_Crowbar.Single"} ],
+    {"t": 0.03, "sound": "Weapon_Crowbar.Single"} ],
   "reach": [
     {"bone": "hand", "to": "grip"} ],
   "keys": [
     {"t": 0, "bone": "arm", "in": "model", "ease": "inout", "turn": [{"axis": "x", "deg": 0}, {"axis": "y", "deg": 0}, {"axis": "z", "deg": 0}], "move": [0, 0, 0]},
-    {"t": 0.15, "bone": "arm", "in": "model", "ease": "out", "turn": [{"axis": "x", "deg": -22}, {"axis": "y", "deg": -22}, {"axis": "z", "deg": -14}], "move": [-1, 3, 2]},
-    {"t": 0.28, "bone": "arm", "in": "model", "ease": "in", "turn": [{"axis": "x", "deg": 8}, {"axis": "y", "deg": 62}, {"axis": "z", "deg": 28}], "move": [5, -3, 2]},
-    {"t": 0.38, "bone": "arm", "in": "model", "ease": "linear", "turn": [{"axis": "x", "deg": 34}, {"axis": "y", "deg": 98}, {"axis": "z", "deg": 46}], "move": [8, 0, -3]},
-    {"t": 0.5, "bone": "arm", "in": "model", "ease": "out", "turn": [{"axis": "x", "deg": 42}, {"axis": "y", "deg": 104}, {"axis": "z", "deg": 44}], "move": [5, 3, -7]},
-    {"t": 0.72, "bone": "arm", "in": "model", "ease": "inout", "turn": [{"axis": "x", "deg": 4}, {"axis": "y", "deg": -4}, {"axis": "z", "deg": -3}], "move": [0, 0.5, -1]},
-    {"t": 0.85, "bone": "arm", "in": "model", "ease": "inout", "turn": [{"axis": "x", "deg": 0}, {"axis": "y", "deg": 0}, {"axis": "z", "deg": 0}], "move": [0, 0, 0]} ] }
+    {"t": 0.13, "bone": "arm", "in": "model", "ease": "in", "turn": [{"axis": "x", "deg": 50}, {"axis": "y", "deg": 50}, {"axis": "z", "deg": 40}], "move": [2, -5, 7]},
+    {"t": 0.2, "bone": "arm", "in": "model", "ease": "linear", "turn": [{"axis": "x", "deg": 65}, {"axis": "y", "deg": 72}, {"axis": "z", "deg": 50}], "move": [4, -3, 3]},
+    {"t": 0.32, "bone": "arm", "in": "model", "ease": "out", "turn": [{"axis": "x", "deg": 70}, {"axis": "y", "deg": 80}, {"axis": "z", "deg": 50}], "move": [1, -1, -1]},
+    {"t": 0.5, "bone": "arm", "in": "model", "ease": "inout", "turn": [{"axis": "x", "deg": 12}, {"axis": "y", "deg": 30}, {"axis": "z", "deg": 8}], "move": [0, 0, -1]},
+    {"t": 0.66, "bone": "arm", "in": "model", "ease": "out", "turn": [{"axis": "x", "deg": -2}, {"axis": "y", "deg": -3}, {"axis": "z", "deg": 0}], "move": [0, 0.3, 0.4]},
+    {"t": 0.75, "bone": "arm", "in": "model", "ease": "inout", "turn": [{"axis": "x", "deg": 0}, {"axis": "y", "deg": 0}, {"axis": "z", "deg": 0}], "move": [0, 0, 0]} ] }
 ```
 
-Look for the arc in the first person view: the head of the weapon must cross the picture, not just drop. If your weapon has no bone at the elbow, key the weapon and give `at` with `through`: places on the curve, at even speed.
+Look at it with `--view eye --from 0 --till 0.4`: the head of the weapon must cross the picture before 0.2 s, not just drop. That it is out of the picture from 0.25 to 0.4 s is as in the stock ones. If your weapon has no bone at the elbow, key the weapon and give `at` with `through`: places on the curve, at even speed.
 
 ## One arm of a body
 
-Wave (Kleiner). The hand goes to places in the model, the elbow is solved.
+Wave, then point ahead (Kleiner). The hand goes to places in the model, the elbow is solved, `face` turns it. Chest and hips go along, or he looks like a puppet.
 
 ```json
-{ "v": 1, "name": "wave_keys", "seconds": 2.4, "fps": 30, "end": "base",
+{ "v": 1, "name": "wave_point", "seconds": 3.4, "fps": 30, "end": "base",
   "base": {"sequence": "idle_subtle", "frame": 0},
+  "names": {"hand": "ValveBiped.Bip01_R_Hand", "chest": "ValveBiped.Bip01_Spine2", "head": "ValveBiped.Bip01_Head1", "hips": "ValveBiped.Bip01_Pelvis"},
   "reach": [
-    {"bone": "ValveBiped.Bip01_R_Hand", "at": [-13, -9, 64], "from": 0.6, "blend": 0.6, "turn": [{"axis": "x", "deg": -150}]},
-    {"bone": "ValveBiped.Bip01_R_Hand", "at": [-18, -9, 64], "from": 0.85, "blend": 0.22},
-    {"bone": "ValveBiped.Bip01_R_Hand", "at": [-11, -9, 64], "from": 1.1, "blend": 0.22},
-    {"bone": "ValveBiped.Bip01_R_Hand", "at": [-18, -9, 64], "from": 1.35, "blend": 0.22},
-    {"bone": "ValveBiped.Bip01_R_Hand", "at": [-13, -9, 64], "from": 1.6, "blend": 0.22, "till": 1.7} ],
+    {"bone": "ValveBiped.Bip01_L_Foot"},
+    {"bone": "ValveBiped.Bip01_R_Foot"},
+    {"bone": "hand", "at": [-14, -9, 65], "face": [{"axis": "x", "to": [0.35, 0, 1]}, {"axis": "-y", "to": "-y"}], "from": 0.55, "blend": 0.55},
+    {"bone": "hand", "at": [-20, -8.5, 63.5], "face": [{"axis": "x", "to": [-0.45, 0, 1]}, {"axis": "-y", "to": "-y"}], "from": 0.78, "blend": 0.23},
+    {"bone": "hand", "at": [-14, -9, 65.5], "face": [{"axis": "x", "to": [0.35, 0, 1]}, {"axis": "-y", "to": "-y"}], "from": 1.0, "blend": 0.22},
+    {"bone": "hand", "at": [-19.5, -8.5, 63.5], "face": [{"axis": "x", "to": [-0.4, 0, 1]}, {"axis": "-y", "to": "-y"}], "from": 1.24, "blend": 0.24},
+    {"bone": "hand", "at": [-15, -9, 64.5], "face": [{"axis": "x", "to": [0.2, 0, 1]}, {"axis": "-y", "to": "-y"}], "from": 1.5, "blend": 0.26},
+    {"bone": "hand", "at": [-9, -13, 52], "face": [{"axis": "x", "to": [0, -1, 0.5]}, {"axis": "-y", "to": "x"}], "from": 1.8, "blend": 0.28},
+    {"bone": "hand", "at": [-9, -23.2, 56], "face": [{"axis": "x", "to": "-y"}, {"axis": "-y", "to": "-z"}], "from": 2.0, "blend": 0.18, "ease": "out", "till": 2.75},
+    {"bone": "hand", "like": {"sequence": "idle_subtle", "frame": 0}, "from": 3.3, "blend": 0.6} ],
   "hand": [
-    {"t": 0.6, "bone": "ValveBiped.Bip01_R_Hand", "shape": "open"},
-    {"t": 1.7, "bone": "ValveBiped.Bip01_R_Hand", "shape": "open"},
-    {"t": 2.3, "bone": "ValveBiped.Bip01_R_Hand", "shape": "base"} ] }
+    {"t": 0.45, "bone": "hand", "shape": "open"},
+    {"t": 1.6, "bone": "hand", "shape": "open"},
+    {"t": 1.9, "bone": "hand", "shape": "fist"},
+    {"t": 1.9, "bone": "hand", "shape": "open", "only": ["ValveBiped.Bip01_R_Finger1"]},
+    {"t": 2.75, "bone": "hand", "shape": "fist"},
+    {"t": 2.75, "bone": "hand", "shape": "open", "only": ["ValveBiped.Bip01_R_Finger1"]},
+    {"t": 3.2, "bone": "hand", "shape": "base"} ],
+  "keys": [
+    {"t": 0.5, "bone": "chest", "in": "model", "turn": [{"axis": "y", "deg": 4}, {"axis": "z", "deg": 0}]},
+    {"t": 1.0, "bone": "chest", "in": "model", "turn": [{"axis": "y", "deg": 6}, {"axis": "z", "deg": 2}]},
+    {"t": 1.6, "bone": "chest", "in": "model", "turn": [{"axis": "y", "deg": 3}, {"axis": "z", "deg": -8}]},
+    {"t": 2.0, "bone": "chest", "in": "model", "ease": "out", "turn": [{"axis": "y", "deg": 0}, {"axis": "z", "deg": 14}]},
+    {"t": 2.7, "bone": "chest", "in": "model", "turn": [{"axis": "y", "deg": 0}, {"axis": "z", "deg": 11}]},
+    {"t": 3.3, "bone": "chest", "in": "model", "turn": [{"axis": "y", "deg": 0}, {"axis": "z", "deg": 0}]},
+    {"t": 0.5, "bone": "hips", "in": "model", "move": [1.2, 0, -0.4]},
+    {"t": 1.6, "bone": "hips", "in": "model", "move": [1.4, 0.8, -0.8]},
+    {"t": 2.05, "bone": "hips", "in": "model", "move": [0.4, -2, -0.6]},
+    {"t": 2.7, "bone": "hips", "in": "model", "move": [0.4, -1.7, -0.5]},
+    {"t": 3.35, "bone": "hips", "in": "model", "move": [0, 0, 0]} ] }
 ```
+
+- A pointing hand is two shapes at the same time: `fist` for all, `open` with `only` for the index.
+- Pick up something from the floor: the same, with `reach` for both feet and `keys` that take the hips down and turn the chest. The arm alone is too short.
 
 Feet that must stand while the hips move: `{"bone": "L Foot"}` in `reach`, nothing else.
 
 ## Whole body with hands on something
 
-A clip for the body, hands on a line in front of it, fingers closed by keys.
+A clip for the body, hands closed on a line in front of it, palms up.
 
 ```json
 { "v": 1, "name": "hold_line",
   "base": {"bvh": "clip.bvh", "from": 0, "till": 2},
   "names": {"left": "ValveBiped.Bip01_L_Hand", "right": "ValveBiped.Bip01_R_Hand"},
   "reach": [
-    {"bone": "left", "at": [1, -14.5, 45], "point": [2.9, -1.1, 0.2], "turn": {"axis": [-0.395, 0.89, 0.228], "deg": 152}, "from": 0.4, "blend": 0.4},
-    {"bone": "right", "at": [-1, -12, 44], "point": [2.9, -1.1, -0.2], "turn": {"axis": [-0.278, -0.958, -0.068], "deg": 144.3}, "from": 0.4, "blend": 0.4} ],
-  "keys": [
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger1", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger11", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger12", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger2", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger21", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger22", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger3", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger31", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger32", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger4", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger41", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger42", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger0", "turn": [{"axis": "y", "deg": -32}, {"axis": "z", "deg": 12}]},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger01", "turn": {"axis": "z", "deg": 22}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger02", "turn": {"axis": "z", "deg": 38}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger1", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger11", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger12", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger2", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger21", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger22", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger3", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger31", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger32", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger4", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger41", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger42", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger0", "turn": [{"axis": "y", "deg": 32}, {"axis": "z", "deg": 12}]},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger01", "turn": {"axis": "z", "deg": 22}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger02", "turn": {"axis": "z", "deg": 38}} ] }
+    {"bone": "left", "at": [1, -14.5, 45], "point": [2.9, -1.1, 0.2], "face": [{"axis": "-y", "to": "z"}, {"axis": "x", "to": [-0.6, -0.8, 0]}], "from": 0.4, "blend": 0.4},
+    {"bone": "right", "at": [-1, -12, 44], "point": [2.9, -1.1, -0.2], "face": [{"axis": "-y", "to": "z"}, {"axis": "x", "to": [0.9, -0.5, 0]}], "from": 0.4, "blend": 0.4} ],
+  "hand": [
+    {"t": 0.4, "bone": "left", "shape": "fist"},
+    {"t": 0.4, "bone": "right", "shape": "fist"} ] }
 ```
 
-- Write the place of the hands first: `at` is where the thing lies, `point` is where it lies in the palm, in the axes of the hand. Then turn the hand. Then the fingers.
-- `hand` with `"shape": "fist"` is the most closed hand in the model's own sequences. A body without weapon animations has none: close the finger joints with `keys`, as here, and look at the grip close up. Try two or three grips side by side.
-- Two warnings stay here. The left hand is 0.13 units short, which nobody sees. `past_range` on the wrists is real: the clip turns the chest while the hands stay. Turn the hands less, or take a calmer clip.
+- Write the place of the hands first: `at` is where the thing lies, `point` is where it lies in the palm, in the axes of the hand. Then turn the hand with `face`. Then the fingers.
+- `"shape": "fist"` is the most closed hand in all sequences of the model, shared files too. If `problems` says that the fingers hardly move, it has none: close the finger joints with `keys`, 35, 85 and 70 degrees from the palm outwards, and look at the grip close up.
+- Two `past_range` checks on the wrists stay here and are real: the clip turns the chest while the hands stay. Turn the hands less, or take a calmer clip.
 - The clip never keeps a hand on a line. Use it for the body only.
 - A walk: `"in_place": true` and `"loop": true`. `source.speed` in the answer is how fast the entity must move.
 
 ## Rope
 
-Hand over hand, a loop. This is the body; hips and chest work with the arms.
+Hand over hand. A rope in the hands is usually a model of its own, so there are two specs with the same `seconds` and `fps`. First the body; hips and chest work with the arms.
 
 ```json
 { "v": 1, "name": "pull_rope", "seconds": 2.2, "fps": 30, "loop": true,
@@ -310,44 +310,17 @@ Hand over hand, a loop. This is the body; hips and chest work with the arms.
   "reach": [
     {"bone": "ValveBiped.Bip01_L_Foot", "move": [1.5, -9, 0]},
     {"bone": "ValveBiped.Bip01_R_Foot", "move": [-2.5, 8, 0], "turn": {"axis": "z", "deg": -28}},
-    {"bone": "left", "at": [0, -17.5, 44.4], "point": [2.9, -1.1, 0.2], "turn": {"axis": [-0.395, 0.89, 0.228], "deg": 152}, "from": 0, "blend": 0},
-    {"bone": "left", "at": [0, -8.5, 43.5], "point": [2.9, -1.1, 0.2], "from": 1.27, "blend": 1.27},
-    {"bone": "left", "at": [0, -17.5, 44.4], "point": [2.9, -1.1, 0.2], "through": [[5, -13.5, 49]], "from": 2.2, "blend": 0.93},
-    {"bone": "right", "at": [0, -9.3, 43.6], "point": [2.9, -1.1, -0.2], "turn": {"axis": [-0.278, -0.958, -0.068], "deg": 144.3}, "from": 0, "blend": 0},
-    {"bone": "right", "at": [0, -8.5, 43.5], "point": [2.9, -1.1, -0.2], "from": 0.17, "blend": 0.17, "ease": "out"},
-    {"bone": "right", "at": [0, -17.5, 44.4], "point": [2.9, -1.1, -0.2], "through": [[-5, -13.5, 49]], "from": 1.1, "blend": 0.93},
-    {"bone": "right", "like": {"t": 0}, "from": 2.2, "blend": 1.1} ],
+    {"bone": "left", "at": [0, -17.5, 44.2], "point": [2.9, -1.1, 0.2], "face": [{"axis": "-y", "to": "z"}, {"axis": "x", "to": [-0.6, -0.8, 0]}], "from": 0, "blend": 0},
+    {"bone": "left", "at": [0, -8.26, 44.2], "point": [2.9, -1.1, 0.2], "from": 1.27, "blend": 1.27, "ease": "linear"},
+    {"bone": "left", "at": [0, -17.5, 44.2], "point": [2.9, -1.1, 0.2], "through": [[5, -13.5, 49]], "from": 2.2, "blend": 0.93},
+    {"bone": "right", "at": [0, -9.5, 44.2], "point": [2.9, -1.1, -0.2], "face": [{"axis": "-y", "to": "z"}, {"axis": "x", "to": [0.9, -0.5, 0]}], "from": 0, "blend": 0},
+    {"bone": "right", "at": [0, -8.26, 44.2], "point": [2.9, -1.1, -0.2], "from": 0.17, "blend": 0.17, "ease": "linear"},
+    {"bone": "right", "at": [0, -17.5, 44.2], "point": [2.9, -1.1, -0.2], "through": [[-5, -13.5, 49]], "from": 1.1, "blend": 0.93},
+    {"bone": "right", "like": {"t": 0}, "from": 2.2, "blend": 1.1, "ease": "linear"} ],
+  "hand": [
+    {"t": 0, "bone": "left", "shape": "fist"},
+    {"t": 0, "bone": "right", "shape": "fist"} ],
   "keys": [
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger1", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger11", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger12", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger2", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger21", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger22", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger3", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger31", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger32", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger4", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger41", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger42", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger0", "turn": [{"axis": "y", "deg": -32}, {"axis": "z", "deg": 12}]},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger01", "turn": {"axis": "z", "deg": 22}},
-    {"t": 0, "bone": "ValveBiped.Bip01_L_Finger02", "turn": {"axis": "z", "deg": 38}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger1", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger11", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger12", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger2", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger21", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger22", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger3", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger31", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger32", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger4", "turn": {"axis": "z", "deg": -35}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger41", "turn": {"axis": "z", "deg": -85}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger42", "turn": {"axis": "z", "deg": -70}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger0", "turn": [{"axis": "y", "deg": 32}, {"axis": "z", "deg": 12}]},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger01", "turn": {"axis": "z", "deg": 22}},
-    {"t": 0, "bone": "ValveBiped.Bip01_R_Finger02", "turn": {"axis": "z", "deg": 38}},
     {"t": 0, "bone": "hips", "in": "model", "move": [0, 1.5, -4.3], "turn": {"axis": "x", "deg": -5}},
     {"t": 0.55, "bone": "hips", "in": "model", "move": [0, 3.5, -5], "turn": {"axis": "x", "deg": -9}},
     {"t": 1.1, "bone": "hips", "in": "model", "move": [0, 1.5, -4.3], "turn": {"axis": "x", "deg": -5}},
@@ -358,8 +331,38 @@ Hand over hand, a loop. This is the body; hips and chest work with the arms.
     {"t": 2.2, "bone": "chest", "in": "model", "turn": {"axis": "z", "deg": -10}} ] }
 ```
 
+Then the rope, 24 bones of 5.36 units along y, on the same line at the same speed:
+
+```json
+{ "v": 1, "name": "rope_pulled", "seconds": 2.2, "fps": 30,
+  "chain": [
+    {"from": "rope1", "to": "rope24", "floor": 1, "damping": 0.2, "pins": [{"bone": "rope1"}, {"bone": "rope15", "till": 1.27}, {"bone": "rope16", "till": 0.17}, {"bone": "rope17", "till": 0.17}, {"bone": "rope13", "from": 1.1}, {"bone": "rope14", "from": 1.1}]} ],
+  "keys": [
+    {"t": 0, "bone": "rope1", "in": "model", "at": [0, -92.45, 44.2], "ease": "hold"},
+    {"t": 2.2, "bone": "rope1", "in": "model", "at": [0, -76.45, 44.2], "ease": "linear"},
+    {"t": 0, "bone": "rope15", "in": "model", "at": [0, -17.5, 44.2], "ease": "hold"},
+    {"t": 2.2, "bone": "rope15", "in": "model", "at": [0, -1.5, 44.2], "ease": "linear"},
+    {"t": 0, "bone": "rope16", "in": "model", "at": [0, -12.14, 44.2], "ease": "hold"},
+    {"t": 2.2, "bone": "rope16", "in": "model", "at": [0, 3.86, 44.2], "ease": "linear"},
+    {"t": 0, "bone": "rope17", "in": "model", "at": [0, -6.79, 44.2], "ease": "hold"},
+    {"t": 2.2, "bone": "rope17", "in": "model", "at": [0, 9.21, 44.2], "ease": "linear"},
+    {"t": 0, "bone": "rope13", "in": "model", "at": [0, -28.21, 44.2], "ease": "hold"},
+    {"t": 2.2, "bone": "rope13", "in": "model", "at": [0, -12.21, 44.2], "ease": "linear"},
+    {"t": 0, "bone": "rope14", "in": "model", "at": [0, -22.86, 44.2], "ease": "hold"},
+    {"t": 2.2, "bone": "rope14", "in": "model", "at": [0, -6.86, 44.2], "ease": "linear"} ] }
+```
+
+Look at both in one picture (MCP: `"other": {"model": ..., "spec": {...}}` beside `specs`):
+
+```sh
+prybar --json animate preview pull_rope.json --like body.mdl --other rope.mdl --other-spec rope_pulled.json -o both.png --strip 9 --plain
+```
+
+- Draw one line in space and one speed first (here 8 units in 1.1 s). While a hand holds, its `at` runs along that line with `"ease": "linear"`, and so do the keys of the pinned bones. Different eases pull the rope out of the hand.
+- A pin without `to` keeps its bone on its own keys, for as long as a hand is there. Pinned bones lie as far apart as they do in the model. The far end gets a key and a pin too; leave a little slack (0.02 units here), more makes it sag away from the hand that reaches for it.
+- The body is a loop, the rope is not: it has moved on by 16 units at the end, and `loop` would pull it back. Repeat it with a longer spec, or let the far end run off where nobody looks.
 - In a loop, the last frame has the same places and keys as the first. For a hand: `"like": {"t": 0}`.
-- The rope in its hands is usually a model of its own. Two models cannot share a sequence: make a second spec with the same `seconds` and `fps`, where bones of the rope get `keys` with `"at"` and `"in": "model"` at the same places and times as the hands, and a pin without `to` for as long as a hand holds: `{"bone": "rope15", "from": 0, "till": 1.27}`. In the game both stand in the same place and start together.
+- In the game both stand in the same place and start together. A weapon that is bonemerged needs no spec: `--other weapon.mdl` alone puts its bones on those of the same name.
 - Rope and hands in one model: `"pins": [{"bone": "rope6", "to": "L Hand", "till": 1}, {"bone": "rope9", "to": "R Hand", "from": 0.8}]`.
 
 A rope that hangs, and is pulled once at the top:
@@ -392,6 +395,8 @@ The handle moves first, then the door; it goes a little too far and settles. `"i
     {"t": 1.2, "bone": "door", "in": "model", "turn": {"axis": "z", "deg": 98}},
     {"t": 1.6, "bone": "door", "in": "model", "turn": {"axis": "z", "deg": 94}} ] }
 ```
+
+The handle of this door is another choice of its body group: `--bodygroup` shows it. In the game a `prop_door_rotating` turns by itself, so a sequence that turns the door is for a door that a script or a `prop_dynamic` plays.
 
 What turns for ever: `"loop": true`, one key at the end with 360 degrees and `"ease": "linear"`.
 
@@ -471,8 +476,10 @@ prybar --json animate make reload.json draw.json --like v_pistol.mdl -o work --l
 # What cannot be done
 
 - Faces: no flex animation.
-- Things in one animation do not collide, except a `chain` with its `floor`. Look for parts that go through each other.
-- Fingers are not solved: they come from the model's own sequences or from keys.
+- Things do not collide, except a `chain` with its `floor`, and **nothing tells you**: a hand in the chest, a rope through a leg, a magazine through the slide. Look for it, from two sides.
+- Fingers are not solved: they do not close until they touch. They come from the model's own sequences or from keys, so a thick thing is gripped too tightly and a thin one too loosely.
+- A body moved only by its arms looks stiff. Move hips and chest by hand, or take a motion file.
+- The free end of a rope does not come back to where it began, so a `loop` pulls it there in its last 0.25 s.
 - A motion file is for bodies with two legs. No creatures.
 - At most 60 s, 1000 keys and 128 bones. A sequence does not move the entity: the game does.
 - Nobody here has seen it in the game. The preview has no recoil of the camera, no view bob, no perspective of the player.
