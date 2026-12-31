@@ -23,17 +23,7 @@ pub fn fetch_to(
     out: &mut dyn Write,
     progress: &mut dyn FnMut(u64, Option<u64>),
 ) -> Result<u64, UpdateError> {
-    let resp = agent(cfg)
-        .get(url)
-        .config()
-        .timeout_global(None)
-        .timeout_resolve(Some(cfg.timeout))
-        .timeout_connect(Some(cfg.timeout))
-        .timeout_recv_response(Some(cfg.timeout))
-        .timeout_recv_body(Some(LONGEST))
-        .build()
-        .call()
-        .map_err(|e| UpdateError::Network(e.to_string()))?;
+    let resp = get(cfg, url)?;
     let status = resp.status().as_u16();
     if status != 200 {
         return Err(UpdateError::Network(format!("HTTP {status} for {url}")));
@@ -45,6 +35,22 @@ pub fn fetch_to(
     copy_capped(&rx, cfg.timeout * SILENCE, max, out, &mut |done| {
         progress(done, total)
     })
+}
+
+fn get(cfg: &Config, url: &str) -> Result<ureq::http::Response<ureq::Body>, UpdateError> {
+    agent(cfg)
+        .get(url)
+        .config()
+        .timeout_global(None)
+        // A redirect must not leave the encrypted connection.
+        .https_only(url.starts_with("https://"))
+        .timeout_resolve(Some(cfg.timeout))
+        .timeout_connect(Some(cfg.timeout))
+        .timeout_recv_response(Some(cfg.timeout))
+        .timeout_recv_body(Some(LONGEST))
+        .build()
+        .call()
+        .map_err(|e| UpdateError::Network(e.to_string()))
 }
 
 /// Reads on its own thread, as a blocked read has no timeout of its own.

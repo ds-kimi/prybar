@@ -1,4 +1,5 @@
 mod bones;
+mod generate;
 mod look;
 mod preview;
 mod text;
@@ -16,6 +17,8 @@ pub fn animate(a: &AnimateArgs, out: &Output) -> Result<u8> {
         AnimateCommand::Bones(a) => bones::bones(a, out),
         AnimateCommand::Beats(a) => look::beats(a, out),
         AnimateCommand::Check(a) => look::check(a, out),
+        AnimateCommand::Generate(a) => generate::generate(a, out),
+        AnimateCommand::Setup(a) => generate::setup(a, out),
         AnimateCommand::Schema => {
             let schema = serde_json::from_str::<serde_json::Value>(model::ANIMATE_SCHEMA);
             let schema = schema.map_err(|e| ServiceError::invalid("schema", e))?;

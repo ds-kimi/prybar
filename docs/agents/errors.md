@@ -144,6 +144,9 @@ Format of the message: `<input>: <detail>`.
 | `base.bvh: no joint is known to be "X": name it in "map" ...` | the names in the motion file say nothing: `"map": {"joint": "bone"}` for the pelvis, thighs, calves and feet it lists |
 | `base.bvh: with no joint turned the skeleton of the file does not stand upright ...` | export it with a T-pose as its rest (Kimodo: `--bvh_standard_tpose`) |
 | `base.bvh: the model has no pelvis and two legs ...` | a view model, a prop or a creature: a motion file needs a body; use `keys`, `reach`, `chain` |
+| `the motion model is not set up ...` | `animate generate` / `generate_motion` need a model file and a helper once: show the user `prybar animate setup`, and run it with `--yes` only after they agree to the download |
+| `the motion helper could not make the clip: ...` | what `prybar-motion` said; build it again from `tools/motion` if it does not start |
+| `<file> exists: use another folder, name or seed, or overwrite it` | `generate` made it before, and the spec may have been worked on: `--overwrite` / `overwrite` + `confirm` only after asking |
 | `bones[0]: what it takes has no length that way, ...` | a row (`chain`) along an `axis` in which the mesh is flat: leave `axis` out |
 | `The spec is over 16 MiB` / `The model has N bones, at most 128 can be animated` | limits of `animate` |
 | `skin.json: <file>: path leaves the work folder` | a hand-edited `skin.json` names a file outside the work folder; `skin status`/`apply` refuse it. Extract again |

@@ -1,3 +1,7 @@
+mod generate;
+
+pub use generate::{AnimateGenerateArgs, AnimateSetupArgs};
+
 use super::{LookArgs, MotionArgs};
 use clap::{Args, Subcommand};
 use std::path::PathBuf;
@@ -31,6 +35,14 @@ pub enum AnimateCommand {
     /// with a gap, sliding feet, lost grips. `preview` and `make` do the same
     /// for a spec, under `checks`.
     Check(AnimateCheckArgs),
+    /// Make motions from a text prompt, on this machine, for bodies with two
+    /// legs: BVH files, each with a spec that has it as its `base`. With
+    /// `--like` they are put on that model, checked and drawn, the fewest
+    /// findings first. Needs `animate setup` once.
+    Generate(AnimateGenerateArgs),
+    /// Tell what `generate` needs and what is missing: source, size, licence
+    /// and checksum of the motion model. Downloads nothing without `--yes`.
+    Setup(AnimateSetupArgs),
     /// Print the format of a spec with an example of every block.
     Schema,
 }

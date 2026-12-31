@@ -3,7 +3,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-const TOOLS: [&str; 36] = [
+const TOOLS: [&str; 37] = [
     "inspect_model",
     "decompile_model",
     "export_model",
@@ -12,6 +12,7 @@ const TOOLS: [&str; 36] = [
     "measure_model",
     "describe_rig",
     "animate_model",
+    "generate_motion",
     "model_deps",
     "bundle_model",
     "find_files",

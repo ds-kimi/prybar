@@ -19,6 +19,8 @@ prybar [--json] [--quiet] <command> [args]
 | `animate beats <model> --sequence S [--spec <spec.json>]` | A sequence as a table: what moves when and how far, who holds what, pauses, events. See [Beats and checks](#beats-and-checks) |
 | `animate check <model> [--sequence S]` | What is probably wrong with the sequences a model has |
 | `animate schema` | The format of a spec, with an example of every block |
+| `animate generate "<prompt>" -o <dir> [--like <model>] [--seconds S] [--seeds N] [--seed N] [--path left,forward]... [--name <name>] [--overwrite]` | Body motions from a text prompt, made on this machine. See [Motion from a prompt](#motion-from-a-prompt) |
+| `animate setup [--yes]` | What `generate` needs and what is missing; `--yes` downloads the motion model |
 | `deps <inputs...> [-r] [-g game] [--with <folder>]` | Every file a model needs (companions, materials, textures, `$includemodel`s, animation-event sounds) with where each was found (`loose`, `package`, `game_folder`, `game_vpk`) or `missing`; `-g` searches one configured game instead of all |
 | `bundle <inputs...> -o <dir\|out.gma\|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]` | Copies exactly those files into a game-layout folder or packs them (`--with`: a folder searched first, e.g. `skin apply` output, whose files replace the originals); exit 7 when files are missing unless `--allow-missing`; refuses a non-empty `-o` without `--overwrite`; `--skip-game` leaves out stock game content |
 | `find <query> -g <game> [--ext <ext>] [--limit <n>]` | Files by name in everything a configured game can load: its content folders, its VPKs, the folders and packages in `addons/`, and Garry's Mod Workshop items ([Find](#find)) |
@@ -196,6 +198,33 @@ of `import`, with `compile`) and `glb`. Exit codes: 4 for a spec or model that
 cannot work, with the place in the spec (`keys[2].bone: ...`); 2 when the QC in
 the output folder was changed by hand or has sequences this run does not make
 or a bone made with `--bones` before (`--overwrite` replaces it); 6 when studiomdl failed.
+
+### Motion from a prompt
+
+`animate generate "a person waves with the right hand" --like kleiner.mdl -o clips`
+makes four clips of 3 seconds with
+[SprongMotion](https://github.com/SegerEnd/sprongmotion-runtime) by Seger
+Endendijk ([segerend.nl](https://segerend.nl)), on the CPU, in seconds. Nothing
+is sent anywhere. Set it up once:
+
+1. `animate setup` shows source, size (33 MB), licence (Apache-2.0) and
+   checksum of the model file; `animate setup --yes` downloads it to `motion/`
+   beside the config file.
+2. Build the helper `prybar-motion` ([tools/motion](../../tools/motion/README.md))
+   and put it beside `prybar`, or set `PRYBAR_MOTION` to it.
+   `PRYBAR_MOTION_MODEL` names another model file.
+
+For each seed there is `<name>_s<seed>.bvh`, a spec `.json` with it as its
+`base`, and with `--like` a strip `.png`. The report has `clips`, the fewest
+findings of the checks first, and `unknown_words` of the prompt. **Few findings
+do not mean that a clip shows what you asked for:** a figure that hardly moves
+has none. Look at every strip, then reword, or try other seeds.
+
+Good for simple actions of the whole body. A clip has no fingers and knows no
+objects: put `hand`, `reach`, `follow` and `chain` on top in the spec, then
+`animate preview` and `make` as for any other. `--seconds` is 0.5 to 10,
+`--path 0,0 --path 0,2 --path 1,3` gives places to pass, in metres to the left
+and forward. Exit codes: 3 when it is not set up, 6 when the helper failed.
 
 ### Bones for things that have none
 
