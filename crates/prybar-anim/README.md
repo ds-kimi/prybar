@@ -12,6 +12,7 @@ a door, a reload and a wave are the same thing here.
   turns that into what a model stores.
 
 - `deliver((&mut ir, all), &spec, &baked)`: the sequence in the model, over the one of the same name.
+- `Bvh::parse(bytes)`: a motion file, for `spec.base.clip`.
 - `Known::new(ir)`: the model with what its own sequences tell of it; made
   once. `Clip::baked(ir, &baked)` or `Clip::of(ir, sequence)`: one motion.
 - `beats::beats(&known, &clip, name, events)`: the motion as a table.
@@ -44,6 +45,7 @@ Unknown fields are errors.
 | `loop` | `true`: ends as it starts. |
 | `end` | `"stay"` (default) or `"base"`: back in the base pose at the end. |
 | `base` | Bind pose when absent. `sequence` alone plays all of it; with `frame` it is that still pose, with `speed` it plays faster, with `"fit": true` it takes exactly `seconds`. |
+| `base` with `bvh` | A motion file instead of a sequence, see below. |
 | `names` | Short names for bones. `model` and `parent` are taken. |
 | `follow` | `bones` go where `to` goes (a bone, or `model` to stay in place), `from` / `till` in seconds. They keep the place they have when it starts (from 0: the place the base has them in, even if a key moves `to` at once) and stay where they are when it stops, so nothing jumps. Of two at once the later counts. `"keep": "motion"` lets their own motion in the base go on; `seat` is the time in which they slide to where the base has them on `to`. |
 | `keys` | `t`, `bone`, and at least one of `turn`, `move`, `at`. |
@@ -116,6 +118,42 @@ one of the body the hands `reach` places in the `model`; in the one of the
 rope the same places, at the same times, are pins or keys of its bones. Both
 props then stand in the same place and play at the same moment.
 
+## Motion files
+
+`"base": { "bvh": "wave.bvh", "from": 0.5, "till": 3 }` puts a BVH file on a
+body: motion capture, or what a text-to-motion model wrote. This crate has no
+disk: `Bvh::parse` the file and put it in `spec.base.clip`.
+
+| Field | Meaning |
+|---|---|
+| `bvh` | The path. `prybar` takes a relative one from the folder of the spec. |
+| `from`, `till` | Seconds of the file; all of it when absent, at most 60. |
+| `map` | `{"joint": "bone"}` where names do not tell; `null` for a joint to leave out. |
+| `in_place` | Takes the way over the ground off at one even speed. |
+| `speed`, `fit` | As for a sequence. |
+
+- Joints are found from the ends of the limbs upward, for `LeftLeg` is a thigh
+  to some and a shin to others. Known to need no `map`: SprongMotion (22
+  joints), Kimodo SOMA (30 and 77 joints, with either rest pose).
+- What a joint turns away from its rest, the bone turns away from the bind
+  pose. Arms and legs are first turned to where the file has them at rest. A
+  rest nobody can stand in is set right, or refused with what to do.
+- A back or neck with more or fewer joints is spread evenly.
+- It starts in the middle of the model, to its front. Feet are where the file
+  has them, in the size of these legs; while one stands it is held in place,
+  and the hips give way by up to 3 % of the leg so straight legs reach.
+- Bones that share the turn of a hand get their part of it. Fingers and all
+  that no joint moves stay as in the bind pose on the bone above.
+- 30 frames a second at most unless `fps` says more.
+
+`Baked::source` tells which joint moves which bone, what is `still` and
+`unused`, and how far (`travel`) and fast (`speed`) the body goes. In the game a
+sequence does not move the entity: with `in_place` that is the speed to move
+it at.
+
+The files of SprongMotion hold no roll of the arms, only where they point, so
+palms may face the wrong way: `reach` or a `turn` key sets them.
+
 ## Order
 
 For each bone, after those it depends on: its base pose on its parent, or
@@ -164,7 +202,7 @@ of slack) become a solid of that bone.
 ## Limits
 
 60 s, 120 fps, 4096 frames, 128 bones, 1000 keys, 256 follows, 256 names,
-256 reaches, 256 hand shapes, 64 places in a `through`,
+256 reaches, 256 hand shapes, 512 joints in a BVH file, 64 places in a `through`,
 64 chains of 64 bones and 64 pins, 16 MiB.
 Frames are computed in double precision without the C library's trigonometry
 and rounded to six digits, so they are the same on every system.

@@ -170,6 +170,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "anim_bvh"
+path = "fuzz_targets/anim_bvh.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "anim_bones"
 path = "fuzz_targets/anim_bones.rs"
 test = false
