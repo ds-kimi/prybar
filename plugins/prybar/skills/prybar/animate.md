@@ -22,7 +22,7 @@ Copy this list and tick it off.
 4. **Write the big poses only**: base, `follow`, keys of the thing that leads, `reach` for the hands. Every number comes from `rig`, `measure`, `beats` or the user. You are not sure which way an axis turns: try it with 20 degrees and look.
 5. **Preview**, first with `--plain`: the shapes are easier to read. Read `problems` in the answer before you open the picture: every warning and check, one a line, and most of them cannot be seen in it. An empty list does not mean that it is good. Then open the picture. For each row of the table, write down what you see and in which cell: right **direction**? right **amount**? does it **come back**? does the hand **touch** what it holds? "Looks good" is not an answer.
 6. **Look close** wherever something is taken, put in or let go, and wherever it moves fast. A note in `report.notes` that begins with "Between the cells" means the strip hides a movement: `--from 0.8 --till 1.3 --strip 8 --view=+x --focus <x,y,z> --span 16 --plain`.
-7. **Fix the worst thing, preview again.** Then timing, then the small movement and the settle.
+7. **Fix the worst thing, preview again.** Then **read the speeds** (`beats --spec`, MCP `"beats": true`) against "Timing and weight", then the small movement and the settle.
 8. **Put it beside the reference**: `--compare <sequence>`. Is it as big? Is it still for longer?
 9. **Stop after 5 rounds.** Show the user the best one (`--gif`) and say what is still wrong with it.
 10. **Deliver** (last section). Ask before you compile into a game folder.
@@ -36,9 +36,43 @@ Copy this list and tick it off.
 - **The hand leads, the body follows**, 0.05 to 0.1 s later.
 - **Contact shows on both.** On the frame where the magazine goes in, the sound plays and the gun jumps: a key 0.05 to 0.1 s after with `"ease": "out"`.
 - **Hold is exact.** What is held moves with `follow`, never with keys that imitate the hand.
-- **Fast things are fast**: a blow, a slide, a hit take 1 to 3 frames. `"ease": "in"` into an impact, `"out"` away from it.
+- **Fast things are fast**: a blow, a slide, a hit take 1 to 3 frames.
 - **The end settles**: back in the base pose at about 90 % of the time, the rest nearly still.
 - **Out of the picture is a tool.** An empty magazine falls out of view, the hand comes back with "another" one. Same bone.
+
+## Timing and weight
+
+A clip with the right poses still looks like a machine when things move at one speed. Only three things do: a machine that runs, something on a line held by hands, and the turn and sideways flight of what was thrown. **All that a hand, a body or a spring moves speeds up and slows down, and hardly ever the same at both ends.**
+
+- **Decide which side is longer.** Into a blow: slow, then fastest at the hit (`"in"`). Out of a blow, a shot, a draw: fastest in the first frame, then a long way home (`"out"`). Heavy: long to start and long to stop. Light: starts at once. A stock pistol draw turns by 590 degrees a second in its first 0.1 s, then 260, then 140; its shot is furthest back after 1 frame and takes 0.4 s to come home.
+- **Not the same smooth step on everything**: that is the second way to look like a machine. In 2400 moves of stock clips the fastest moment lies anywhere from 10 to 80 % of the move, and a move is near its top speed for a third of its time. `inout` gives 50 % and 45 %, each time.
+- **Say it with a curve** where the names are too weak: `"ease": [x1, y1, x2, y2]`, two handles as in CSS or a graph editor, x is time and y the way.
+
+| Curve | For |
+|---|---|
+| `[0.1, 0.7, 0.2, 1]` | thrown out, long settle: recoil, draw, a hand that lets go |
+| `[0.7, 0, 0.9, 0.4]` | slow start, still fast at the end: a blow, something heavy that falls over |
+| `[0.6, 0, 0.2, 1]` | heavy: gathers, goes, lands softly |
+| `[0.4, -0.3, 0.6, 1]` | draws back first |
+| `[0.2, 0.8, 0.4, 1.15]` | goes too far and comes back |
+
+- **A key is a stop** when the ease before it ends slowly and the one after it starts slowly. For a place to pass through, end with `"in"` and go on with `"out"`, or use `through`.
+- **Wind-up, too far, back, a little too far, still**: each swing smaller and shorter than the one before (10 degrees, then 3, then 1; 0.12 s, then 0.1 s).
+- **Overlap.** Give hand, wrist, weapon, fingers and loose parts their own times. What leads sets out 2 to 4 frames before the rest and stops first; the loose end stops last. Two things that are fixed to each other do start together.
+- **Arcs.** A hand goes around, not straight: `through`, or a key off the line.
+- **Contrast.** A fast move needs a hold before or after it, and a hold still breathes: 1 or 2 degrees, slowly.
+- **Spins and swings.** A thing whose weight is off the pivot is fast when the weight is low and slow when it goes over the top: a pistol on a finger goes from 1550 degrees a second down to 990 and back up to 1250 within a turn. A push starts it, each turn is slower than the last, and the hand that stops it gives way by some 10 degrees in the direction of the spin.
+- **A thrown thing falls for real**: 386 inches a second for each second in a view model (up 7 inches and back in 0.38 s), 600 units in the world. Too fast to see? Slow the whole picture down, or let the camera follow; never the thing alone.
+- **If a script writes a key for each frame** with `linear`, the curve it samples has to have all of this. Do not sample a smooth step.
+
+Before and after, a pistol that spins three times around a finger in 1.1 s, degrees a second every 0.1 s. An animator called the first one "too linear"; `check` calls it `even_speed`:
+
+```text
+before   270   550  1070  1270  1290  1240  1210  1200  1160  1160   660
+after    580  1050  1210  1360  1490  1090  1080  1210   840   680   450
+```
+
+**The hand and its elbow are one pose.** For every contact look at the line from the forearm over the wrist to the knuckles. Decide where the forearm can come from, then point the fingers away from there, not the other way round. A hand that reaches over something needs its elbow out to the side and up: `roll` on the reach, and a key on the clavicle if the shoulder is out of the picture. While the hand works: bent under 30 degrees, twisted under 60 from how it hangs. `bent_wrist` tells the worst ones.
 
 ## Traps
 

@@ -278,7 +278,9 @@ one hull around everything stays where it is. Several solids suit a
 `animate beats gun.mdl --sequence reload` tells how an existing animation is
 made. `parts` lists what moves most, each cut into beats where its motion
 changes: `from` and `till`, `frames`, `share` of the clip, units and degrees, and how far it is
-from its first pose then. `held` says which loose part goes with which bone and
+from its first pose then. A beat that is no hold has `units_per_second` and
+`degrees_per_second`, and with 4 frames or more `fastest` (when, 0 to 1 of the
+beat) and `even` (share of it near that speed: 1 is one speed all the way). `held` says which loose part goes with which bone and
 when, `pauses` when nothing moves, `settle` from when on everything is almost
 at its end, `returns` whether it ends as it began. With `--spec` it reads what
 the spec makes instead.
@@ -286,8 +288,8 @@ the spec makes instead.
 `make` and `preview` check what they made, `animate check` what a model has.
 Each entry of `checks` has `check` (`jump`, `loop_gap`, `not_back`,
 `foot_slide`, `floor`, `lost_grip`, `left_behind`, `wrong_bend`, `past_range`,
-`frozen`, `out_of_view`, `crossing`), `t`, `frame`, `bone`, `amount` with its
-`unit`, and a `hint`. They are warnings, never an error: a door may well leave
+`bent_wrist`, `even_speed`, `frozen`, `out_of_view`, `crossing`), `t`, `frame`,
+`bone`, `amount` with its `unit`, and a `hint`. They are warnings, never an error: a door may well leave
 the picture. `animate check` reports `checked` (how many), `skipped` (layers and
 sequences without frames, which are not looked at), `sequences` (those with
 findings) and `notes` (`$includemodel` files not found). `crates/prybar-anim/README.md` has the thresholds.
