@@ -1,6 +1,6 @@
 use glam::{DQuat, DVec3};
 
-use super::Chain;
+use super::{Chain, Unfit};
 use crate::bake::plan::Plan;
 use crate::math::Rigid;
 
@@ -16,8 +16,8 @@ pub struct Moving {
     pub t: f64,
     /// Length of the last step.
     pub h: f64,
-    /// By how much its pins do not fit it.
-    pub short: f64,
+    /// Which of its pins do not fit it.
+    pub short: Unfit,
     /// How its first bone is turned from its own pose.
     pub turn: Option<DQuat>,
 }

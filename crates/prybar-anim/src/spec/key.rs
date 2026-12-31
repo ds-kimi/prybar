@@ -38,6 +38,14 @@ pub struct Turn {
     pub deg: f64,
 }
 
+/// A direction of a bone, and where that points.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Face {
+    pub axis: Axis,
+    pub to: Axis,
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Ease {

@@ -18,6 +18,7 @@ mod reach;
 mod settle;
 mod shape;
 mod stored;
+mod unseen;
 
 use glam::DQuat;
 use prybar_mdl::ir::{ModelIr, Pose};

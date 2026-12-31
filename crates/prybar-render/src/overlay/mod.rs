@@ -60,6 +60,7 @@ pub struct Overlay<'a> {
 pub fn draw(img: &mut Image, o: &Overlay) -> Vec<Spot> {
     let spots: Vec<Spot> = o.on.markers.iter().map(|m| spot::find(o, m, img)).collect();
     let mut c = Canvas::new(img, o.on.unit);
+    heading::bars(&mut c, o.cam);
     let mut labels = Labels::default();
     for (lines, bottom) in [(o.on.captions, false), (o.on.legend, true)] {
         let boxes = text::boxes(&c, lines, bottom);

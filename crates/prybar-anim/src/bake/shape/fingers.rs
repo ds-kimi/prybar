@@ -2,8 +2,9 @@ use glam::DQuat;
 use prybar_mdl::ir::ModelIr;
 use prybar_scene::pose::parent;
 
-use super::{curl, Fingers};
+use super::curl;
 use crate::bake::local::under_parents;
+use crate::bake::names::Names;
 use crate::bake::stored::moment;
 use crate::math::Rigid;
 use crate::rig::{bones, under, Role};
@@ -13,9 +14,14 @@ use crate::Error;
 /// Degrees a joint has to bend between open and closed to call it that.
 const LITTLE: f64 = 15.0;
 
-/// The finger bones below `hand`, or all bones there when none is known
-/// to be one.
-pub fn fingers(at: &str, ir: &ModelIr, hand: usize) -> Result<Fingers, Error> {
+/// The finger bones `h` is for: those below its hand, or all bones there
+/// when none is known to be one.
+pub fn fingers(
+    (at, h): (&str, &Hand),
+    ir: &ModelIr,
+    names: &Names<'_>,
+) -> Result<Vec<usize>, Error> {
+    let hand = names.bone(&format!("{at}.bone"), &h.bone)?;
     let parents = ir.bones.iter().enumerate().map(|(i, b)| parent(b, i));
     let parents: Vec<Option<usize>> = parents.collect();
     let info = bones::all(ir, &parents, None);
@@ -29,11 +35,21 @@ pub fn fingers(at: &str, ir: &ModelIr, hand: usize) -> Result<Fingers, Error> {
         let why = format!("nothing is below {:?} to shape", ir.bones[hand].name);
         return Err(Error::spec(at, why));
     }
-    Ok(Fingers {
-        hand,
-        bones,
-        points: Vec::new(),
-    })
+    if !h.only.is_empty() {
+        let tops = only((at, h), &bones, names)?;
+        bones.retain(|&b| tops.iter().any(|&t| b == t || under(b, t, &parents)));
+    }
+    Ok(bones)
+}
+
+/// The fingers `h` names, each one of `bones`.
+fn only((at, h): (&str, &Hand), bones: &[usize], names: &Names<'_>) -> Result<Vec<usize>, Error> {
+    let at = format!("{at}.only");
+    let one = |n: &String| {
+        let known = Some(names.bone(&at, n)?).filter(|i| bones.contains(i));
+        known.ok_or_else(|| Error::spec(&*at, format!("{n:?} is no finger of {:?}", h.bone)))
+    };
+    h.only.iter().map(one).collect()
 }
 
 /// How `h` turns `bones`; `None` leaves them to the base.

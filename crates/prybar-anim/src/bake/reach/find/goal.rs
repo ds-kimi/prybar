@@ -26,6 +26,7 @@ pub fn goal(
         on,
         place,
         by: r.by.unwrap_or_default().into(),
+        face: r.face.iter().map(|f| (f.axis.0, f.to.0)).collect(),
         turn: turns.fold(DQuat::IDENTITY, |all, one| one * all),
         point: r.point.unwrap_or_default().into(),
         through: r.through.iter().map(|&v| v.into()).collect(),

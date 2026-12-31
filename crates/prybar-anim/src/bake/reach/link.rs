@@ -1,6 +1,6 @@
 use super::find::held;
 use super::{Goal, Limb, Now, Place};
-use crate::math::Rigid;
+use crate::math::{faced, Rigid};
 
 impl Goal {
     /// The end of its limb, seen from what carries the goal.
@@ -20,7 +20,7 @@ impl Goal {
             Place::Then(_) => then,
             _ => here,
         };
-        let rot = (self.turn * place.rot).normalize();
+        let rot = (self.turn * faced(place.rot, &self.face)).normalize();
         let pos = match self.place {
             Place::At(v) => v - rot * self.point,
             _ => place.pos,

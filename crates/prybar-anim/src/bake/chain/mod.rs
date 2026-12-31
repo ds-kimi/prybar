@@ -17,7 +17,7 @@ mod taut;
 pub use find::all;
 pub use slip::slipped;
 pub use state::{Chains, Moving};
-pub use taut::taut;
+pub use taut::{taut, tauter, Unfit};
 
 use glam::DVec3;
 

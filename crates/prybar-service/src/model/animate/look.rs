@@ -47,6 +47,10 @@ pub fn beats(
 ) -> Result<Told> {
     let (mut ir, bones) = open_with(arg, bones)?;
     let mut shared = Shared::new(&ir, (arg, count(&bones)));
+    // What leads a loose group is told by the model's own sequences: a new
+    // one, counted among them, could make the magazine lead the gun.
+    let own = shared.whole(&ir);
+    let known = Known::new(&own);
     let mut name = name.unwrap_or("0").to_owned();
     for input in specs {
         let made = shared.add(&mut ir, &input.read()?);
@@ -57,9 +61,8 @@ pub fn beats(
         ir = shared.whole(&ir);
     }
     let seq = pick::sequence(&ir, Some(&name))?.unwrap_or(0);
-    let known = Known::new(&ir);
     let clip = clip(&ir, seq)?;
-    let info = &known.rig.sequences[seq];
+    let info = &prybar_anim::rig::describe(&ir, None).sequences[seq];
     Ok(Told {
         beats: beats::beats(&known, &clip, &info.name, &info.events),
         notes: shared.notes,

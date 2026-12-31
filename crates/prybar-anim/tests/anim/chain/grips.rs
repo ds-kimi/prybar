@@ -59,7 +59,11 @@ fn pins_too_close_are_told() {
          {\"bone\": \"rope3\", \"to\": \"model\", \"at\": [0, -12, 20]}, \
          {\"bone\": \"rope4\", \"to\": \"model\", \"at\": [1, -12, 20]}]}]",
     );
-    assert!(b.warnings[0].contains("1.00 units too far apart, or too close"));
+    let told = &b.warnings[0];
+    assert!(
+        told.contains("\"rope3\" and \"rope4\"") && told.contains("1.00 units too"),
+        "{told}"
+    );
     let end = path(&ir, &b, first + 4)[9].0;
     assert!(end.distance(Vec3::new(1.0, -12.0, 20.0)) < 0.01, "{end}");
 }

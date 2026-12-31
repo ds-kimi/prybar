@@ -1,22 +1,30 @@
 use glam::DVec3;
 
+use crate::bake::chain::Unfit;
 use crate::bake::reach::many;
 
 /// The part of its length a bone may be off before it is put right.
 const OFF: f64 = 0.001;
 
-/// Puts lengths right between the bones `held`, and says by how much the two
-/// that fit worst are too far apart or too close. Those stay on their pins.
-pub fn fit(at: &mut [DVec3], held: &[usize], long: &[f64]) -> f64 {
-    let mut worst = 0.0f64;
+/// Puts lengths right between the bones `held`, and says which two fit worst.
+/// Those stay on their pins.
+pub fn fit(at: &mut [DVec3], held: &[usize], long: &[f64]) -> Unfit {
+    let mut worst = Unfit::default();
     for w in held.windows(2) {
         let (at, long) = (&mut at[w[0]..=w[1]], &long[w[0]..w[1]]);
         let far = at[0].distance(at[at.len() - 1]);
         let all: f64 = long.iter().sum();
         let longest = long.iter().copied().fold(0.0, f64::max);
         // However the others fold, the longest one reaches past them.
-        let wrong = (far - all).max(2.0 * longest - all - far);
-        worst = worst.max(wrong);
+        let (apart, close) = (far - all, 2.0 * longest - all - far);
+        let wrong = apart.max(close);
+        if wrong > worst.by {
+            worst = Unfit {
+                by: wrong,
+                close: close > apart,
+                pins: [w[0], w[1]],
+            };
+        }
         if wrong < 0.0 && off(at, long) {
             between(at, long);
         }

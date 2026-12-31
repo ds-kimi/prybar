@@ -13,11 +13,10 @@ use super::key::Timed;
 use crate::math::{slerp, Rigid};
 use crate::spec::Ease;
 
-/// All shapes one hand takes, in order of time.
+/// All shapes one bone of a finger takes, in order of time.
 #[derive(Debug, Clone)]
-pub struct Fingers {
-    pub hand: usize,
-    pub bones: Vec<usize>,
+pub struct Finger {
+    pub bone: usize,
     pub points: Vec<Formed>,
 }
 
@@ -26,8 +25,10 @@ pub struct Formed {
     pub t: f64,
     pub ease: Ease,
     pub amount: f64,
-    /// The turn of each bone on its parent; none for the base pose.
-    pub turns: Option<Vec<DQuat>>,
+    /// Its turn on its parent; none for the base pose.
+    pub turn: Option<DQuat>,
+    /// Asked for the whole hand, so one for this finger goes before it.
+    pub whole: bool,
 }
 
 impl Timed for Formed {
@@ -36,20 +37,15 @@ impl Timed for Formed {
     }
 }
 
-impl Fingers {
-    /// Shapes the fingers in `local`, bones on their parents. Only turns:
-    /// their lengths are those of the base.
+impl Finger {
+    /// Shapes it in `local`, bones on their parents. Only turns: its length
+    /// is that of the base.
     pub fn shape(&self, local: &mut [Rigid], t: f64) {
         let Some((a, b, k)) = between(&self.points, t) else {
             return;
         };
-        for (n, &i) in self.bones.iter().enumerate() {
-            let own = local[i].rot;
-            let at = |f: &Formed| match &f.turns {
-                Some(turns) => slerp(own, turns[n], f.amount),
-                None => own,
-            };
-            local[i].rot = slerp(at(a), at(b), k);
-        }
+        let own = local[self.bone].rot;
+        let at = |f: &Formed| f.turn.map_or(own, |turn| slerp(own, turn, f.amount));
+        local[self.bone].rot = slerp(at(a), at(b), k);
     }
 }

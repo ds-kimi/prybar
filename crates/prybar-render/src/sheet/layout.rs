@@ -30,7 +30,10 @@ pub fn shot(o: &Options, i: u32, focus: Option<Vec3>) -> Shot {
     };
     // Wrapped first: at a huge yaw the step would be lost to rounding.
     let free = (wrap(wrap(o.yaw) + turn), o.pitch.clamp(-89.0, 89.0));
-    let (yaw, pitch) = angle.exact().map_or(free, |r| (r.1, r.2));
+    let (yaw, pitch) = match angle {
+        Angle::Eye(_) => (180.0, 0.0),
+        _ => angle.exact().map_or(free, |r| (r.1, r.2)),
+    };
     Shot {
         angle,
         yaw,

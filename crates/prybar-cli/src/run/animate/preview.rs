@@ -1,7 +1,7 @@
 use crate::cli::AnimatePreviewArgs;
 use crate::output::Output;
 use crate::run::scene;
-use prybar_service::model;
+use prybar_service::model::{self, Beside, Previewed};
 use prybar_service::Result;
 
 pub fn preview(a: &AnimatePreviewArgs, out: &Output) -> Result<u8> {
@@ -14,20 +14,34 @@ pub fn preview(a: &AnimatePreviewArgs, out: &Output) -> Result<u8> {
     out.progress(&format!("drawing {}", a.spec.display()));
     let bones = a.bones.clone().map(Into::into);
     let like = (&*a.like, bones.as_ref());
-    let done = model::preview(&a.spec.clone().into(), like, &opts, &a.out)?;
-    out.emit(&done, |d| {
-        let mut s = scene::text(&d.picture);
-        s += &super::text::notes(&d.made);
-        s += &d
-            .bones
-            .as_ref()
-            .map(super::bones::added)
-            .unwrap_or_default();
-        for n in &d.notes {
-            s += &format!("     note: {n}\n");
-        }
-        s += &super::look::findings(&d.made.checks);
-        s
+    let other = a.other.clone().map(|model| Beside {
+        model,
+        spec: a.other_spec.clone().map(Into::into),
     });
+    let done = model::preview(
+        &a.spec.clone().into(),
+        like,
+        (&opts, other.as_ref()),
+        &a.out,
+    )?;
+    out.emit(&done, text);
     Ok(0)
+}
+
+/// What to look at comes before the rest: the picture rarely shows it.
+fn text(d: &Previewed) -> String {
+    let mut s = scene::text(&d.picture);
+    for p in &d.problems {
+        s += &format!("     warn: {p}\n");
+    }
+    s += &super::text::motion(&d.made);
+    s += &d
+        .bones
+        .as_ref()
+        .map(super::bones::added)
+        .unwrap_or_default();
+    for n in &d.notes {
+        s += &format!("     note: {n}\n");
+    }
+    s
 }

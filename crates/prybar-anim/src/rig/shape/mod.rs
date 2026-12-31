@@ -1,5 +1,7 @@
-use super::length::{length, longest};
+mod length;
+
 use super::{under, BoneInfo, Role, Side};
+use length::{length, longest};
 
 /// Gives roles to hands and feet whose names say nothing: a hand is what
 /// three or more jointed fingers hang on, a foot ends one of two mirrored

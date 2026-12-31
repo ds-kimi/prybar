@@ -7,7 +7,7 @@ use crate::{Result, ServiceError};
 /// Puts a clip on the model `like`, checks and draws it.
 pub fn draw(clip: &mut GeneratedClip, like: &str, o: &RenderOptions) -> Result<()> {
     let spec = SpecInput::File(clip.spec.clone());
-    let (picture, mut made) = drawn(&[spec], (like, None), o)?;
+    let (picture, mut made) = drawn(&[spec], (like, None), (o, None))?;
     clip.made = made.sequences.pop();
     match picture {
         Ok(r) => clip.picture.iter().try_for_each(|to| save_png(to, &r.png)),

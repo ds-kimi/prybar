@@ -14,6 +14,8 @@ pub enum Angle {
     Bottom,
     /// In perspective, at the options' `yaw` and `pitch`.
     Free,
+    /// A view model as the player sees it, with this `ViewModelFOV`.
+    Eye(u8),
 }
 
 /// One side of an exact view: which model axis runs along it and its
@@ -28,6 +30,9 @@ pub struct Axis {
     /// Value at the right edge, or the top one.
     pub to: f32,
 }
+
+/// What Half-Life 2 weapons have.
+const EYE_FOV: u8 = 54;
 
 /// Name, yaw, pitch, and the unit vectors toward the eye, to the right
 /// and up. Right is where a person looking at the model would see it.
@@ -55,13 +60,16 @@ const ROWS: [(Angle, Row); 6] = [
 ];
 
 impl Angle {
-    /// `None` for [`Angle::Free`].
+    /// `None` for [`Angle::Free`] and [`Angle::Eye`].
     pub(crate) fn exact(self) -> Option<Row> {
         ROWS.iter().find(|(a, _)| *a == self).map(|(_, r)| *r)
     }
 
     pub fn name(self) -> &'static str {
-        self.exact().map_or("3d", |r| r.0)
+        match self {
+            Self::Eye(_) => "eye",
+            _ => self.exact().map_or("3d", |r| r.0),
+        }
     }
 }
 
@@ -77,10 +85,20 @@ impl FromStr for Angle {
             "y" => "+y",
             other => other,
         };
+        // `eye:62` for a weapon whose `ViewModelFOV` is 62.
+        let fov = match t.strip_prefix("eye") {
+            Some("") => Some(EYE_FOV),
+            rest => rest.and_then(|f| f.strip_prefix(':')?.parse().ok()),
+        };
         let found = ROWS.iter().find(|(_, r)| r.0 == t).map(|(a, _)| *a);
         found
             .or((t == "3d").then_some(Self::Free))
-            .ok_or_else(|| format!("View `{s}`: use +x, -x, +y, -y, top, bottom or 3d"))
+            .or(fov.filter(|f| (10..=120).contains(f)).map(Self::Eye))
+            .ok_or_else(|| {
+                format!(
+                    "View `{s}`: use +x, -x, +y, -y, top, bottom, 3d, eye or eye:<fov 10 to 120>"
+                )
+            })
     }
 }
 

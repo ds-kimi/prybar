@@ -1,4 +1,7 @@
+mod hidden;
 mod ticks;
+
+pub use hidden::hidden;
 
 use glam::{Mat4, Vec3};
 use prybar_scene::pose;

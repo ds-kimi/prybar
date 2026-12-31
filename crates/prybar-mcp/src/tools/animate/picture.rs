@@ -10,7 +10,7 @@ use std::path::PathBuf;
 pub fn drawn(w: &Work, o: &RenderOptions, told: &mut Value) -> Result<Result<Rendered>> {
     let bones = w.opts.bones.as_ref();
     if !w.specs.is_empty() {
-        let (r, made) = model::drawn(&w.specs, (&w.opts.like, bones), o)?;
+        let (r, made) = model::drawn(&w.specs, (&w.opts.like, bones), (o, w.other.as_ref()))?;
         merge(told, &made)?;
         return Ok(r);
     }

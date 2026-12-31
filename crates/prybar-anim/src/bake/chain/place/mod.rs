@@ -6,7 +6,7 @@ use glam::DVec3;
 
 use super::state::Moving;
 use super::step::Acts;
-use super::{Chain, Pin};
+use super::{Chain, Pin, Unfit};
 use crate::math::Rigid;
 
 /// Steps per second.
@@ -63,7 +63,7 @@ impl Chain {
             own,
             t,
             h: 1.0,
-            short: 0.0,
+            short: Unfit::default(),
             turn: None,
         }
     }

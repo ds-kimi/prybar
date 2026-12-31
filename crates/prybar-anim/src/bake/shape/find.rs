@@ -1,52 +1,68 @@
 use prybar_mdl::ir::ModelIr;
 
 use super::fingers::{fingers, turns};
-use super::{Fingers, Formed};
+use super::{Finger, Formed};
 use crate::bake::names::Names;
 use crate::bake::plan::inside;
 use crate::spec::{Ease, End};
 use crate::{Error, Spec};
 
-/// The hands a spec shapes.
+/// The fingers a spec shapes, bone by bone.
 pub fn all(
     spec: &Spec,
     (ir, seconds): (&ModelIr, f64),
     names: &Names<'_>,
     warnings: &mut Vec<String>,
-) -> Result<Vec<Fingers>, Error> {
-    let mut out: Vec<Fingers> = Vec::new();
+) -> Result<Vec<Finger>, Error> {
+    let mut out: Vec<Finger> = Vec::new();
     for (i, h) in spec.hand.iter().enumerate() {
         let at = format!("hand[{i}]");
-        let hand = names.bone(&format!("{at}.bone"), &h.bone)?;
         let t = inside(&format!("{at}.t"), h.t, seconds)?;
-        if !out.iter().any(|f| f.hand == hand) {
-            out.push(fingers(&at, ir, hand)?);
+        let bones = fingers((&at, h), ir, names)?;
+        let turns = turns((&at, h), ir, &bones, warnings)?;
+        for (n, &bone) in bones.iter().enumerate() {
+            let formed = Formed {
+                t,
+                ease: h.ease,
+                amount: h.amount.unwrap_or(1.0),
+                turn: turns.as_ref().map(|turns| turns[n]),
+                whole: h.only.is_empty(),
+            };
+            add(&mut out, bone, formed, &at)?;
         }
-        let Some(own) = out.iter_mut().find(|f| f.hand == hand) else {
-            continue;
-        };
-        if own.points.iter().any(|p| p.t == t) {
-            return Err(Error::spec(at, format!("already has a shape at {t} s")));
-        }
-        own.points.push(Formed {
-            t,
-            ease: h.ease,
-            amount: h.amount.unwrap_or(1.0),
-            turns: turns((&at, h), ir, &own.bones, warnings)?,
-        });
     }
     out.iter_mut().for_each(|f| close(f, spec, seconds));
     Ok(out)
 }
 
+/// At one time a shape for some fingers goes before one for the hand.
+fn add(all: &mut Vec<Finger>, bone: usize, new: Formed, at: &str) -> Result<(), Error> {
+    let Some(finger) = all.iter_mut().find(|f| f.bone == bone) else {
+        let points = vec![new];
+        all.push(Finger { bone, points });
+        return Ok(());
+    };
+    match finger.points.iter_mut().find(|p| p.t == new.t) {
+        Some(old) if old.whole == new.whole => {
+            let why = format!("already has a shape at {} s", new.t);
+            return Err(Error::spec(at, why));
+        }
+        Some(old) if old.whole => *old = new,
+        Some(_) => {}
+        None => finger.points.push(new),
+    }
+    Ok(())
+}
+
 /// Adds the ends nobody wrote, as for the keys of a bone.
-fn close(f: &mut Fingers, spec: &Spec, seconds: f64) {
+fn close(f: &mut Finger, spec: &Spec, seconds: f64) {
     f.points.sort_by(|a, b| a.t.total_cmp(&b.t));
     let base = |t| Formed {
         t,
         ease: Ease::InOut,
         amount: 0.0,
-        turns: None,
+        turn: None,
+        whole: true,
     };
     if f.points[0].t > 0.0 {
         f.points.insert(0, base(0.0));

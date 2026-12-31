@@ -15,6 +15,9 @@ pub struct Hand {
     /// How far from the base pose to the shape, 0 to 1. All of it when
     /// absent.
     pub amount: Option<f64>,
+    /// Finger bones this is for, with those below them. All when absent.
+    #[serde(default)]
+    pub only: Vec<String>,
     #[serde(default)]
     pub ease: Ease,
 }

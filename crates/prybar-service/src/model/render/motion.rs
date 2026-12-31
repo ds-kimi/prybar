@@ -1,6 +1,6 @@
 use super::{failure, mark, options, RenderOptions, Rendered};
-use crate::texture::{GltfTextures, Sources};
 use crate::{Result, ServiceError};
+use prybar_gltf::Textures;
 use prybar_render::{Film, Take};
 use std::path::PathBuf;
 
@@ -39,26 +39,18 @@ impl MotionOptions {
 }
 
 /// Renders `takes` of the model `arg` as `o.motion` asks.
-pub fn film(arg: &str, takes: &[Take], o: &RenderOptions, sources: &Sources) -> Result<Rendered> {
-    let usage = |m: &str| Err(ServiceError::Usage(m.into()));
-    let Some(first) = takes.first() else {
-        return usage("strip, trail, compare and gif need a sequence to show");
-    };
-    let m = &o.motion;
-    let over_time = m.strip.is_some() || m.gif.is_some() || !m.trails.is_empty();
-    if (m.from.is_some() || m.till.is_some()) && !over_time {
-        return usage("from and till go with strip, trail or gif");
-    }
-    let film = Film {
-        cells: m.strip,
-        from: m.from,
-        till: m.till,
-        trails: m.trails.clone(),
-        gif: m.gif.is_some(),
-    };
+pub fn film(
+    arg: &str,
+    takes: &[Take],
+    o: &RenderOptions,
+    tex: &mut dyn Textures,
+) -> Result<Rendered> {
+    let why = "strip, trail, compare and gif need a sequence to show";
+    let first = takes.first();
+    let first = first.ok_or_else(|| ServiceError::Usage(why.into()))?;
+    let film = asked(&o.motion)?;
     let opts = options::parsed(first.ir, o, None)?;
-    let mut tex = GltfTextures { sources };
-    let done = prybar_render::film(takes, &film, &opts, &mut tex).map_err(|e| failure(arg, e))?;
+    let done = prybar_render::film(takes, &film, &opts, tex).map_err(|e| failure(arg, e))?;
     let mut report = done.render.report;
     mark::qc(first.ir, &mut report.markers);
     let png = done.render.image.png();
@@ -66,5 +58,20 @@ pub fn film(arg: &str, takes: &[Take], o: &RenderOptions, sources: &Sources) -> 
         png: png.map_err(|e| ServiceError::invalid(arg, e))?,
         gif: done.gif,
         report,
+    })
+}
+
+fn asked(m: &MotionOptions) -> Result<Film> {
+    let over_time = m.strip.is_some() || m.gif.is_some() || !m.trails.is_empty();
+    if (m.from.is_some() || m.till.is_some()) && !over_time {
+        let why = "from and till go with strip, trail or gif";
+        return Err(ServiceError::Usage(why.into()));
+    }
+    Ok(Film {
+        cells: m.strip,
+        from: m.from,
+        till: m.till,
+        trails: m.trails.clone(),
+        gif: m.gif.is_some(),
     })
 }

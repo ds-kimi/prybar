@@ -30,7 +30,7 @@ pub struct LookArgs {
     /// (where a player model keeps its animations).
     #[arg(long)]
     pub no_includes: bool,
-    /// Exact views without perspective, comma separated: +x, -x, +y, -y (the side the camera is on), top, bottom; also 3d, quad (+x,-y,top,3d) and all (the six exact ones). In a strip each is a row.
+    /// Exact views without perspective, comma separated: +x, -x, +y, -y (the side the camera is on), top, bottom; also 3d, quad (+x,-y,top,3d) and all (the six exact ones). Also eye: a view model (v_...) as the player sees it, dark where a 16:9 screen ends; eye:62 for a ViewModelFOV other than 54. In a strip each is a row.
     #[arg(long, value_delimiter = ',', allow_hyphen_values = true)]
     pub view: Vec<String>,
     /// Positions to mark, comma separated: attachments, origin, bones, hitboxes, hull, eye, illum or all. A cross is in plain view, a hollow square is hidden behind or inside the model. Listed under `report.markers`.

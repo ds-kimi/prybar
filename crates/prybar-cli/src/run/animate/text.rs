@@ -41,8 +41,8 @@ fn sequence(s: &mut String, q: &SequenceMade) {
     }
 }
 
-/// How a motion file went on the model, and the warnings.
-pub fn notes(q: &SequenceMade) -> String {
+/// How a motion file went on the model.
+pub fn motion(q: &SequenceMade) -> String {
     let mut s = String::new();
     if let Some(m) = &q.source {
         let (bones, far, fast) = (m.bones.len(), m.travel, m.speed);
@@ -56,8 +56,11 @@ pub fn notes(q: &SequenceMade) -> String {
             }
         }
     }
-    for w in &q.warnings {
-        let _ = writeln!(s, "     warn: {w}");
-    }
     s
+}
+
+/// The same, and the warnings.
+pub fn notes(q: &SequenceMade) -> String {
+    let warn = |w: &String| format!("     warn: {w}\n");
+    motion(q) + &q.warnings.iter().map(warn).collect::<String>()
 }

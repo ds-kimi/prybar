@@ -1,4 +1,5 @@
 mod extent;
+mod eye;
 mod fit;
 mod project;
 
@@ -25,6 +26,8 @@ pub struct Camera {
     pub center: Vec3,
     /// Units across the picture at `center`.
     pub span: f32,
+    /// Share of the height that a wide screen shows; 1 is all of it.
+    pub seen: f32,
 }
 
 /// What a camera is asked to show.
@@ -46,9 +49,11 @@ pub struct Shot {
 impl Shot {
     /// Unit vectors (toward the eye, right, up).
     pub fn axes(&self) -> [Vec3; 3] {
-        self.angle
-            .exact()
-            .map_or_else(|| turned(self.yaw, self.pitch), |r| r.3)
+        match (self.angle, self.angle.exact()) {
+            (_, Some(row)) => row.3,
+            (Angle::Eye(_), _) => [Vec3::Y, Vec3::NEG_X, Vec3::Z],
+            _ => turned(self.yaw, self.pitch),
+        }
     }
 }
 
