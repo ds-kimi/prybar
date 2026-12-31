@@ -32,6 +32,8 @@ fn a_preview_is_a_strip_and_writes_no_model() {
         (&"nod".into(), &31.into())
     );
     assert!(std::fs::read(gif).unwrap().starts_with(b"GIF89a"));
+    let png = image::open(tmp.path().join("a.png")).unwrap().into_rgba8();
+    assert_eq!(png.pixels().next_back().unwrap().0, [176, 196, 222, 255]);
     let made = std::fs::read_dir(tmp.path().join("models"))
         .unwrap()
         .count();

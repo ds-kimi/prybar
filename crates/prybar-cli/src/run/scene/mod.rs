@@ -5,5 +5,5 @@ mod options;
 mod render;
 
 pub use measure::measure;
-pub use options::options;
+pub use options::{motion, options};
 pub use render::{render, text};

@@ -30,7 +30,9 @@ pub fn path(c: &mut Canvas, cam: &Camera, (i, t): (usize, &Trail), now: Option<f
         }
     }
     let mut dot = |p: Vec3, r: i32, fill| {
-        if let Some([x, y]) = at(p) {
+        // Far outside, a pixel is no longer a number to count with.
+        let near = |p: &[f32; 2]| p.iter().all(|v| (-side..2.0 * side).contains(v));
+        if let Some([x, y]) = at(p).filter(near) {
             let (x, y) = (x.floor() as i32, y.floor() as i32);
             c.rect((x - r - 1, y - r - 1), (2 * r + 3, 2 * r + 3), DARK);
             c.rect((x - r, y - r), (2 * r + 1, 2 * r + 1), fill);

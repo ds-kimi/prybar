@@ -200,7 +200,8 @@ model.
 - `--trail <bone, attachment or --mark>`: its path, with a tick at every even
   time: far apart is fast. Without `--strip` it is drawn once, on
   `--view quad` unless told otherwise, with the time at each tick; on a strip a
-  dot shows where it is. `report.trails` has `length`, `ticks` (time, place,
+  dot shows where it is. A `--mark name=x,y,z@bone` is at x,y,z at the first
+  moment shown and then goes with its bone. `report.trails` has `length`, `ticks` (time, place,
   units a second) and `fastest`.
 - `--compare <sequence>`: that one in the row above, at the same times. After
   its end the shorter one keeps its last frame and says `(over)`. In

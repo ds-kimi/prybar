@@ -67,7 +67,7 @@ pub enum Command {
     /// project (QC, SMD, VTA, VMT, VTF), and compile it with `--compile`.
     Import(ImportArgs),
     /// Render one model to a PNG without a GPU or window, or a sequence over time (`--strip`, `--trail`, `--gif`); missing materials show as a pink/black checker and are listed.
-    Render(RenderArgs),
+    Render(Box<RenderArgs>),
     /// Give positions as numbers: attachments, bones, any point, what is at a spot of a view, round openings such as muzzles.
     Measure(MeasureArgs),
     /// Make an animation for a model from a short JSON spec: keys, parts

@@ -31,31 +31,50 @@ pub fn milli(v: f32) -> f32 {
     ((f64::from(v) * 1e3).round() / 1e3) as f32
 }
 
-/// The events of `take` for each of `times`, those between them on the
-/// nearest.
-pub fn fired(take: &Take, clock: &Clock, times: &[f32], range: (f32, f32)) -> Vec<Vec<Fired>> {
-    let mut out = vec![Vec::new(); times.len()];
+/// Seconds an event stays written in a GIF, to be read.
+const READ: f32 = 0.4;
+
+/// The events of `take` with their times.
+fn listed(take: &Take, clock: &Clock) -> Vec<Fired> {
     let events = take.ir.sequences.get(take.sequence).map(|s| &s.events);
-    for e in events.into_iter().flatten() {
-        let t = e.cycle * clock.seconds();
-        let far = |i: &usize| (times[*i] - t).abs();
+    let one = |e: &prybar_mdl::ir::Event| {
+        let what = match (e.name.is_empty(), e.event) {
+            // `CL_EVENT_SOUND`: the sound says enough.
+            (true, 5004) if !e.options.is_empty() => String::new(),
+            (true, id) => id.to_string(),
+            _ => e.name.clone(),
+        };
+        Fired {
+            t: milli(e.cycle * clock.seconds()),
+            event: format!("{what} {}", e.options).trim().to_owned(),
+        }
+    };
+    let mut all: Vec<Fired> = events.into_iter().flatten().map(one).collect();
+    all.sort_by(|a, b| a.t.total_cmp(&b.t));
+    all
+}
+
+/// The events in `range` for each of `times`, those between two of them on
+/// the nearest.
+pub fn nearest(
+    (take, clock): (&Take, &Clock),
+    times: &[f32],
+    range: (f32, f32),
+) -> Vec<Vec<Fired>> {
+    let mut out = vec![Vec::new(); times.len()];
+    for e in listed(take, clock) {
+        let far = |i: &usize| (times[*i] - e.t).abs();
         let near = (0..times.len()).min_by(|a, b| far(a).total_cmp(&far(b)));
-        if let Some(i) = near.filter(|_| t >= range.0 - 0.01 && t <= range.1 + 0.01) {
-            let t = milli(t);
-            out[i].push(Fired { t, event: name(e) });
+        if let Some(i) = near.filter(|_| e.t >= range.0 - 0.01 && e.t <= range.1 + 0.01) {
+            out[i].push(e);
         }
     }
-    out.iter_mut()
-        .for_each(|e| e.sort_by(|a, b| a.t.total_cmp(&b.t)));
     out
 }
 
-fn name(e: &prybar_mdl::ir::Event) -> String {
-    let what = match e.name.is_empty() {
-        // `CL_EVENT_SOUND`: the sound says enough.
-        true if e.event == 5004 && !e.options.is_empty() => return e.options.clone(),
-        true => e.event.to_string(),
-        false => e.name.clone(),
-    };
-    format!("{what} {}", e.options).trim_end().to_owned()
+/// The events that fired just before `t`.
+pub fn recent((take, clock): (&Take, &Clock), t: f32) -> Vec<Fired> {
+    let mut all = listed(take, clock);
+    all.retain(|e| e.t <= t + 0.5 / clock.fps && e.t > t - READ);
+    all
 }

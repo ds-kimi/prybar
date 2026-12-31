@@ -50,16 +50,16 @@ pub fn gif(range: (f32, f32), clocks: &[Clock]) -> Vec<(f32, u16)> {
     let skip = (fps / GIF_FPS)
         .ceil()
         .max(((last - first + 1.0) / GIF_FRAMES).ceil());
-    let count = ((last - first) / skip).floor() as usize + 1;
-    let start = |i: usize| (i as f32 * skip / fps * 100.0).round();
-    let one = |i: usize| {
+    let count = ((last - first) / skip).ceil() as usize;
+    let mut shown: Vec<f32> = (0..count).map(|i| first + i as f32 * skip).collect();
+    // The last frame is always there, and the time it ends at closes the list.
+    shown.extend([last, last + 1.0]);
+    let start = |f: f32| ((f - first) / fps * 100.0).round();
+    let one = |two: &[f32]| {
         // The end stays for half a second before it starts again.
-        let hold = if i + 1 == count { 50.0 } else { 0.0 };
-        let delay = start(i + 1) - start(i) + hold;
-        (
-            (first + i as f32 * skip) / fps,
-            delay.clamp(2.0, 60000.0) as u16,
-        )
+        let hold = if two[0] == last { 50.0 } else { 0.0 };
+        let delay = start(two[1]) - start(two[0]) + hold;
+        (two[0] / fps, delay.clamp(2.0, 60000.0) as u16)
     };
-    (0..count).map(one).collect()
+    shown.windows(2).map(one).collect()
 }

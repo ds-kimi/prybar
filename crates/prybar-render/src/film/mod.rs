@@ -3,11 +3,11 @@
 //! in the picture moves in the model.
 
 mod captions;
-mod check;
 mod clock;
 mod event;
 mod framing;
 mod gif;
+mod held;
 mod plan;
 mod shoot;
 mod stage;
@@ -25,7 +25,8 @@ use crate::Render;
 /// More would be too small to read.
 pub const MAX_CELLS: u32 = 64;
 
-/// One sequence to show. The meshes drawn are the first take's.
+/// One sequence to show. The last take is the one asked for, whose meshes are
+/// drawn; those before it are there to compare.
 #[derive(Debug, Clone, Copy)]
 pub struct Take<'a> {
     pub ir: &'a ModelIr,

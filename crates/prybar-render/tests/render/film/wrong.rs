@@ -1,5 +1,5 @@
 use proptest::prelude::*;
-use prybar_render::{Film, Kind, Options};
+use prybar_render::{Angle, Film, Kind, Options};
 
 use super::{lift, shoot, strip};
 use crate::small;
@@ -49,6 +49,7 @@ fn float() -> impl Strategy<Value = f32> {
         Just(f32::NAN),
         Just(f32::INFINITY),
         Just(1e30),
+        Just(-1e30),
         Just(0.0)
     ]
 }
@@ -76,5 +77,6 @@ proptest! {
         let f = Film { cells, from, till, trails: vec!["root".into()], gif };
         let o = Options { show: vec![Kind::Bone], ..small() };
         let _ = shoot(&ir, &f, &o);
+        let _ = shoot(&ir, &f, &Options { views: vec![Angle::NegY], ..o });
     }
 }

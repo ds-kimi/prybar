@@ -41,7 +41,8 @@ fn marks_have_trails_and_bare_points_do_not() {
         ..side()
     };
     let r = shoot(&lift(), &trail("tip"), &o).unwrap();
-    assert_eq!(r.render.report.trails.len(), 1);
+    let t = &r.render.report.trails[0];
+    assert_eq!((t.length, t.ticks[10].position), (100.0, [5.0, 0.0, 110.0]));
     let e = shoot(&lift(), &trail("1,2,3"), &o).unwrap_err();
     assert!(e.contains("does not move"), "{e}");
     let e = shoot(&lift(), &trail("nope"), &o).unwrap_err();

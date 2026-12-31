@@ -36,7 +36,7 @@ pub struct LookArgs {
     /// Positions to mark, comma separated: attachments, origin, bones, hitboxes, hull, eye, illum or all. A cross is in plain view, a hollow square is hidden behind or inside the model. Listed under `report.markers`.
     #[arg(long, value_delimiter = ',')]
     pub show: Vec<String>,
-    /// Mark a point of your own, `[name=]x,y,z[:aim][@bone]` in model units. Repeat for several.
+    /// Mark a point of your own, `[name=]x,y,z[:aim][@bone]` in model units. Over time one with a bone is there at the first moment and goes with it. Repeat for several.
     #[arg(long, allow_hyphen_values = true)]
     pub mark: Vec<String>,
     /// Numbered unit grid on the exact views (`--view quad` when none is given).

@@ -1,12 +1,13 @@
 mod ticks;
 
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 use prybar_scene::pose;
 use serde::Serialize;
 
 use super::clock::Clock;
+use super::held::Held;
 use super::{times, Take};
-use crate::marker::{self, Focus, Mark};
+use crate::marker::{self, Focus};
 
 /// The path of one bone, attachment or mark, in model space.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -52,7 +53,7 @@ impl Trail {
 /// The trails of every take.
 pub fn all(
     (takes, clocks): (&[Take], &[Clock]),
-    (names, marks): (&[String], &[Mark]),
+    (names, marks): (&[String], &Held),
     range: (f32, f32),
 ) -> Result<Vec<Vec<Trail>>, String> {
     let one = |(take, clock): (&Take, &Clock), name: &String| {
@@ -73,9 +74,14 @@ pub fn all(
 }
 
 /// Where `focus` is at `frame`.
-pub fn place(take: &Take, frame: f32, (marks, focus): (&[Mark], &Focus)) -> Result<Vec3, String> {
-    let locals = pose::sample(take.ir, take.sequence, frame).unwrap_or_default();
-    let world = pose::compose(&take.ir.bones, &locals);
-    let (_, at, _) = marker::resolve(take.ir, &world, (&[], marks, Some(focus)))?;
+pub fn place(take: &Take, frame: f32, (marks, focus): (&Held, &Focus)) -> Result<Vec3, String> {
+    let world = world(take, frame);
+    let (_, at, _) = marker::resolve(take.ir, &world, (&[], &marks.at(&world), Some(focus)))?;
     Ok(at.unwrap_or_default())
+}
+
+/// The bones at `frame`, bone space to model space.
+pub fn world(take: &Take, frame: f32) -> Vec<Mat4> {
+    let locals = pose::sample(take.ir, take.sequence, frame).unwrap_or_default();
+    pose::compose(&take.ir.bones, &locals)
 }

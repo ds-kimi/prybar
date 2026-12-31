@@ -2,6 +2,7 @@ use glam::Vec3;
 use prybar_scene::mesh::{Bounds, Scene, STRIDE};
 
 use super::clock::Clock;
+use super::held::Held;
 use super::{trail, Take, Trail};
 use crate::camera::{extent, Camera, Shot};
 use crate::marker::Focus;
@@ -49,17 +50,12 @@ fn middle(vertices: &[f32], mut s: Shot) -> Option<Vec3> {
 /// focus is the middle of where it goes.
 pub fn outer(
     (takes, clocks): (&[Take], &[Clock]),
-    scene: &Scene,
+    (scene, marks): (&Scene, &Held),
     o: &Options,
     times: &[f32],
 ) -> Result<(Vec<Shot>, Vec<f32>), String> {
-    let mut path = Vec::new();
-    for t in times {
-        if let Some(f) = &o.focus {
-            let p = trail::place(&takes[0], clocks[0].frame(*t), (&o.marks, f))?;
-            path.extend([p.x, p.y, p.z, 0.0, 0.0, 0.0, 0.0, 0.0]);
-        }
-    }
+    let path = path((takes, clocks), marks, (o.focus.as_ref(), times))?;
+    let all = takes.iter().zip(clocks);
     let focus = match &o.focus {
         Some(Focus::Point(p)) => Some(Vec3::from(*p)),
         Some(_) => Some(Vec3::from(Bounds::of(&path).center())),
@@ -69,11 +65,30 @@ pub fn outer(
         .map(|i| sheet::shot(o, i, focus))
         .collect();
     let mut out = Vec::new();
-    for (take, clock) in takes.iter().zip(clocks) {
+    for (take, clock) in all {
         for t in times {
             let at = (Some(take.sequence), clock.frame(*t));
             extent(&pose::posed(take.ir, scene, at)?.vertices, &shots, &mut out);
         }
     }
     Ok((shots, out))
+}
+
+/// Where `focus` goes in every take, laid out as vertices.
+fn path(
+    (takes, clocks): (&[Take], &[Clock]),
+    marks: &Held,
+    (focus, times): (Option<&Focus>, &[f32]),
+) -> Result<Vec<f32>, String> {
+    let mut path = Vec::new();
+    let Some(focus) = focus else {
+        return Ok(path);
+    };
+    for (take, clock) in takes.iter().zip(clocks) {
+        for t in times {
+            let p = trail::place(take, clock.frame(*t), (marks, focus))?;
+            path.extend([p.x, p.y, p.z, 0.0, 0.0, 0.0, 0.0, 0.0]);
+        }
+    }
+    Ok(path)
 }

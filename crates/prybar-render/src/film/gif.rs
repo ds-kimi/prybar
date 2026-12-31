@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use color_quant::NeuQuant;
 use gif::{Encoder, Frame, Repeat};
 
-use super::stage::{layout, Stage};
+use super::stage::{layout, Kind, Stage};
 use crate::Image;
 
 /// Pixels across the whole picture, and one cell of it.
@@ -18,7 +18,7 @@ const SAMPLES: usize = 5;
 pub fn gif(stage: &Stage, times: &[(f32, u16)]) -> Result<Vec<u8>, String> {
     let (cols, rows) = layout(1, stage.takes.len() * stage.views.len());
     let side = (WIDTH / cols).min(CELL).min(stage.opts.size);
-    let draw = |t: f32| Ok::<_, String>(solid(stage.sheet(&[t], side, false)?.image));
+    let draw = |t: f32| Ok::<_, String>(solid(stage.sheet(&[t], side, Kind::Frame)?.image));
     let mut some = Vec::new();
     for i in 0..SAMPLES {
         some.extend(draw(times[(times.len() - 1) * i / (SAMPLES - 1)].0)?);

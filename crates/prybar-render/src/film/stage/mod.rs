@@ -6,6 +6,7 @@ mod draw;
 use prybar_scene::mesh::Scene;
 
 use super::clock::Clock;
+use super::held::Held;
 use super::{Take, Trail};
 use crate::camera::{Camera, Shot};
 use crate::marker::Marker;
@@ -20,6 +21,7 @@ pub struct Stage<'a> {
     pub takes: &'a [Take<'a>],
     pub clocks: &'a [Clock],
     pub opts: &'a Options,
+    pub marks: &'a Held,
     pub views: Vec<(Shot, Camera)>,
     /// For each take.
     pub trails: Vec<Vec<Trail>>,
@@ -27,11 +29,22 @@ pub struct Stage<'a> {
     pub range: (f32, f32),
 }
 
+/// What a sheet is for.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Kind {
+    /// One moment: times along the trails, no events.
+    Still,
+    /// Cells side by side, with the events nearest to each.
+    Strip,
+    /// One picture of a GIF, with the events that just fired.
+    Frame,
+}
+
 /// Moments of a film as one picture.
 pub struct Sheet<'a> {
     pub image: Image,
     pub views: Vec<View>,
-    /// Those of the first cell.
+    /// Those of the first cell of the take asked for.
     pub markers: Vec<Marker>,
     pub note: Option<String>,
     times: &'a [f32],

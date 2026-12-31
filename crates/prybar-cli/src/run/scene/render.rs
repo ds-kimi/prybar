@@ -1,4 +1,4 @@
-use super::options::options;
+use super::options::{motion, options};
 use crate::cli::RenderArgs;
 use crate::output::Output;
 use prybar_service::model::{self, RenderedFile, Trail};
@@ -7,7 +7,7 @@ use std::fmt::Write;
 
 pub fn render(a: &RenderArgs, out: &Output) -> Result<u8> {
     crate::run::png_out(&a.out)?;
-    let mut opts = options(&a.look, &a.motion)?;
+    let mut opts = options(&a.look, motion(&a.motion)?)?;
     (opts.sequence, opts.frame) = (a.sequence.clone(), a.frame);
     opts.grid = a.grid;
     out.progress(&format!("rendering {}", a.model));

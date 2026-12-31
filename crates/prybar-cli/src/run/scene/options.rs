@@ -2,8 +2,7 @@ use crate::cli::{LookArgs, MotionArgs};
 use prybar_service::model::{self, MotionOptions, RenderOptions};
 use prybar_service::{Result, ServiceError};
 
-pub fn options(a: &LookArgs, m: &MotionArgs) -> Result<RenderOptions> {
-    let motion = motion(m)?;
+pub fn options(a: &LookArgs, motion: MotionOptions) -> Result<RenderOptions> {
     let mut opts = RenderOptions {
         with: a.with.clone(),
         size: a.size.unwrap_or(motion.size()),
@@ -31,7 +30,7 @@ pub fn options(a: &LookArgs, m: &MotionArgs) -> Result<RenderOptions> {
     Ok(opts)
 }
 
-fn motion(m: &MotionArgs) -> Result<MotionOptions> {
+pub fn motion(m: &MotionArgs) -> Result<MotionOptions> {
     let other = |g: &&std::path::PathBuf| {
         let gif = |e: &std::ffi::OsStr| e.eq_ignore_ascii_case("gif");
         !g.extension().is_some_and(gif)
