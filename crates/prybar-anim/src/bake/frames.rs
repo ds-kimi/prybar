@@ -1,4 +1,4 @@
-use super::chain::{Chains, Moving};
+use super::chain::{slipped, Chains, Moving};
 use super::finish::further;
 use super::hold::Holds;
 use super::key::Around;
@@ -6,6 +6,7 @@ use super::local::on_parents;
 use super::plan::Plan;
 use crate::math::Rigid;
 use crate::Error;
+use glam::DVec3;
 use prybar_scene::pose::parent;
 
 /// Every bone in the model at one time, with and without its keys, and
@@ -14,6 +15,9 @@ pub struct Placed {
     pub carried: Vec<Rigid>,
     pub world: Vec<Rigid>,
     pub base: Vec<Rigid>,
+    /// How far keys took bones of a chain, or what those hang on, from where
+    /// their neighbors have them.
+    pub slip: Vec<DVec3>,
     /// `world` without any limb bent.
     pub own: Vec<Rigid>,
     /// How far the end of each limb is from where it is wanted.
@@ -29,7 +33,7 @@ impl Placed {
         if let Some((l, off)) = holds.limbs.place(plan, i, (world, &self.base), t) {
             self.missed[l] = off;
         }
-        if let Some((c, now)) = holds.chains.place(&plan.chains, i, world, t) {
+        if let Some((c, now)) = holds.chains.place(&plan.chains, i, (world, &self.slip), t) {
             self.chains[c] = Some(now);
         }
     }
@@ -94,12 +98,12 @@ pub fn place(plan: &Plan<'_>, holds: &Holds, t: f64) -> Placed {
     let mut local = plan.base.at(t, plan.length.seconds);
     let base = on_parents(plan.bones, &local);
     plan.hands.iter().for_each(|h| h.shape(&mut local, t));
-    let empty = vec![Rigid::IDENTITY; base.len()];
     let mut now = Placed {
-        carried: empty.clone(),
-        world: empty.clone(),
+        carried: base.clone(),
+        world: base.clone(),
+        slip: vec![DVec3::ZERO; base.len()],
+        own: base.clone(),
         base,
-        own: empty,
         missed: vec![0.0; plan.limbs.len()],
         chains: holds.chains.now.clone(),
     };
@@ -111,9 +115,10 @@ pub fn place(plan: &Plan<'_>, holds: &Holds, t: f64) -> Placed {
         now.carried[i] = held.unwrap_or_else(|| parent.then(local[i]));
         let around = Around::new(now.carried[i], parent, world);
         now.world[i] = around.keyed(&plan.tracks[i], t);
-        let world = &mut now.world;
-        let closing = plan.closing.iter();
-        closing.for_each(|c| c.close((plan, holds), i, world, t));
+        slipped(&mut now, (plan, holds), i);
+        if let Some(c) = &plan.closing {
+            c.close((plan, holds), i, &mut now.world, t);
+        }
         now.own[i] = now.world[i];
         now.bend((plan, holds), i, t);
     }

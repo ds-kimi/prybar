@@ -1,3 +1,4 @@
+mod line;
 mod rest;
 mod turn;
 
@@ -18,12 +19,13 @@ impl Chain {
     /// are by themselves, where it is. Gives its new state.
     pub fn place(
         &self,
-        world: &mut [Rigid],
+        (world, slip): (&mut [Rigid], &[DVec3]),
         (was, taken): (Option<&Moving>, &[Option<DVec3>]),
         t: f64,
     ) -> Moving {
         let mut next = self.next(world, taken, t);
-        let long: Vec<f64> = next.own.windows(2).map(|w| w[0].distance(w[1])).collect();
+        let line = self.line(&mut next.own, slip);
+        let long: Vec<f64> = line.iter().map(|l| l.length()).collect();
         let rest = was.is_none().then(|| self.rest(&next, &long)).flatten();
         let mut now = was.cloned().unwrap_or_else(|| Moving {
             t: t - rest.map_or(0.0, |r| r.long),
@@ -31,15 +33,16 @@ impl Chain {
         });
         if rest.is_some() {
             // Made straight up it would stand on its end for ever.
-            let lean = |(i, p): (usize, &mut DVec3)| p.x += LEAN * i as f64;
-            now.at.iter_mut().enumerate().for_each(lean);
+            (0..now.at.len()).for_each(|i| now.at[i].x += LEAN * i as f64);
         }
         self.go(&mut now, &next, &long, rest.map(|r| r.drag));
+        let (at, short) = self.exact(&now.at, &next.pins, &long);
         if was.is_none() {
+            // Lengths put right later would count as speed.
+            now.at = if rest.is_some() { now.at } else { at.clone() };
             now.before.clone_from(&now.at);
         }
-        let (at, short) = self.exact(&now.at, &next.pins, &long);
-        next.turn = Some(self.turn(world, &next.own, &at, now.turn));
+        next.turn = Some(self.turn(world, &line, &at, now.turn));
         (next.at, next.before) = (now.at, now.before);
         (next.h, next.short) = (now.h, short);
         next
