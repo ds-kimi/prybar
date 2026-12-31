@@ -52,7 +52,8 @@ pub struct SequenceMade {
     /// What looks wrong in the motion, measured against the model's own.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub checks: Vec<Finding>,
-    /// The sequence and its animation in the QC.
+    /// The sequence and its animation in the QC. Not for a picture.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub qc_lines: Vec<String>,
 }
 

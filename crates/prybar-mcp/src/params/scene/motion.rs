@@ -1,7 +1,8 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-/// The sequence over time, seen by one camera that does not move.
+// Not a doc comment, as for `LookArgs`.
+// The sequence over time, seen by one camera that does not move.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 pub struct MotionArgs {
     /// Show this many moments (1 to 64) at even times in one picture, each with its time, frame and the events that fire near it. 8 to 16 can be read well.

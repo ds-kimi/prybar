@@ -1,7 +1,8 @@
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-/// How to look at a model, for every tool that draws one.
+// Not a doc comment: it would become the description of what flattens it.
+// How to look at a model, for every tool that draws one.
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct LookArgs {
     /// Absolute folder searched before the model's own tree and the games, e.g. the `out` of apply_skins: previews or lists files that are not packed yet (origin `override`).
