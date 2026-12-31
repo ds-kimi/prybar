@@ -17,9 +17,7 @@ pub fn preview(a: &AnimatePreviewArgs, out: &Output) -> Result<u8> {
     let done = model::preview(&a.spec.clone().into(), like, &opts, &a.out)?;
     out.emit(&done, |d| {
         let mut s = scene::text(&d.picture);
-        for w in &d.made.warnings {
-            s += &format!("     warn: {w}\n");
-        }
+        s += &super::text::notes(&d.made);
         s += &d
             .bones
             .as_ref()

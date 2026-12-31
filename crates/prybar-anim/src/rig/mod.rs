@@ -5,7 +5,7 @@ mod held;
 mod length;
 mod limbs;
 mod motion;
-mod name;
+pub(crate) mod name;
 pub(crate) mod poses;
 mod sequences;
 mod shape;

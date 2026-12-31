@@ -17,5 +17,6 @@ pub mod tools;
 pub mod workshop;
 
 pub use error::{ExitCode, ServiceError};
+pub use prybar_io::is_local;
 
 pub type Result<T> = std::result::Result<T, ServiceError>;

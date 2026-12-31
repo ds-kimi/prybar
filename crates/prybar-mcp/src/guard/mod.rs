@@ -23,23 +23,12 @@ pub fn absolute(field: &str, value: &str) -> Result<PathBuf> {
             "{field}: expected a path of 1 to {MAX_PATH_BYTES} bytes"
         )));
     }
-    if !Path::new(value).is_absolute() || !local(Path::new(value)) {
+    if !Path::new(value).is_absolute() || !prybar_service::is_local(Path::new(value)) {
         return Err(ServiceError::Usage(format!(
             "{field}: `{value}` is not an absolute local path"
         )));
     }
     Ok(PathBuf::from(value))
-}
-
-/// Windows UNC and device paths are refused: opening `\\host\share`
-/// sends the user's NTLM credentials to that host, and an agent can be
-/// talked into passing one. Only drive-letter paths are local.
-fn local(path: &Path) -> bool {
-    use std::path::{Component, Prefix};
-    match path.components().next() {
-        Some(Component::Prefix(p)) => matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)),
-        _ => !cfg!(windows),
-    }
 }
 
 /// Model arguments may carry `package:inner` or wildcards; only the start

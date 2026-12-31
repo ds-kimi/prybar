@@ -141,6 +141,9 @@ Format of the message: `<input>: <detail>`.
 | `The model has N <what>, Source allows M. ...` / `The skeleton has N bones, Source allows 128. ...` / `... more than 65535 vertices ...` | a studiomdl limit: follow the advice in the message in Blender (fewer bones or materials, split the object) |
 | `spec: ...`, `keys[2].bone: the model has no bone "X". ...`, `follow[0].till: ...` (`animate`, `animate_model`) | the place in the spec and what is wrong with it, often with the nearest valid name: fix that field. Bone names: `animate rig` / `describe_rig`; the format: `animate schema` / `what: "format"` |
 | `bones[0].take[1]: no vertex is that. ...` / `bones[0].name: there is a bone "X" already` (`--bones`, MCP `bones`) | the place in the file of new bones: `animate bones <mdl>` / `what: "pieces"` lists pieces and materials; in one entry of `take` everything must be true, entries add up |
+| `base.bvh: no joint is known to be "X": name it in "map" ...` | the names in the motion file say nothing: `"map": {"joint": "bone"}` for the pelvis, thighs, calves and feet it lists |
+| `base.bvh: with no joint turned the skeleton of the file does not stand upright ...` | export it with a T-pose as its rest (Kimodo: `--bvh_standard_tpose`) |
+| `base.bvh: the model has no pelvis and two legs ...` | a view model, a prop or a creature: a motion file needs a body; use `keys`, `reach`, `chain` |
 | `bones[0]: what it takes has no length that way, ...` | a row (`chain`) along an `axis` in which the mesh is flat: leave `axis` out |
 | `The spec is over 16 MiB` / `The model has N bones, at most 128 can be animated` | limits of `animate` |
 | `skin.json: <file>: path leaves the work folder` | a hand-edited `skin.json` names a file outside the work folder; `skin status`/`apply` refuse it. Extract again |

@@ -22,9 +22,11 @@ mod stored;
 use glam::DQuat;
 use prybar_mdl::ir::{ModelIr, Pose};
 
-use crate::{math::Rigid, Error, Spec, MAX_BONES};
-use local::under_parents;
+use crate::{math::Rigid, Error, Source, Spec, MAX_BONES};
+pub(crate) use local::under_parents;
+pub(crate) use names::Names;
 use plan::Plan;
+pub(crate) use reach::{rides, two};
 
 /// An animation ready to be written, as a sequence of the model.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -37,6 +39,8 @@ pub struct Baked {
     pub frames: Vec<Vec<Pose>>,
     /// What is likely not meant, for whoever wrote the spec.
     pub warnings: Vec<String>,
+    /// What became of the skeleton when the base is a BVH file.
+    pub source: Option<Source>,
 }
 
 impl Baked {
@@ -66,6 +70,7 @@ pub fn bake(ir: &ModelIr, spec: &Spec) -> Result<Baked, Error> {
         looping: spec.looping,
         frames: rounded(&own),
         warnings: plan.warnings,
+        source: plan.base.source(plan.length.seconds),
     })
 }
 

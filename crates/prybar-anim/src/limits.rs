@@ -16,6 +16,8 @@ pub const MAX_PINS: usize = 64;
 /// Places one move goes through.
 pub const MAX_THROUGH: usize = 64;
 pub const MAX_EVENTS: usize = 256;
+/// Joints of a BVH file.
+pub const MAX_JOINTS: usize = 512;
 /// Short names for bones.
 pub const MAX_NAMES: usize = 256;
 /// The viewport, the renderer and the exports read no more of a sequence.

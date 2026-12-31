@@ -178,6 +178,10 @@ bones move when. `animate schema` prints the format;
    keeps it planted), `hand` shapes the fingers, `chain` lets
    ropes and tails hang and swing. `animate preview spec.json --like gun.mdl
    -o look.png`, and look at it.
+   A person that waves or walks starts from a motion file: `"base": {"bvh":
+   "wave.bvh"}` puts a BVH file on any body with two legs; the path counts from
+   the folder of the spec, and `source` in the report has `bones`, `still`,
+   `unused`, `travel` and `speed`.
 3. `animate make spec.json --like gun.mdl -o work`: QC and SMDs in
    `work/gun/`, all other sequences as they were. `--compile -g <game>` runs
    studiomdl, `--glb` adds the model as glTF for Blender.

@@ -2,15 +2,16 @@
 //! worked out by `prybar-anim`; what is read and written is here.
 
 mod boned;
+mod input;
 mod lines;
 mod look;
 mod made;
 mod make;
 mod parts;
 mod preview;
-mod read;
 mod shared;
 
+pub use input::SpecInput;
 pub use look::{beats, checked, Checked, Found, Told};
 pub use made::{AnimateOptions, Animated, SequenceMade};
 pub use make::make;
@@ -21,7 +22,6 @@ pub use prybar_anim::bones::Added as AddedBones;
 pub use prybar_anim::check::Finding;
 pub use prybar_anim::rig::Rig;
 pub use prybar_anim::spec::SCHEMA as ANIMATE_SCHEMA;
-pub use read::SpecInput;
 
 use super::include;
 use super::render::{games, pick};

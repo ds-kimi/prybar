@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// Names Windows maps to devices whatever the extension: writing
 /// `con.lua` opens the console instead of a file.
@@ -51,5 +51,18 @@ pub fn safe_name(text: &str, fallback: &str) -> String {
     match portable(trimmed) && !trimmed.is_empty() {
         true => trimmed.to_string(),
         false => fallback.to_string(),
+    }
+}
+
+/// Whether `path` stays on this computer. Windows UNC and device paths do
+/// not: opening `\\host\share` sends the user's NTLM credentials to that
+/// host, and an agent or a file can be made to name one.
+pub fn is_local(path: &Path) -> bool {
+    use std::path::Prefix;
+    match path.components().next() {
+        Some(Component::Prefix(p)) => matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)),
+        // `\??\UNC\host` has a root and no prefix to Rust.
+        Some(Component::RootDir) => !cfg!(windows),
+        _ => true,
     }
 }

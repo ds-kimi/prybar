@@ -1,3 +1,6 @@
+#[cfg(test)]
+mod tests;
+
 use crate::model::include::merge;
 use crate::model::render::games;
 use crate::texture::Sources;
@@ -37,13 +40,16 @@ impl Shared {
     }
 
     /// Bakes `spec` and adds it to `ir`. A base may also be a sequence an
-    /// earlier spec added.
-    pub fn add(&self, ir: &mut ModelIr, spec: &Spec) -> Result<(Baked, Delivered), Error> {
+    /// earlier spec added, and so may what a hand is shaped like.
+    pub fn add(&mut self, ir: &mut ModelIr, spec: &Spec) -> Result<(Baked, Delivered), Error> {
         let base = spec.base.as_ref().map(|b| b.sequence.as_str());
         let own = |n: &str| ir.sequences.iter().any(|s| s.name.eq_ignore_ascii_case(n));
         let from = self.all.as_ref().filter(|_| !base.is_none_or(own));
         let baked = prybar_anim::bake(from.unwrap_or(ir), spec).map_err(|e| self.why(e))?;
         let done = prybar_anim::deliver((ir, self.all.as_ref()), spec, &baked)?;
+        if let Some(all) = &mut self.all {
+            prybar_anim::deliver((all, None), spec, &baked)?;
+        }
         Ok((baked, done))
     }
 
