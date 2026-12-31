@@ -1,4 +1,4 @@
-use super::{mark, pick};
+use super::{mark, pick, MotionOptions};
 use crate::Result;
 use prybar_mdl::ir::ModelIr;
 use prybar_render::{Background, Options};
@@ -52,6 +52,8 @@ pub struct RenderOptions {
     /// Do not look for `sequence` in the model's `$includemodel` files
     /// (`--no-includes`); by default a sequence the model lacks is.
     pub no_includes: bool,
+    /// Shows the sequence over time.
+    pub motion: MotionOptions,
 }
 
 impl Default for RenderOptions {
@@ -78,6 +80,7 @@ impl Default for RenderOptions {
             marks: Vec::new(),
             ruler: false,
             no_includes: false,
+            motion: MotionOptions::default(),
         }
     }
 }
@@ -89,6 +92,7 @@ impl RenderOptions {
         self.ruler
             || self.slice.is_some()
             || self.plain
+            || self.motion.any()
             || ![&self.views, &self.show, &self.marks]
                 .iter()
                 .all(|v| v.is_empty())
@@ -98,7 +102,9 @@ impl RenderOptions {
 /// The renderer's options, every name looked up in the model.
 pub fn parsed(ir: &ModelIr, o: &RenderOptions, sequence: Option<usize>) -> Result<Options> {
     let quad = ["quad".to_owned()];
-    let views = match o.ruler && o.views.is_empty() && o.grid <= 1 {
+    // A path is read off exact views, where nothing is foreshortened twice.
+    let path = !o.motion.trails.is_empty() && o.motion.strip.is_none();
+    let views = match (o.ruler || path) && o.views.is_empty() && o.grid <= 1 {
         true => &quad[..],
         false => &o.views,
     };

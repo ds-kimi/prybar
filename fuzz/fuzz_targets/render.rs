@@ -1,7 +1,9 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use prybar_render::{measure, render, Angle, Kind, Measure, NoTextures, Options};
+use prybar_render::{
+    film, measure, render, Angle, Film, Kind, Measure, NoTextures, Options, Take,
+};
 
 // Input: two little-endian u32 lengths, then the MDL, VVD and VTX bytes
 // back to back, as for the glTF target; small images keep runs fast.
@@ -37,6 +39,14 @@ fuzz_target!(|data: &[u8]| {
         ..Options::default()
     };
     let _ = render(&ir, &opts, &mut NoTextures);
+    let show = Film {
+        cells: Some(3),
+        trails: ir.bones.first().map(|b| b.name.clone()).into_iter().collect(),
+        gif: ir.sequences.len() % 2 == 1,
+        ..Film::default()
+    };
+    let take = Take { ir: &ir, sequence: 0, name: "a" };
+    let _ = film(&[take], &show, &opts, &mut NoTextures);
     let ask = Measure {
         show: Kind::ALL.to_vec(),
         points: "a=1,2,3".parse().into_iter().collect(),

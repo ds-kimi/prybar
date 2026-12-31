@@ -1,3 +1,4 @@
+mod preview;
 mod text;
 
 use crate::cli::{AnimateArgs, AnimateCommand, AnimateMakeArgs, AnimateRigArgs};
@@ -9,6 +10,7 @@ pub fn animate(a: &AnimateArgs, out: &Output) -> Result<u8> {
     match &a.command {
         AnimateCommand::Rig(a) => rig(a, out),
         AnimateCommand::Make(a) => make(a, out),
+        AnimateCommand::Preview(a) => preview::preview(a, out),
         AnimateCommand::Schema => {
             let schema = serde_json::from_str::<serde_json::Value>(model::ANIMATE_SCHEMA);
             let schema = schema.map_err(|e| ServiceError::invalid("schema", e))?;

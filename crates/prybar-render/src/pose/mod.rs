@@ -2,7 +2,7 @@ mod bind;
 mod cause;
 
 use bind::bind_world;
-use cause::cause;
+pub use cause::cause;
 use glam::Mat4;
 use prybar_mdl::ir::ModelIr;
 use prybar_scene::mesh::Scene;

@@ -3,14 +3,13 @@
 mod cell;
 mod layout;
 
-pub use cell::SPOTS_UP_TO;
-pub use layout::{cells, columns};
+pub use cell::{aim, one, SPOTS_UP_TO};
+pub use layout::{cells, columns, shot};
 
-use cell::one;
 use glam::Vec3;
-use layout::shot;
 
 use crate::marker::Marker;
+use crate::overlay::{heading, On, WHITE};
 use crate::raster::Mesh;
 use crate::report::View;
 use crate::surface::Surfaces;
@@ -34,13 +33,17 @@ pub fn draw(
     let mut views = Vec::new();
     for i in 0..count {
         let shot = shot(o, i, points.1);
-        let (img, mut view) = one(mesh, surfaces, (&shot, o), (cell, points.0))?;
+        let cam = aim(mesh.vertices, &shot)?;
+        let named = (!o.views.is_empty()).then(|| (heading(&cam, shot.angle.name()), WHITE));
+        let on = On {
+            markers: points.0,
+            captions: named.as_slice(),
+            ..On::default()
+        };
+        let (img, mut view) = one(mesh, surfaces, (&cam, &shot, o), (cell, on))?;
         let (x, y) = ((i % cols) * cell, (i / cols) * cell);
         sheet.blit(&img, x, y);
-        (view.x, view.y) = (x, y);
-        for s in &mut view.spots {
-            (s.x, s.y) = (s.x + x as f32, s.y + y as f32);
-        }
+        view.place(x, y);
         views.push(view);
     }
     Ok((sheet, views))

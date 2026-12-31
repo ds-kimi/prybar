@@ -2,9 +2,12 @@ use super::canvas::Canvas;
 use super::font;
 
 const PLATE: [u8; 4] = [16, 16, 16, 205];
-const WHITE: [u8; 4] = [255, 255, 255, 255];
+pub const WHITE: [u8; 4] = [255, 255, 255, 255];
 /// Longer names are cut; the report has them whole.
-const MAX_CHARS: usize = 28;
+pub const MAX_CHARS: usize = 28;
+
+/// A line of text and its color.
+pub type Caption = (String, [u8; 4]);
 
 /// Width and height with the plate's border.
 pub fn size(c: &Canvas, s: &str) -> (i32, i32) {
@@ -27,13 +30,21 @@ pub fn write(c: &mut Canvas, (x, y): (i32, i32), s: &str, color: [u8; 4]) {
     }
 }
 
-/// The view's caption in the top-left corner.
-pub fn title(c: &mut Canvas, s: &str) {
-    write(c, (0, 0), s, WHITE);
+/// The captions below each other in the left corner, at the bottom or top.
+pub fn captions(c: &mut Canvas, all: &[Caption], bottom: bool) {
+    for ((s, color), at) in all.iter().zip(boxes(c, all, bottom)) {
+        write(c, (at[0], at[1]), s, *color);
+    }
 }
 
-/// The room it takes, kept free of ruler numbers and labels.
-pub fn title_box(c: &Canvas, s: &str) -> [i32; 4] {
-    let (w, h) = size(c, s);
-    [0, 0, w, h]
+/// The room each takes, kept free of ruler numbers and labels.
+pub fn boxes(c: &Canvas, all: &[Caption], bottom: bool) -> Vec<[i32; 4]> {
+    let high = size(c, "").1 * all.len() as i32;
+    let mut top = if bottom { c.side - high } else { 0 };
+    let one = |(s, _): &Caption| {
+        let (w, h) = size(c, s);
+        top += h;
+        [0, top - h, w, top]
+    };
+    all.iter().map(one).collect()
 }
