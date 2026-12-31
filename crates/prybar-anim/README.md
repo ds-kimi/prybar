@@ -65,7 +65,7 @@ A key:
 | `point` | What of the bone gets to `at`, in its own axes: the tip of a blade. |
 | `through` | Places on the way to `at`, in the same axes: one smooth curve from the key before, at even speed but for `ease`. |
 | `in` | Whose axes: `model`, `parent` or a bone. The bone's own when absent. |
-| `ease` | How it gets here from the key before: `linear`, `in`, `out`, `inout` (default), `hold` (waits, then jumps), `snap` (fast, slightly too far, back). |
+| `ease` | How it gets here from the key before: `linear`, `in`, `out`, `inout` (default), `hold` (waits, then jumps), `snap` (fast, slightly too far, back), or a curve `[x1, y1, x2, y2]`: two handles as in CSS, x (0 to 1) is time, y (-3 to 4) the way. The same in a reach and a hand shape. |
 
 Amounts count from the pose the bone would have without keys, not from the
 key before: to stay somewhere, repeat the key. A bone starts without any
@@ -182,6 +182,8 @@ model's own sequences, so a model with few of them gets fewer checks.
 | `left_behind` | a loose part stays in the air while its group moves away |
 | `wrong_bend` | an elbow or knee bends against its usual way |
 | `past_range` | a joint of a body is 75 degrees from every pose of 10 or more sequences |
+| `bent_wrist` | a hand is twisted from its usual turn and bent, together past what a wrist can (90 degrees of the one or 70 of the other, as sides of a square), for 0.4 s and 1.5 times longer than in any of 3 or more sequences |
+| `even_speed` | something turns 400 degrees in 0.3 s or more with no frame under 80 % of its top speed, or 170 degrees in 0.35 s with none under 92 %. Not in a loop, not for what falls |
 | `frozen` | nothing moves (made clips only) |
 | `out_of_view` | what a view model holds leaves the picture and stays out for 0.3 s |
 | `crossing` | a finger joint is 0.6 units deeper in the box around a held part than in any sequence |
@@ -190,6 +192,11 @@ They were set on the sequences of real models: of the 377 of one character that
 are no layers 21 have a finding (poses put in a row, falls and throws, feet
 that do slide, a hand that ends elsewhere); of the 7 of a pistol 2, for a slide
 and a hammer that end where they did not start.
+
+`bent_wrist` and `even_speed` were set on 1290 sequences of 53 models: 4 and 4
+have one (a body that spins as it dies, two reloads that work with a wrung
+wrist). There is no check for parts that all start and stop together: in 19 of
+25 stock reloads both hands do start within a frame.
 
 ## New bones
 

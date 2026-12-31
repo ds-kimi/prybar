@@ -13,7 +13,8 @@ use crate::{
     Error, MAX_CHAINS, MAX_FOLLOWS, MAX_FPS, MAX_HANDS, MAX_KEYS, MAX_NAMES, MAX_REACHES,
     MAX_SECONDS,
 };
-use number::{name, within};
+use number::name;
+pub(super) use number::within;
 
 /// The length of each list, what is allowed and its name.
 pub fn counts(lists: &[(usize, usize, &str)]) -> Result<(), Error> {

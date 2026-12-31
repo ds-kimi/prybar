@@ -2,6 +2,8 @@ mod loose;
 
 pub(crate) use loose::{carriers, loose, Loose};
 
+use std::sync::OnceLock;
+
 use prybar_mdl::ir::ModelIr;
 use prybar_scene::pose::parent;
 
@@ -16,6 +18,9 @@ pub struct Known<'a> {
     pub rig: Rig,
     pub(crate) parents: Vec<Option<usize>>,
     pub(crate) shown: Shown,
+    /// For each sequence and limb, the seconds it holds a wrist wrung. Only
+    /// made when a clip asks for it.
+    pub(crate) wrung: OnceLock<Vec<Vec<f64>>>,
 }
 
 impl<'a> Known<'a> {
@@ -26,6 +31,7 @@ impl<'a> Known<'a> {
                 .map(|(i, b)| parent(b, i))
                 .collect(),
             shown: Shown::new(ir),
+            wrung: OnceLock::new(),
             ir,
         }
     }

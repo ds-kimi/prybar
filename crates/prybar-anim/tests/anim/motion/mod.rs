@@ -2,6 +2,7 @@
 
 mod base;
 mod circle;
+mod curve;
 mod ends;
 mod follow;
 mod keys;

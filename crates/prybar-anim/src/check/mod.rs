@@ -4,6 +4,7 @@
 
 mod deep;
 mod ends;
+mod even;
 mod feet;
 mod floor;
 mod grip;
@@ -52,6 +53,10 @@ pub enum Check {
     WrongBend,
     /// Turned further than in any sequence of the model.
     PastRange,
+    /// A wrist twisted and bent for longer than in any sequence.
+    BentWrist,
+    /// A long turn at one speed.
+    EvenSpeed,
     /// Nothing moves.
     Frozen,
     /// A view model leaves the picture.
@@ -76,6 +81,8 @@ pub fn check(k: &Known, clip: &Clip, own: Option<usize>) -> Vec<Finding> {
         grip::left,
         joint::bend,
         joint::range,
+        joint::wrist,
+        even::even,
         still::frozen,
         view::out,
         deep::crossing,

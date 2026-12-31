@@ -15,6 +15,7 @@ pub fn check(spec: &Spec) -> Result<(), Error> {
 
 fn key(at: &str, k: &Key) -> Result<(), Error> {
     time(&format!("{at}.t"), k.t)?;
+    k.ease.check(at)?;
     name(&format!("{at}.bone"), &k.bone)?;
     k.space
         .as_deref()

@@ -17,6 +17,12 @@ impl Time {
         }
     }
 
+    /// Seconds of each step from `a` to `b`.
+    pub(super) fn steps(&self, a: usize, b: usize) -> Vec<f64> {
+        let at = |f: usize| (f * self.step).min(self.last) as f64 / self.fps;
+        (a..b).map(|f| at(f + 1) - at(f)).collect()
+    }
+
     pub(super) fn span(&self, a: usize, b: usize) -> Span {
         let frames = [a, b].map(|f| (f * self.step).min(self.last));
         let [from, till] = frames.map(|f| round(f as f64 / self.fps, 1e3));
