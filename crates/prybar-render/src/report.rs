@@ -6,7 +6,7 @@ use crate::film::{Moment, Trail};
 use crate::marker::Marker;
 use crate::overlay::Spot;
 use crate::surface::Surfaces;
-use crate::view::{Angle, Axis};
+use crate::view::Axis;
 use crate::{Options, MAX_GRID, MAX_SIZE, MIN_SIZE};
 
 /// What a render drew and what it could not find, for people and agents.
@@ -142,7 +142,7 @@ fn views(o: &Options) -> Result<(), String> {
     if o.slice.is_some_and(|s| s.is_nan() || s.abs() > 1e7) {
         return Err("Slice must be a finite number of units".into());
     }
-    if o.ruler && o.views.iter().all(|a| *a == Angle::Free) {
+    if o.ruler && o.views.iter().all(|a| a.exact().is_none()) {
         return Err(
             "Ruler needs an exact view (+x, -x, +y, -y, top, bottom): perspective has no single scale".into(),
         );

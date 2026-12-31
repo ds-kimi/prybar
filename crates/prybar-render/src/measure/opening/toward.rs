@@ -24,9 +24,10 @@ impl FromStr for Toward {
                 "Openings: 3d is no direction; use +x, -x, +y, -y, top, bottom or an attachment"
                     .into(),
             ),
-            Ok(a) => Ok(Self::View(a)),
-            Err(_) if !s.trim().is_empty() => Ok(Self::Along(s.trim().to_owned())),
-            Err(e) => Err(e),
+            Ok(a) if a.exact().is_some() => Ok(Self::View(a)),
+            Err(e) if s.trim().is_empty() => Err(e),
+            // `eye` is no direction either, but attachments are called that.
+            _ => Ok(Self::Along(s.trim().to_owned())),
         }
     }
 }

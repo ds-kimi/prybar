@@ -78,6 +78,15 @@ pub struct AnimatePreviewArgs {
     /// bones`, and `bones` in `prybar animate schema`).
     #[arg(long)]
     pub bones: Option<PathBuf>,
+    /// A second model in the same picture, in the same place: the rope in
+    /// the hands, the weapon in the fist. Its bones are called `other:...`.
+    /// Without `--other-spec` those with the names of bones of `--like` go
+    /// with them, as the game puts a weapon in a hand.
+    #[arg(long, conflicts_with = "compare")]
+    pub other: Option<String>,
+    /// What the second model does meanwhile, a spec for it.
+    #[arg(long, requires = "other")]
+    pub other_spec: Option<PathBuf>,
     /// PNG file to write; parent folders are created.
     #[arg(long, short)]
     pub out: PathBuf,

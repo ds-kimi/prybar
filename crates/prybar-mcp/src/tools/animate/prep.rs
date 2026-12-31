@@ -1,8 +1,8 @@
-use super::given::bones;
+use super::given::{bones, other};
 use crate::guard;
 use crate::params::{AnimateArgs, AnimatePreviewArgs};
 use crate::tools::scene::{fits, motion, options};
-use prybar_service::model::{AnimateOptions, RenderOptions, SpecInput, PREVIEW_CELLS};
+use prybar_service::model::{AnimateOptions, Beside, RenderOptions, SpecInput, PREVIEW_CELLS};
 use prybar_service::{Result, ServiceError};
 use std::path::PathBuf;
 
@@ -15,6 +15,8 @@ pub struct Work {
     /// How to draw it, and where to write that besides sending it.
     pub picture: Option<(RenderOptions, Option<PathBuf>)>,
     pub beats: bool,
+    /// A second model in the picture.
+    pub other: Option<Beside>,
 }
 
 pub fn prepared(a: &AnimateArgs) -> Result<Work> {
@@ -39,6 +41,7 @@ pub fn prepared(a: &AnimateArgs) -> Result<Work> {
         },
         picture: preview.map(picture).transpose()?,
         beats: a.beats,
+        other: a.other.as_ref().map(other).transpose()?,
     })
 }
 
@@ -52,10 +55,15 @@ fn check(a: &AnimateArgs) -> Result<()> {
     if a.compile && a.game.is_none() {
         return usage("game: needed for compile, see games_list");
     }
+    if a.other.is_some() && a.out.is_some() && a.preview.is_none() {
+        return usage("other: is only for the picture, so give preview too");
+    }
     let still = a.bones.is_some() && a.specs.is_empty() && a.spec_files.is_empty();
     let moves = a.preview.as_ref().map(|p| motion(&p.motion)).transpose()?;
-    if still && (a.beats || moves.is_some_and(|m| m.any())) {
-        return usage("specs: bones alone do not move, so there is no strip, trail, gif or beats");
+    if still && (a.beats || a.other.is_some() || moves.is_some_and(|m| m.any())) {
+        return usage(
+            "specs: bones alone do not move, so there is no strip, trail, gif, beats or other",
+        );
     }
     Ok(())
 }

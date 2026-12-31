@@ -1,6 +1,6 @@
 use super::number::{name, time, vector, within};
 use crate::spec::{Hand, Like, Reach, Shape, Spec};
-use crate::{Error, MAX_FRAMES, MAX_NUMBER};
+use crate::{Error, MAX_BONES, MAX_FRAMES, MAX_NUMBER};
 
 pub fn check(spec: &Spec) -> Result<(), Error> {
     for (i, r) in spec.reach.iter().enumerate() {
@@ -23,6 +23,7 @@ fn reach(at: &str, r: &Reach) -> Result<(), Error> {
         return Err(Error::spec(at, why));
     }
     super::lists::turns(at, &r.turn)?;
+    super::face::check(at, &r.face)?;
     super::lists::way(at, r.point, &r.through)?;
     r.at.map_or(Ok(()), |v| vector(&format!("{at}.at"), v))?;
     within(&format!("{at}.roll"), r.roll, -360.0, 360.0)?;
@@ -44,6 +45,9 @@ fn reach(at: &str, r: &Reach) -> Result<(), Error> {
 fn hand(at: &str, h: &Hand) -> Result<(), Error> {
     time(&format!("{at}.t"), h.t)?;
     name(&format!("{at}.bone"), &h.bone)?;
+    let only = h.only.iter();
+    only.take(MAX_BONES)
+        .try_for_each(|n| name(&format!("{at}.only"), n))?;
     h.amount
         .map_or(Ok(()), |a| within(&format!("{at}.amount"), a, 0.0, 1.0))?;
     match &h.shape {

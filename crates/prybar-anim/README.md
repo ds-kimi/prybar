@@ -50,7 +50,7 @@ Unknown fields are errors.
 | `follow` | `bones` go where `to` goes (a bone, or `model` to stay in place), `from` / `till` in seconds. They keep the place they have when it starts (from 0: the place the base has them in, even if a key moves `to` at once) and stay where they are when it stops, so nothing jumps. Of two at once the later counts. `"keep": "motion"` lets their own motion in the base go on; `seat` is the time in which they slide to where the base has them on `to`. |
 | `keys` | `t`, `bone`, and at least one of `turn`, `move`, `at`. |
 | `reach` | Ends of limbs that go to a place while the bones above bend, see below. |
-| `hand` | `t`, `bone`, `shape`, `amount`, `ease`: the fingers below `bone`. The shape is `open`, `fist` (the straightest and the most bent hand of all sequences of the model), `base`, or one moment: `{"sequence": "reload", "frame": 35}`, or `t` in seconds. `amount`, 0 to 1, is how far from the base pose. |
+| `hand` | `t`, `bone`, `shape`, `amount`, `ease`: the fingers below `bone`. The shape is `open`, `fist` (the straightest and the most bent hand of all sequences of the model), `base`, or one moment: `{"sequence": "reload", "frame": 35}`, or `t` in seconds. `amount`, 0 to 1, is how far from the base pose. `only` names the finger bones it is for, with those below them: `fist` for the hand and at the same time `open` for `only` the index is a hand that points. |
 | `chain` | Bones in a row that hang and swing, see below. |
 | `events` | `t` and one of `sound` (a sound script name), `name` (`muzzle_flash`, `eject_brass` or an `AE_...` name) or `id` (a number); the last two take `options`. Absent: those of the replaced sequence stay. |
 | `activity`, `fade_in`, `fade_out` | As in a QC. Absent: as in the replaced sequence, else none, 0.2 and 0.2. |
@@ -82,6 +82,7 @@ rest moves (a planted foot); with `to` it stays on that (a hand on a gun):
 | `at` | The place, in the axes of `to`. |
 | `like` | Instead: the place and direction it has on `to` in `{"sequence", "frame"}` (or `"t"`), or where it was at `{"t": 0.5}` of this animation. |
 | `move`, `turn` | On from there, or from where it is, in the axes of `to`. |
+| `face` | How it is turned: `[{"axis": "x", "to": "-y"}, {"axis": "-y", "to": "z"}]`, this axis of the bone goes that way in the axes of `to`. The first is exact, the second as near as can be. `turn` goes on from there. The rig tells the `fingers` and `palm` of a hand in its own axes. |
 | `point`, `through` | As for a key. |
 | `roll` | Degrees the elbow or knee turns around the line from the first bone to the end. |
 | `from`, `blend`, `ease` | It is there at `from` (default 0) and sets out `blend` seconds before (0.15), but not before the last goal was reached. |
@@ -100,7 +101,7 @@ to the next is the most, or what they have in their own pose.
 | Field | Meaning |
 |---|---|
 | `bones`, or `from` and `to` | The row, in order; or its ends when each is the parent of the next. |
-| `pins` | What does not hang free: `bone`; `to` (a bone or `model`) and `at` in its axes, or without `at` where it is when taken; without `to` its own pose and keys. `from`, `till`; `blend` (0.1): seconds to come to `at`. Absent: the first bone in its own pose. |
+| `pins` | What does not hang free: `bone`; `to` (a bone or `model`) and `at` in its axes, or without `at` where it is when taken; without `to` its own pose and keys, along with which it is taken. `from`, `till`; `blend` (0.1): seconds to come to `at`. Absent: the first bone in its own pose. |
 | `gravity` | 1 is the game's (600 units/s²). Default 1, or 0 with a `stiffness`. |
 | `stiffness` | 0, a rope, to 1, a rod: springs back to its own pose, the tip last. That makes a tail lag behind the body. |
 | `damping` | 0 to 1, default 0.1: how soon it comes to rest. |

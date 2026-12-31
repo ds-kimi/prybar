@@ -55,7 +55,8 @@ pub fn render(arg: &str, o: &RenderOptions) -> Result<Rendered> {
             let other = (o.motion.compare.as_deref(), o.no_includes);
             let (other, more) = seq::resolve(&mut ir, other, &sources)?;
             notes.extend(more);
-            film(arg, &takes(&ir, [other, sequence]), o, &sources)?
+            let mut tex = GltfTextures { sources: &sources };
+            film(arg, &takes(&ir, [other, sequence]), o, &mut tex)?
         }
         false => still(arg, &ir, (o, sequence), &sources)?,
     };

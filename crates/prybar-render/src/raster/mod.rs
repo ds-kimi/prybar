@@ -5,6 +5,7 @@
 
 mod coverage;
 mod pixel;
+mod project;
 mod queue;
 mod target;
 mod triangle;

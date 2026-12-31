@@ -1,6 +1,7 @@
 use prybar_mdl::ir::ModelIr;
 use serde::Serialize;
 
+use super::palm::{palm, Palm};
 use super::{under, BoneInfo, Role, Side};
 
 /// Two bones that bend at a joint and what is at their end.
@@ -14,6 +15,10 @@ pub struct Limb {
     pub twist: Vec<String>,
     /// How far the end can be from where the limb starts.
     pub reach: f64,
+    /// Where the fingers and the palm of a hand point, in its own axes: what
+    /// to give `face` of a reach.
+    #[serde(flatten, skip_serializing_if = "Option::is_none")]
+    pub palm: Option<Palm>,
 }
 
 pub fn all(ir: &ModelIr, bones: &[BoneInfo], parents: &[Option<usize>]) -> Vec<Limb> {
@@ -69,5 +74,6 @@ fn limb(name: String, end: usize, bones: &[BoneInfo], parents: &[Option<usize>])
         bones: [upper, lower, end].map(|i| bones[i].name.clone()),
         twist: turns.map(|i| bones[i].name.clone()).collect(),
         reach: (reach * 1e3).round() / 1e3,
+        palm: palm(bones, end, parents),
     })
 }

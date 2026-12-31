@@ -1,6 +1,7 @@
 mod bones;
 mod generate;
 mod make;
+mod pair;
 mod preview;
 mod rig;
 

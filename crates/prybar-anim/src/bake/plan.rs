@@ -7,7 +7,8 @@ use super::key::{tracks, Track};
 use super::names::Names;
 use super::reach::{self, Limb};
 use super::settle::Closing;
-use super::shape::{self, Fingers};
+use super::shape::{self, Finger};
+use super::unseen::unseen;
 use crate::spec::End;
 use crate::{Error, Spec, MAX_FPS, MAX_FRAMES, MAX_SECONDS};
 
@@ -21,7 +22,7 @@ pub struct Plan<'a> {
     pub tracks: Vec<Track>,
     pub taken: Vec<Taken>,
     pub limbs: Vec<Limb>,
-    pub hands: Vec<Fingers>,
+    pub hands: Vec<Finger>,
     pub chains: Vec<Chain>,
     /// What the end lacks, once that is known.
     pub closing: Option<Closing>,
@@ -47,6 +48,7 @@ impl<'a> Plan<'a> {
             .travels()
             .into_iter()
             .chain(driven(&ir.bones, &tracks))
+            .chain(unseen(ir, spec, &names, &tracks))
             .collect();
         let model = (ir, &base, length.seconds);
         let limbs = reach::all(spec, model, &names)?;

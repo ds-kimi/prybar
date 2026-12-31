@@ -2,7 +2,9 @@ use glam::{Mat4, Vec3};
 use prybar_scene::mesh::{Bounds, STRIDE};
 
 use super::extent::slope;
+use super::eye::eye;
 use super::{Camera, Shot};
+use crate::view::Angle;
 
 /// Vertical field of view: narrow enough that models keep their
 /// proportions, wide enough to still read as a perspective.
@@ -36,6 +38,9 @@ pub fn fit(vertices: &[f32], shot: &Shot) -> Option<Camera> {
         .or(shot.middle)
         .unwrap_or(Vec3::from(bounds.center()));
     let r = reach(vertices, center, axes)?;
+    if let Angle::Eye(fov) = shot.angle {
+        return Some(eye(shot, fov));
+    }
     let depth = (r.near - r.far).max(1e-3);
     let dist = r.dist.max(r.near + depth * 0.05).max(depth * 0.05);
     let near = match shot.slice {
@@ -72,6 +77,7 @@ fn aimed(
         exact,
         center,
         span,
+        seen: 1.0,
     }
 }
 

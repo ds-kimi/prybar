@@ -59,7 +59,30 @@ fn pins_too_close_are_told() {
          {\"bone\": \"rope3\", \"to\": \"model\", \"at\": [0, -12, 20]}, \
          {\"bone\": \"rope4\", \"to\": \"model\", \"at\": [1, -12, 20]}]}]",
     );
-    assert!(b.warnings[0].contains("1.00 units too far apart, or too close"));
+    let told = &b.warnings[0];
+    assert!(
+        told.contains("\"rope3\" and \"rope4\"") && told.contains("1.00 units too"),
+        "{told}"
+    );
     let end = path(&ir, &b, first + 4)[9].0;
     assert!(end.distance(Vec3::new(1.0, -12.0, 20.0)) < 0.01, "{end}");
+}
+
+/// Almost straight, with 0.02 units to spare: what is pinned is on its pins
+/// all the same, and fits.
+#[test]
+fn a_row_almost_straight_is_on_its_pins() {
+    let (ir, first) = rope(16);
+    let b = made(
+        &ir,
+        "\"seconds\": 0.5, \"chain\": [{\"from\": \"rope0\", \"to\": \"rope15\", \"pins\": [\
+         {\"bone\": \"rope0\"}, \
+         {\"bone\": \"rope14\", \"to\": \"model\", \"at\": [27.98, -12, 10]}, \
+         {\"bone\": \"rope15\", \"to\": \"model\", \"at\": [29.98, -12, 10]}]}]",
+    );
+    assert!(b.warnings.is_empty(), "{:?}", b.warnings);
+    for (i, x) in [(14, 27.98), (15, 29.98)] {
+        let at = path(&ir, &b, first + i)[9].0;
+        assert!(at.distance(Vec3::new(x, -12.0, 10.0)) < 1e-3, "{at}");
+    }
 }

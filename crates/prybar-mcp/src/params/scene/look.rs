@@ -23,7 +23,7 @@ pub struct LookArgs {
     /// Look for a sequence the model lacks in its `$includemodel` files, where a player model keeps its animations (e.g. `idle_all_01`, `run_all_01`). Default true.
     #[serde(default = "crate::params::yes")]
     pub with_includes: bool,
-    /// Views by name instead of `grid`, one cell each. Exact ones have no perspective, so units read off them are right at any depth: `+x`, `-x`, `+y`, `-y` (the side the camera is on), `top`, `bottom`. Also `3d` (at `yaw`/`pitch`), `quad` (+x, -y, top, 3d) and `all` (the six exact ones). At most 16. In a strip each is a row.
+    /// Views by name instead of `grid`, one cell each. Exact ones have no perspective, so units read off them are right at any depth: `+x`, `-x`, `+y`, `-y` (the side the camera is on), `top`, `bottom`. Also `3d` (at `yaw`/`pitch`), `quad` (+x, -y, top, 3d) and `all` (the six exact ones). Also `eye`: a view model (`v_...`) as the player sees it, dark where a 16:9 screen ends; `eye:62` for a `ViewModelFOV` other than 54. At most 16. In a strip each is a row.
     #[serde(default)]
     pub views: Vec<String>,
     /// Positions to mark on the picture and list in `report.markers`: `attachments`, `origin`, `bones`, `hitboxes`, `hull`, `eye`, `illum` or `all`.

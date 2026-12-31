@@ -1,5 +1,6 @@
 //! Sequences over time: which moments, one camera, paths, the GIF.
 
+mod between;
 mod compare;
 mod moving;
 mod strip;

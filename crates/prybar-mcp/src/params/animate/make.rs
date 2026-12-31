@@ -37,6 +37,8 @@ pub struct AnimateArgs {
     /// Also return the last sequence as a table, like describe_rig with `what: "beats"`.
     #[serde(default)]
     pub beats: bool,
+    /// A second model in the same picture, in the same place: the rope in the hands, the weapon in the fist. Give each its own call to write it.
+    pub other: Option<OtherArgs>,
     /// How to draw it; `{}` is a strip of 12 moments. Without `out` there is always a picture, with `out` only when this is given.
     pub preview: Option<PreviewArgs>,
 }
@@ -49,4 +51,12 @@ pub struct PreviewArgs {
     pub look: LookArgs,
     #[serde(flatten)]
     pub motion: MotionArgs,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct OtherArgs {
+    /// An absolute path to a `.mdl` file, or `<absolute package path>:<inner path>`. Its bones are called `other:...` in the picture.
+    pub model: String,
+    /// What it does meanwhile: a spec for it, with the same `seconds`. Without one its bones with the names of bones of `model` go with them, as the game puts a weapon in a hand.
+    pub spec: Option<Map<String, Value>>,
 }

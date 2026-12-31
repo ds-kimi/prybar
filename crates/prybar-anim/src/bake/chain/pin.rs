@@ -11,10 +11,12 @@ impl Pin {
     }
 
     /// Where it wants its bone at `t`. `own` is where the bone is by
-    /// itself, `taken` where it was when it was taken, on what holds it.
+    /// itself, `taken` is what [`Pin::takes`] gave when it was taken.
     pub fn wants(&self, own: DVec3, taken: DVec3, world: &[Rigid], t: f64) -> DVec3 {
         let on = |to| held(to, world);
-        let taken = self.to.map_or(taken, |to| on(to).pos + on(to).rot * taken);
+        let taken = self
+            .to
+            .map_or(own + taken, |to| on(to).pos + on(to).rot * taken);
         let goal = match (self.to, self.at) {
             (Some(to), Some(at)) => on(to).pos + on(to).rot * at,
             (Some(_), None) => return taken,
@@ -27,9 +29,10 @@ impl Pin {
         taken.lerp(goal, eased(Ease::InOut, (t - self.from) / self.blend))
     }
 
-    /// `pos` on what holds it.
-    pub fn takes(&self, pos: DVec3, world: &[Rigid]) -> DVec3 {
-        self.to.map_or(pos, |to| {
+    /// `pos` on what holds it. Without that, how far it is from `own`: a bone
+    /// that moves by itself is taken along, not kept back.
+    pub fn takes(&self, pos: DVec3, own: DVec3, world: &[Rigid]) -> DVec3 {
+        self.to.map_or(pos - own, |to| {
             let on = held(to, world);
             on.rot.conjugate() * (pos - on.pos)
         })

@@ -86,7 +86,8 @@ impl Holds {
         self.limbs.change(plan, (&placed.world, &placed.own), t);
         // They go on from here, not from the frame before.
         self.chains.now = placed.chains;
-        self.chains.change(&plan.chains, &placed.world, t);
+        self.chains
+            .change(&plan.chains, (&placed.world, &placed.own), t);
         self.order = order(plan, (&self.now, &self.limbs.now), t)?;
         Ok(())
     }

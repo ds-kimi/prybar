@@ -1,6 +1,6 @@
 use glam::{DQuat, DVec3};
 
-use super::Chain;
+use super::{Chain, Unfit};
 use crate::bake::plan::Plan;
 use crate::math::Rigid;
 
@@ -16,8 +16,8 @@ pub struct Moving {
     pub t: f64,
     /// Length of the last step.
     pub h: f64,
-    /// By how much its pins do not fit it.
-    pub short: f64,
+    /// Which of its pins do not fit it.
+    pub short: Unfit,
     /// How its first bone is turned from its own pose.
     pub turn: Option<DQuat>,
 }
@@ -27,7 +27,8 @@ pub struct Moving {
 pub struct Chains {
     /// `None` before the first frame.
     pub now: Vec<Option<Moving>>,
-    /// Where each pin that holds took its bone, on what holds it. A pin that
+    /// Where each pin that holds took its bone, on what holds it, or
+    /// how far from where it would be by itself. A pin that
     /// starts now does not pull on the way to now.
     pub taken: Vec<Vec<Option<DVec3>>>,
 }
@@ -45,15 +46,17 @@ impl Chains {
             now,
             taken: taken.collect(),
         };
-        out.change(&plan.chains, base, 0.0);
+        out.change(&plan.chains, (base, base), 0.0);
         out
     }
 
     /// Notes which pins hold from `t` on, and where they take their bones.
-    pub fn change(&mut self, chains: &[Chain], world: &[Rigid], t: f64) {
+    /// `own` is `world` with every chain as if it was stiff.
+    pub fn change(&mut self, chains: &[Chain], (world, own): (&[Rigid], &[Rigid]), t: f64) {
         for (c, taken) in chains.iter().zip(&mut self.taken) {
             for (p, taken) in c.pins.iter().zip(taken) {
-                let takes = || p.takes(world[c.bones[p.on]].pos, world);
+                let b = c.bones[p.on];
+                let takes = || p.takes(world[b].pos, own[b].pos, world);
                 *taken = p.holds(t).then(|| taken.unwrap_or_else(takes));
             }
         }

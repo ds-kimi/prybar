@@ -33,7 +33,15 @@ pub fn run(w: &Work) -> Result<(Value, Option<Vec<u8>>)> {
 
 pub fn merge(told: &mut Value, made: &model::Animated) -> Result<()> {
     for (key, part) in value(made)?.as_object().into_iter().flatten() {
-        told[key] = part.clone();
+        // Those of a second model are only known where it was drawn.
+        let old = told.get_mut(key).and_then(Value::as_array_mut);
+        match (key == "problems", old, part.as_array()) {
+            (true, Some(old), Some(new)) => {
+                let new: Vec<_> = new.iter().filter(|p| !old.contains(p)).cloned().collect();
+                old.extend(new);
+            }
+            _ => told[key] = part.clone(),
+        }
     }
     Ok(())
 }

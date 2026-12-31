@@ -32,6 +32,9 @@ pub struct Animated {
     /// The bones added, and what to know about them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bones: Option<Added>,
+    /// What to look at before the picture: every warning and check of
+    /// `sequences` as a line. Empty when there is none.
+    pub problems: Vec<String>,
     /// One per spec, in their order.
     pub sequences: Vec<SequenceMade>,
     /// What reading the model had to say.
@@ -89,4 +92,18 @@ impl SequenceMade {
             qc_lines: Vec::new(),
         }
     }
+}
+
+/// Every warning and check as one line, for whoever only looks at the top.
+pub fn problems(all: &[SequenceMade]) -> Vec<String> {
+    let told = |m: &SequenceMade| {
+        let checks = m.checks.iter().map(|c| {
+            let (bone, t, amount, unit) = (&c.bone, c.t, c.amount, c.unit);
+            format!("{bone} at {t:.2} s, {amount} {unit}: {}", c.hint)
+        });
+        let lines = m.warnings.iter().cloned().chain(checks);
+        let line = |l: String| format!("{}: {l}", m.name);
+        lines.map(line).collect::<Vec<_>>()
+    };
+    all.iter().flat_map(told).collect()
 }

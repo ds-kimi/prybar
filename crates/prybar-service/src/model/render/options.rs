@@ -32,7 +32,8 @@ pub struct RenderOptions {
     pub with: Option<PathBuf>,
     /// Cells of the sheet by name, instead of `grid`: exact views without
     /// perspective (`+x`, `-x`, `+y`, `-y`, `top`, `bottom`), `3d`, or
-    /// `quad` (+x, -y, top, 3d) and `all` (the six exact ones).
+    /// `quad` (+x, -y, top, 3d) and `all` (the six exact ones). `eye` or
+    /// `eye:<fov>` is a view model as the player sees it.
     pub views: Vec<String>,
     /// Aim at `x,y,z`, or at a mark, attachment, `origin` or bone.
     pub focus: Option<String>,

@@ -52,6 +52,8 @@ pub struct Goal {
     pub place: Place,
     /// Moved and turned from the place.
     pub by: DVec3,
+    /// Axes of the end, and where on `to` they point.
+    pub face: Vec<(DVec3, DVec3)>,
     pub turn: DQuat,
     pub point: DVec3,
     pub through: Vec<DVec3>,

@@ -51,5 +51,5 @@ fn the_same_everywhere() {
     let hash = bytes.fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
     });
-    assert_eq!((b.frames.len(), hash), (40, 10_385_634_543_771_095_878));
+    assert_eq!((b.frames.len(), hash), (40, 6_522_711_354_718_569_754));
 }

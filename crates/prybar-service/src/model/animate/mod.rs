@@ -1,7 +1,9 @@
 //! Animations made from a written spec, on a model there is. What moves is
 //! worked out by `prybar-anim`; what is read and written is here.
 
+mod beside;
 mod boned;
+mod drawn;
 mod generate;
 mod input;
 mod lines;
@@ -13,6 +15,8 @@ mod parts;
 mod preview;
 mod shared;
 
+pub use beside::Beside;
+pub use drawn::drawn;
 pub use generate::{
     generate, motion_ready, motion_setup, GenerateOptions, Generated, GeneratedClip, MotionSetup,
     Provider as MotionProvider,
@@ -22,7 +26,7 @@ pub use look::{beats, checked, Checked, Found, Told};
 pub use made::{AnimateOptions, Animated, SequenceMade};
 pub use make::make;
 pub use parts::{parts, Parts};
-pub use preview::{drawn, preview, Previewed, PREVIEW_CELLS};
+pub use preview::{preview, Previewed, PREVIEW_CELLS};
 pub use prybar_anim::beats::text as beats_text;
 pub use prybar_anim::bones::Added as AddedBones;
 pub use prybar_anim::check::Finding;

@@ -2,6 +2,7 @@
 
 mod base;
 mod chains;
+mod face;
 mod game;
 mod limbs;
 mod lists;

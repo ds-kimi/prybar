@@ -2,13 +2,13 @@ mod fit;
 
 use glam::DVec3;
 
-use super::Chain;
+use super::{Chain, Unfit};
 use fit::fit;
 
 impl Chain {
     /// `at` with every bone as long as it is, which steps only come close to
-    /// when it is pulled hard, and by how much its pins do not fit it.
-    pub fn exact(&self, at: &[DVec3], pins: &[Option<DVec3>], long: &[f64]) -> (Vec<DVec3>, f64) {
+    /// when it is pulled hard, and which of its pins do not fit it.
+    pub fn exact(&self, at: &[DVec3], pins: &[Option<DVec3>], long: &[f64]) -> (Vec<DVec3>, Unfit) {
         let mut at = at.to_vec();
         let held = self.hold(&mut at, pins);
         let mut out = at.clone();

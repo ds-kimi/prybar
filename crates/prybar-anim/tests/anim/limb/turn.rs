@@ -39,3 +39,15 @@ fn they_go_with_the_forearm() {
     assert!(twist[0].distance(low) < 1e-3);
     assert!(twist[1].distance(low.midpoint(hand)) < 1e-3);
 }
+
+/// To turn takes its time, as with `turn`.
+#[test]
+fn a_hand_that_only_turns_is_on_its_way_before() {
+    let ir = body();
+    let ask = "\"seconds\": 1, \"reach\": [{\"bone\": \"L Hand\", \"from\": 0.8, \"blend\": 0.4, \
+               \"face\": [{\"axis\": \"x\", \"to\": \"-y\"}]}]";
+    let b = made(&ir, ask).unwrap();
+    for w in path(&ir, &b, LEFT[2]).windows(2) {
+        assert!(w[0].1.angle_between(w[1].1).to_degrees() < 25.0);
+    }
+}

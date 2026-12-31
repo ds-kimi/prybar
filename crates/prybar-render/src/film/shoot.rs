@@ -27,6 +27,7 @@ pub fn film(
     let scene = prybar_scene::mesh::build(main.ir, &opts.pick)?;
     let p = plan(takes, film, opts)?;
     notes.extend(p.note.clone());
+    notes.extend(trail::hidden((main, &p.clocks), &p.cells, &scene.bounds));
     let mut surfaces = surface::load(main.ir, &scene, textures);
     if opts.plain {
         surfaces.plain();

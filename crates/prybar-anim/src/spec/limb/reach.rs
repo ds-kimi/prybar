@@ -1,7 +1,7 @@
 use serde::Deserialize;
 
 use crate::spec::turns::turns;
-use crate::spec::{Ease, Turn};
+use crate::spec::{Ease, Face, Turn};
 
 /// The end of a limb goes to a place, and the bones above it bend so it
 /// gets there. With nothing but `bone` it stays where it is, however the
@@ -25,6 +25,10 @@ pub struct Reach {
     /// Units from there, or from where it is, in the axes of `to`.
     #[serde(rename = "move")]
     pub by: Option<[f64; 3]>,
+    /// Where axes of the bone point, in the axes of `to`, instead of how it
+    /// was turned: the first exactly, the second as near as that leaves it.
+    #[serde(default)]
+    pub face: Vec<Face>,
     /// Turned from there, in the axes of `to`.
     #[serde(default, deserialize_with = "turns")]
     pub turn: Vec<Turn>,

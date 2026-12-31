@@ -1,6 +1,7 @@
 use super::boned::{count, open_with};
 use super::lines;
 use super::lua;
+use super::made::problems;
 use super::shared::Shared;
 use super::{AnimateOptions, Animated, SequenceMade, SpecInput};
 use crate::import::{compile_one, deliver};
@@ -31,10 +32,9 @@ pub fn make(
         sequences: add(&mut ir, (&o.like, count(&bones)), specs)?,
         bones,
         notes,
-        project: None,
-        glb: None,
-        lua: Vec::new(),
+        ..Animated::default()
     };
+    made.problems = problems(&made.sequences);
     let qc = lines::qc(&ir);
     for s in &mut made.sequences {
         s.qc_lines = lines::of(&qc, &s.name);
