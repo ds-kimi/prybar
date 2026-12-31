@@ -45,6 +45,8 @@ Unknown fields are errors.
 | `names` | Short names for bones. `model` and `parent` are taken. |
 | `follow` | `bones` go where `to` goes (a bone, or `model` to stay in place), `from` / `till` in seconds. They keep the place they have when it starts (from 0: the place the base has them in, even if a key moves `to` at once) and stay where they are when it stops, so nothing jumps. Of two at once the later counts. `"keep": "motion"` lets their own motion in the base go on; `seat` is the time in which they slide to where the base has them on `to`. |
 | `keys` | `t`, `bone`, and at least one of `turn`, `move`, `at`. |
+| `reach` | Ends of limbs that go to a place while the bones above bend, see below. |
+| `hand` | `t`, `bone`, `shape`, `amount`, `ease`: the fingers below `bone`. The shape is `open`, `fist` (the straightest and the most bent hand of all sequences of the model), `base`, or one moment: `{"sequence": "reload", "frame": 35}`, or `t` in seconds. `amount`, 0 to 1, is how far from the base pose. |
 | `events` | `t` and one of `sound` (a sound script name), `name` (`muzzle_flash`, `eject_brass` or an `AE_...` name) or `id` (a number); the last two take `options`. Absent: those of the replaced sequence stay. |
 | `activity`, `fade_in`, `fade_out` | As in a QC. Absent: as in the replaced sequence, else none, 0.2 and 0.2. |
 
@@ -55,6 +57,8 @@ A key:
 | `turn` | `{"axis": "x", "deg": 20}`, or a list done in that order. The axis is `x`, `y`, `z`, one of them with `-`, or `[x, y, z]`. |
 | `move` | `[x, y, z]` units along the axes. |
 | `at` | A position instead of an amount, in the model unless `in` says otherwise. |
+| `point` | What of the bone gets to `at`, in its own axes: the tip of a blade. |
+| `through` | Places on the way to `at`, in the same axes: one smooth curve from the key before, at even speed but for `ease`. |
 | `in` | Whose axes: `model`, `parent` or a bone. The bone's own when absent. |
 | `ease` | How it gets here from the key before: `linear`, `in`, `out`, `inout` (default), `hold` (waits, then jumps), `snap` (fast, slightly too far, back). |
 
@@ -62,11 +66,35 @@ Amounts count from the pose the bone would have without keys, not from the
 key before: to stay somewhere, repeat the key. A bone starts without any
 offset unless it has a key at 0. Turns and moves of a bone go their own ways.
 
+A reach. With only `bone` that bone stays where it is in the model while the
+rest moves (a planted foot); with `to` it stays on that (a hand on a gun):
+
+| Field | Meaning |
+|---|---|
+| `bone` | The end: a hand, a foot. The two bones above it bend, bones that share the turn of the forearm go along. |
+| `root` | Bends more: from this bone on. |
+| `to` | The bone or attachment that carries the place, or `model` (default). |
+| `at` | The place, in the axes of `to`. |
+| `like` | Instead: the place and direction it has on `to` in `{"sequence", "frame"}` (or `"t"`), or where it was at `{"t": 0.5}` of this animation. |
+| `move`, `turn` | On from there, or from where it is, in the axes of `to`. |
+| `point`, `through` | As for a key. |
+| `roll` | Degrees the elbow or knee turns around the line from the first bone to the end. |
+| `from`, `blend`, `ease` | It is there at `from` (default 0) and sets out `blend` seconds before (0.15), but not before the last goal was reached. |
+| `till` | Lets go, and is back in its own pose `blend` later. Until the next reach of this bone when absent. |
+
+A hand takes something: it reaches for it with `till` at the time a `follow`
+gives it to the hand, and the next `reach` carries both on. Without `till` the
+hand would hang on what hangs on it, which is an error. Bones never get
+longer: an end that cannot get to its goal stays short of it, and a warning
+says when and by how much.
+
 ## Order
 
 For each bone, after those it depends on: its base pose on its parent, or
 what it follows; then its keys on top. So keys on a slide work while it
-follows a gun that turns. Two bones that depend on each other are an error
+follows a gun that turns. Finger shapes change the base pose, so keys on a
+finger add to them. A limb is placed by its keys first and then bends, after
+what it reaches for; that decides which way an elbow goes. Two bones that depend on each other are an error
 that names both.
 
 ## Checks
@@ -96,6 +124,7 @@ and a hammer that end where they did not start.
 
 ## Limits
 
-60 s, 120 fps, 4096 frames, 128 bones, 1000 keys, 256 follows, 256 names, 16 MiB.
+60 s, 120 fps, 4096 frames, 128 bones, 1000 keys, 256 follows, 256 names,
+256 reaches, 256 hand shapes, 64 places in a `through`, 16 MiB.
 Frames are computed in double precision without the C library's trigonometry
 and rounded to six digits, so they are the same on every system.

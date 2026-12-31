@@ -172,7 +172,9 @@ bones move when. `animate schema` prints the format;
 1. `animate rig gun.mdl`: names, axes, and which loose parts must `follow`
    which. Many weapons have no hierarchy: a gun moved alone leaves its slide
    in the air.
-2. Write the spec, `animate preview spec.json --like gun.mdl -o look.png`, and
+2. Write the spec: `keys` move bones, `follow` hands parts from one to
+   another, `reach` sends a hand or foot to a place and bends the limb (or
+   keeps it planted), `hand` shapes the fingers. `animate preview spec.json --like gun.mdl -o look.png`, and
    look at it.
 3. `animate make spec.json --like gun.mdl -o work`: QC and SMDs in
    `work/gun/`, all other sequences as they were. `--compile -g <game>` runs
