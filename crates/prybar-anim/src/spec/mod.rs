@@ -5,6 +5,7 @@
 
 mod axis;
 mod check;
+mod ease;
 mod event;
 mod follow;
 mod key;
@@ -14,9 +15,10 @@ mod read;
 mod turns;
 
 pub use axis::Axis;
+pub use ease::Ease;
 pub use event::Event;
 pub use follow::{Follow, Keep};
-pub use key::{Ease, Face, Key, Turn};
+pub use key::{Face, Key, Turn};
 pub use limb::{Chain, Hand, Like, Pin, Reach, Shape, Start};
 pub(crate) use near::{explain, hint};
 

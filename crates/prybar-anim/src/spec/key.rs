@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use super::{turns::turns, Axis};
+use super::{turns::turns, Axis, Ease};
 
 /// Where one bone is at one time. Amounts count from the pose the bone
 /// would have without keys, not from the key before.
@@ -44,20 +44,4 @@ pub struct Turn {
 pub struct Face {
     pub axis: Axis,
     pub to: Axis,
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Ease {
-    Linear,
-    /// Starts slowly.
-    In,
-    /// Ends slowly.
-    Out,
-    #[default]
-    InOut,
-    /// Waits, then jumps.
-    Hold,
-    /// Fast, a little too far, and back.
-    Snap,
 }

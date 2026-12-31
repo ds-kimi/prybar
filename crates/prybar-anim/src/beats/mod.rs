@@ -3,6 +3,7 @@
 //! what a spec made of it.
 
 mod held;
+mod pace;
 mod part;
 mod rest;
 mod split;
@@ -11,6 +12,7 @@ mod time;
 mod worth;
 
 pub use held::Grip;
+pub use pace::Pace;
 pub use part::{Beat, Part};
 pub(crate) use split::off;
 pub use text::text;

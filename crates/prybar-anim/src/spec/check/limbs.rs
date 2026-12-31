@@ -14,6 +14,7 @@ pub fn check(spec: &Spec) -> Result<(), Error> {
 
 fn reach(at: &str, r: &Reach) -> Result<(), Error> {
     name(&format!("{at}.bone"), &r.bone)?;
+    r.ease.check(at)?;
     for (what, n) in [("root", &r.root), ("to", &r.to)] {
         n.as_ref()
             .map_or(Ok(()), |n| name(&format!("{at}.{what}"), n))?;
@@ -44,6 +45,7 @@ fn reach(at: &str, r: &Reach) -> Result<(), Error> {
 
 fn hand(at: &str, h: &Hand) -> Result<(), Error> {
     time(&format!("{at}.t"), h.t)?;
+    h.ease.check(at)?;
     name(&format!("{at}.bone"), &h.bone)?;
     let only = h.only.iter();
     only.take(MAX_BONES)

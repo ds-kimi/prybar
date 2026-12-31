@@ -1,5 +1,6 @@
 use serde::Serialize;
 
+use super::pace::Pace;
 use super::split::{keys, off, Tolerance, LEAST};
 use super::worth::worth;
 use super::{round, Span, Time};
@@ -39,6 +40,9 @@ pub struct Beat {
     /// How far it then is from where the clip began.
     pub away: f64,
     pub away_degrees: f64,
+    /// How the speed goes, when it is no hold and long enough to tell.
+    #[serde(flatten)]
+    pub pace: Option<Pace>,
 }
 
 /// How much a bone moves, which it is, what it is on, its path, and those
@@ -114,6 +118,7 @@ fn cut(path: &[Rigid], time: &Time) -> Vec<Beat> {
             axis: (degrees >= LEAST.degrees && !still(a, b)).then(|| short(axis)),
             away: round(away, 100.0),
             away_degrees: round(away_degrees, 10.0),
+            pace: Pace::of(&path[a..=b], t).filter(|_| !still(a, b)),
         }
     };
     ends.into_iter().map(one).collect()

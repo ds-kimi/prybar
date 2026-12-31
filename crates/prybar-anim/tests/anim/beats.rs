@@ -40,6 +40,19 @@ fn slow_is_no_pause_and_still_is_one() {
     assert!(still.parts.is_empty() && still.settle.is_none());
 }
 
+/// One speed all the way, and a start that is faster than the end.
+#[test]
+fn tells_how_the_speed_goes() {
+    let pace = |way: fn(f32) -> f32| {
+        let b = read(|p, k| (0..4).for_each(|i| p[i].position[0] += way(k)));
+        let all = b.parts[0].beats.iter().filter_map(|b| b.pace);
+        all.map(|p| (p.fastest, p.even)).collect::<Vec<_>>()
+    };
+    assert_eq!(pace(|k| k)[0].1, 1.0);
+    let (fastest, even) = pace(|k| 1.0 - (1.0 - k) * (1.0 - k))[0];
+    assert!(fastest < 0.1 && even < 0.4, "{fastest} {even}");
+}
+
 /// Nothing else moves, so the finger is what it is about.
 #[test]
 fn a_finger_alone_is_told() {

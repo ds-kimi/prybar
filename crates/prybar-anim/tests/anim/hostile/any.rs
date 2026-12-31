@@ -22,7 +22,9 @@ pub fn number() -> impl Strategy<Value = f64> {
 }
 
 fn key() -> impl Strategy<Value = Key> {
-    let ease = prop::sample::select(&[Ease::Snap, Ease::Hold, Ease::InOut][..]);
+    let named = prop::sample::select(&[Ease::Snap, Ease::Hold, Ease::InOut][..]);
+    let curve = prop::array::uniform4(number()).prop_map(Ease::Curve);
+    let ease = prop_oneof![named, curve];
     let space = prop::option::of(name());
     let key = (
         number(),

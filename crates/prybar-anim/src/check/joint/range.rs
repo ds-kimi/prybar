@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use glam::{DQuat, DVec3};
 
-use super::{found, Check, Finding};
+use crate::check::{found, Check, Finding};
 use crate::math::{angle, Rigid};
 use crate::rig::{Limb, Role};
 use crate::{Clip, Known};
