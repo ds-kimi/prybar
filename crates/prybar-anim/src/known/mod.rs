@@ -1,6 +1,6 @@
 mod loose;
 
-pub(crate) use loose::{loose, Loose};
+pub(crate) use loose::{carriers, loose, Loose};
 
 use prybar_mdl::ir::ModelIr;
 use prybar_scene::pose::parent;

@@ -29,7 +29,12 @@ pub fn slide(k: &Known, clip: &Clip, _: Option<usize>) -> Vec<Finding> {
         .flat_map(|f| f.1.iter().flatten())
         .copied()
         .collect();
-    let ground = DVec3::new(middle(&all, |s| s.x), middle(&all, |s| s.y), 0.0);
+    // Feet that never leave the ground do not walk.
+    let walks = feet.iter().any(|f| f.1.contains(&None));
+    let ground = match walks {
+        true => DVec3::new(middle(&all, |s| s.x), middle(&all, |s| s.y), 0.0),
+        false => DVec3::ZERO,
+    };
     let hint = "slides over the ground while it stands: hold it in place, or lift it for the step";
     let mut out = Vec::new();
     for (i, steps) in &feet {

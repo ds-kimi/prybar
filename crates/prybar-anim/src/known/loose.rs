@@ -37,3 +37,12 @@ pub(crate) fn loose(k: &Known) -> Vec<Loose> {
     }
     out
 }
+
+/// What each bone is on: its parent, or the loose part that leads it.
+pub(crate) fn carriers(k: &Known) -> Vec<Option<usize>> {
+    let mut on = k.parents.clone();
+    for l in loose(k) {
+        l.parts.iter().for_each(|&p| on[p] = Some(l.head));
+    }
+    on
+}

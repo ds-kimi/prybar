@@ -1,5 +1,6 @@
 use super::{found, Check, Finding};
 use crate::beats::off;
+use crate::known::carriers;
 use crate::{Clip, Known};
 
 /// Units and degrees between two frames that can be seen as a jump. A slide
@@ -9,11 +10,11 @@ const LEAST: (f64, f64) = (3.0, 25.0);
 /// after it that is almost as fast; a jump has none.
 const TIMES: f64 = 6.0;
 
-/// Each bone on its parent, so what hangs from a jumping bone is quiet.
+/// Each bone on what carries it, so what goes with a jumping one is quiet.
 pub fn jump(k: &Known, clip: &Clip, _: Option<usize>) -> Vec<Finding> {
     let hint = "moves this much between two frames and hardly before or after: ease it, or start what it follows where it is";
     let mut out = Vec::new();
-    for (i, parent) in k.parents.iter().enumerate() {
+    for (i, parent) in carriers(k).iter().enumerate() {
         let path = clip.seen(i, *parent);
         let steps: Vec<(f64, f64)> = path.windows(2).map(|p| off(&p[0], &p[1])).collect();
         // The first and last step have one neighbour only: a shot starts

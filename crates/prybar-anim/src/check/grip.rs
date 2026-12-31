@@ -5,8 +5,6 @@ use crate::{Clip, Known};
 
 /// Units and degrees a held thing may shift in a hand.
 const SLIP: (f64, f64) = (0.6, 12.0);
-/// Further off, the hand let go of it on purpose.
-const LET_GO: f64 = 3.0;
 
 /// The hand that carries a loose part through most of the model's sequences
 /// and does not go along with it here.
@@ -21,8 +19,7 @@ pub fn lost(k: &Known, clip: &Clip, own: Option<usize>) -> Vec<Finding> {
                 .map(|s| off(s, p))
                 .any(|o| o.0 < SLIP.0 && o.1 < SLIP.1)
         };
-        let gone = path.iter().any(|p| off(&path[0], p).0 > LET_GO);
-        if gone || !usual(&path[0]) {
+        if !usual(&path[0]) {
             return None;
         }
         let f = path.iter().position(|p| !usual(p))?;

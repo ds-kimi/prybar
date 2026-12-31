@@ -15,6 +15,8 @@ prybar [--json] [--quiet] <command> [args]
 | `animate rig <model> [--sequence S] [--frame F] [--no-includes]` | What there is to animate: `bones` (place, axes, likely role), `limbs`, `follow` (loose parts that go together), `moves` (hinges and slides), `sequences` with their events |
 | `animate make <spec.json>... --like <model> -o <dir> [--compile -g game] [--check-only] [--glb] [--overwrite]` | The sequences the specs describe, in one studiomdl project of the model. See [Animate](#animate) |
 | `animate preview <spec.json> --like <model> -o <png> [--compare S] [...]` | What a spec makes, as a picture, before anything is written: a strip of 12 moments, or as the options of `render` say. See [Motion](#motion) |
+| `animate beats <model> --sequence S [--spec <spec.json>]` | A sequence as a table: what moves when and how far, who holds what, pauses, events. See [Beats and checks](#beats-and-checks) |
+| `animate check <model> [--sequence S]` | What is probably wrong with the sequences a model has |
 | `animate schema` | The format of a spec, with an example of every block |
 | `deps <inputs...> [-r] [-g game] [--with <folder>]` | Every file a model needs (companions, materials, textures, `$includemodel`s, animation-event sounds) with where each was found (`loose`, `package`, `game_folder`, `game_vpk`) or `missing`; `-g` searches one configured game instead of all |
 | `bundle <inputs...> -o <dir\|out.gma\|out.vpk> [-r] [-g game] [--skip-game] [--overwrite] [--allow-missing] [--with <folder>]` | Copies exactly those files into a game-layout folder or packs them (`--with`: a folder searched first, e.g. `skin apply` output, whose files replace the originals); exit 7 when files are missing unless `--allow-missing`; refuses a non-empty `-o` without `--overwrite`; `--skip-game` leaves out stock game content |
@@ -181,11 +183,28 @@ events, activity and fades unless the spec gives its own; another name adds
 one. A `base` may be a sequence of an `$includemodel` file. Several specs go
 into one project, in order; a later one may use an earlier one as its base.
 The report has `sequences` (each with `replaced`, `seconds`, `fps`, `frames`,
-`max_frames`, `loop`, `warnings`, `qc_lines`), `notes`, `project` (as a model
+`max_frames`, `loop`, `warnings`, `checks`, `qc_lines`), `notes`, `project` (as a model
 of `import`, with `compile`) and `glb`. Exit codes: 4 for a spec or model that
 cannot work, with the place in the spec (`keys[2].bone: ...`); 2 when the QC in
 the output folder was changed by hand or has sequences this run does not make
 (`--overwrite` replaces it); 6 when studiomdl failed.
+
+### Beats and checks
+
+`animate beats gun.mdl --sequence reload` tells how an existing animation is
+made. `parts` lists what moves most, each cut into beats where its motion
+changes: `from` and `till`, `frames`, `share` of the clip, units and degrees, and how far it is
+from its first pose then. `held` says which loose part goes with which bone and
+when, `pauses` when nothing moves, `settle` from when on everything is almost
+at its end, `returns` whether it ends as it began. With `--spec` it reads what
+the spec makes instead.
+
+`make` and `preview` check what they made, `animate check` what a model has.
+Each entry of `checks` has `check` (`jump`, `loop_gap`, `not_back`,
+`foot_slide`, `floor`, `lost_grip`, `left_behind`, `wrong_bend`, `past_range`,
+`frozen`, `out_of_view`, `crossing`), `t`, `frame`, `bone`, `amount` with its
+`unit`, and a `hint`. They are warnings, never an error: a door may well leave
+the picture. `crates/prybar-anim/README.md` has the thresholds.
 
 ## Motion
 

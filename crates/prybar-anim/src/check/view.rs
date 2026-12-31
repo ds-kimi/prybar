@@ -11,7 +11,7 @@ const UP: f64 = 0.6;
 /// Seconds at the end after which it is no longer about to come back.
 const LONG: f64 = 0.3;
 
-/// Arms without a body are a view model. The eye is at 0,0,0 and looks
+/// Arms without legs and head are a view model; many keep the hips. The eye is at 0,0,0 and looks
 /// along -Y, as the sequences are shown here.
 fn seen(at: &Rigid) -> bool {
     let depth = -at.pos.y;
@@ -21,7 +21,7 @@ fn seen(at: &Rigid) -> bool {
 /// What the hands hold is in the picture first and not at the end. One that
 /// is put away does that on purpose.
 pub fn out(k: &Known, clip: &Clip, _: Option<usize>) -> Vec<Finding> {
-    let body = [Role::Foot, Role::Thigh, Role::Pelvis, Role::Head];
+    let body = [Role::Foot, Role::Thigh, Role::Head];
     if body.into_iter().any(|r| !k.with_role(r).is_empty()) || k.with_role(Role::Hand).is_empty() {
         return Vec::new();
     }

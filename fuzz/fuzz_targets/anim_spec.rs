@@ -3,7 +3,9 @@
 use std::sync::LazyLock;
 
 use libfuzzer_sys::fuzz_target;
-use prybar_anim::{bake, Spec, MAX_FRAMES};
+use prybar_anim::beats::{beats, text};
+use prybar_anim::check::check;
+use prybar_anim::{bake, Clip, Known, Spec, MAX_FRAMES};
 use prybar_mdl::ModelIr;
 use prybar_testkit::models::animated;
 
@@ -22,4 +24,7 @@ fuzz_target!(|data: &[u8]| {
     for pose in baked.frames.iter().flatten() {
         assert!(pose.position.iter().chain(&pose.quat).all(|v| v.is_finite()));
     }
+    let (known, clip) = (Known::new(&MODEL), Clip::baked(&MODEL, &baked));
+    check(&known, &clip, None);
+    text(&beats(&known, &clip, "made", &[]));
 });
