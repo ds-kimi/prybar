@@ -4635,7 +4635,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-anim"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "glam",
  "libm",
@@ -4652,7 +4652,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-apk"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "prybar-io",
  "tempfile",
@@ -4661,7 +4661,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-cli"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "assert_cmd",
  "clap",
@@ -4682,7 +4682,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-e2e"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "prybar-mdl",
  "prybar-render",
@@ -4694,7 +4694,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-export"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "criterion 0.5.1",
  "insta",
@@ -4706,7 +4706,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-gltf"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "glam",
  "insta",
@@ -4724,7 +4724,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-gma"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "crc32fast",
  "criterion 0.5.1",
@@ -4740,7 +4740,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-gui"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "async-channel",
  "glam",
@@ -4766,7 +4766,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-hfs"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "proptest",
  "prybar-io",
@@ -4776,7 +4776,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-import"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "base64 0.22.1",
  "glam",
@@ -4793,7 +4793,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-io"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "proptest",
  "thiserror 2.0.21",
@@ -4801,7 +4801,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-mcp"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "base64 0.23.1",
  "image",
@@ -4822,7 +4822,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-mdl"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "criterion 0.5.1",
  "proptest",
@@ -4836,7 +4836,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-render"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "color_quant",
  "criterion 0.5.1",
@@ -4852,7 +4852,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-roundtrip"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "glam",
  "png 0.18.1",
@@ -4872,7 +4872,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-scene"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "glam",
  "proptest",
@@ -4881,7 +4881,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-service"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "image",
  "insta",
@@ -4913,7 +4913,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-telemetry"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -4923,7 +4923,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-testkit"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "prybar-mdl",
  "prybar-tools",
@@ -4931,7 +4931,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-tools"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "base64 0.23.1",
  "proptest",
@@ -4946,7 +4946,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-update"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "dirs",
  "flate2",
@@ -4968,7 +4968,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-vpk"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "crc32fast",
  "criterion 0.5.1",
@@ -4982,7 +4982,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-vtf"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "criterion 0.5.1",
  "proptest",
@@ -4991,7 +4991,7 @@ dependencies = [
 
 [[package]]
 name = "prybar-workshop"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "image",
  "lzma-rs",
@@ -6247,7 +6247,7 @@ dependencies = [
 
 [[package]]
 name = "telemetry-collector"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "axum",
  "prybar-telemetry",
