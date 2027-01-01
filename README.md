@@ -13,7 +13,7 @@
   <a href="https://github.com/ds-kimi/prybar/releases"><img src="https://img.shields.io/github/v/release/ds-kimi/prybar?sort=semver&amp;style=for-the-badge&amp;logo=github&amp;label=release" alt="GitHub release"></a>
   <a href="https://github.com/ds-kimi/prybar/releases"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fds-kimi%2Fprybar%2Fbadges%2Fdownloads.json&amp;style=for-the-badge&amp;logo=github" alt="Downloads"></a>
   <a href="https://github.com/ds-kimi/prybar"><img src="https://img.shields.io/github/stars/ds-kimi/prybar?style=for-the-badge&amp;logo=github" alt="GitHub stars"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20Commons%20Clause-orange?style=for-the-badge" alt="MIT + Commons Clause"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20Commons%20Clause%20%2B%20Attribution-orange?style=for-the-badge" alt="MIT + Commons Clause + Attribution"></a>
   <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-0078D6?style=for-the-badge&amp;logo=rust&amp;logoColor=white" alt="macOS, Windows and Linux">
   <img src="https://img.shields.io/badge/Garry%27s%20Mod%20%2F%20Source-2581d8?style=for-the-badge" alt="Garry's Mod / Source">
 </p>
@@ -150,9 +150,15 @@ Only the desktop app sends anonymous analytics (launch and crash events, no IDs,
 
 ## License
 
-Prybar is source-available under **MIT + Commons Clause 1.0**. It is not OSI open source.
+Prybar is source-available under **MIT + Commons Clause 1.0**, with a credit condition for commercial use. It is not OSI open source.
 
-- Models, addons and anything else you make with Prybar are yours, and commercial use is fine.
+- Models, addons and anything else you make with Prybar are yours. Non-commercial use needs no credit.
+- Commercial use is fine **with credit**: a visible, direct link to this repository, for example on the store page or in the description. Where a link is not possible, write the name and the address as text. One credit per product or server is enough:
+
+  ```md
+  Made with [Prybar](https://github.com/ds-kimi/prybar)
+  ```
+
 - Forks, modifications, republication and free repacks are allowed. Keep the license notice, which carries the credit.
 - Do not sell Prybar itself, as is or repacked.
 

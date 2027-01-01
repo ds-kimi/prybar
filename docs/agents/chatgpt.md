@@ -31,5 +31,6 @@ Branch on the exit code: 0 ok, 1 internal, 2 usage, 3 not found, 4 invalid input
 
 - Keep `.vvd`, `.vtx`, `.phy` and `.ani` next to the `.mdl`.
 - Do not commit or redistribute decompiled game assets.
+- Commercial use of anything made with prybar needs a visible credit with a direct link to https://github.com/ds-kimi/prybar (see `LICENSE`): tell the user when their work is commercial.
 - Compile and view need a configured game: run `prybar --json games --detect --save` first.
 - Recipes: `docs/agents/usecases.md`. Problems: `docs/agents/troubleshooting.md`.

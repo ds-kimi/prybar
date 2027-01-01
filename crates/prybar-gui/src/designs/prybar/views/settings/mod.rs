@@ -1,6 +1,7 @@
-//! Settings: appearance, updates, privacy, and the games config (detect, edit,
-//! save).
+//! Settings: appearance, updates, privacy, the credit reminder, and the games
+//! config (detect, edit, save).
 
+mod credit;
 mod games;
 mod privacy;
 mod sent;
@@ -28,6 +29,7 @@ pub fn view(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElemen
         .child(appearance(s, t))
         .child(updates::section(s, t, cx))
         .child(privacy::section(s, t, cx))
+        .child(credit::section(t))
         .child(widgets::section("Games", t))
         .child(widgets::readonly("Games config", path, t))
         .child(div().flex().child(detect(s, t, cx)))

@@ -47,6 +47,7 @@ prybar --json privacy
 - Model inputs: a `.mdl`, a folder, a wildcard, `pak_dir.vpk:models/props/crate.mdl`, or a whole package (`addon.gma`) for batch commands.
 - Keep companions (`.vvd`, `.vtx`, `.phy`, `.ani`) next to the `.mdl`.
 - Do not commit or redistribute decompiled game assets.
+- Commercial use of anything made with prybar needs a visible credit with a direct link to https://github.com/ds-kimi/prybar (see `LICENSE`): tell the user when their work is commercial.
 
 Docs for agents: `docs/agents/usecases.md` (recipes), `docs/agents/blender.md` (edit or make a model in Blender, read it before any Blender work), `plugins/prybar/skills/prybar/animate.md` (make an animation, read it before you write a spec), `docs/agents/parity.md` (GUI/CLI/MCP feature table), `docs/agents/errors.md` (every error and fix), `docs/agents/troubleshooting.md`. Claude Code skill: `plugins/prybar/skills/prybar/SKILL.md`.
 

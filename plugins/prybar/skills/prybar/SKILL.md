@@ -80,6 +80,7 @@ Single textures: `texture <image> -o <out.vtf> --like <original.vtf> [--resize p
 - Descriptions are Steam BBCode, at most 7999 bytes; run `check_bbcode` first. Visibility: `public`, `friendsonly`, `private`, `unlisted`.
 - Writes need `confirm: true` in MCP (`publish_workshop` without `dry_run`, `privacy` changes, `import_model` with `overwrite`): ask the user first.
 - Never commit or redistribute game assets you decompile.
+- Commercial use of anything made with prybar needs a visible credit with a direct link to https://github.com/ds-kimi/prybar (see `LICENSE`): tell the user when their work is commercial.
 
 ## Reporting a prybar bug
 

@@ -14,6 +14,22 @@ Licensor: Kimi
 
 ---
 
+Commercial Use Attribution Condition
+
+The grant of rights under the License is also subject to the following condition, which prevails over the License where they differ.
+
+If you make Commercial Use of Output, you must give visible credit to Prybar with a direct link to https://github.com/ds-kimi/prybar, for example "Made with Prybar" linked to that address. Put the credit where the people who get or view the work can reasonably find it, such as its store or download page, description, credits screen or documentation. Where a clickable link is not possible, write the name Prybar and the address as text.
+
+"Output" means any model, animation, texture, addon, package, image or other file made, converted or modified with the Software, and any work that includes such a file. Reading, inspecting or measuring a file with the Software does not by itself make it Output.
+
+"Commercial Use" means selling or licensing Output for a fee, delivering it as paid work, or using it in a product, service or game server that is sold or that earns money, including through paid access, in-game purchases, subscriptions, advertising or donations given in return for benefits.
+
+One credit per product, service or server is enough. Non-commercial use of Output needs no credit. The Licensor claims no ownership of Output. The credit must not suggest that the Licensor endorses you or your work.
+
+This condition applies to Output made with a version of the Software that is distributed with this condition. Any copy of the License must also include this condition.
+
+---
+
 MIT License
 
 Copyright (c) 2026 Kimi (https://github.com/ds-kimi/prybar)
