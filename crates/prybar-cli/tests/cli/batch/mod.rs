@@ -1,5 +1,6 @@
 #[cfg(unix)]
 mod compile;
+#[cfg(unix)]
 mod place;
 mod tree;
 
