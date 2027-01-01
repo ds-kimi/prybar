@@ -21,6 +21,8 @@ pub struct MaterialInfo {
     pub base: Option<String>,
     /// `$bumpmap` (or `$normalmap`), same form.
     pub bump: Option<String>,
+    /// The iris an eye shader projects onto the mesh; see [`crate::eye`].
+    pub iris: Option<Iris>,
     pub alpha: Alpha,
     /// `$nocull`: both faces are drawn.
     pub double_sided: bool,
@@ -29,6 +31,15 @@ pub struct MaterialInfo {
     /// Problems finding the material itself (a broken patch chain), worth
     /// telling whatever it is drawn with.
     pub lookup: Vec<String>,
+}
+
+/// `$iris` of an `Eyes` or `EyeRefract` material.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Iris {
+    /// Same form as [`MaterialInfo::base`].
+    pub path: String,
+    /// `EyeRefract`: the iris texture is the whole eye, white included.
+    pub refract: bool,
 }
 
 /// Where materials and textures come from. The writers stay free of file

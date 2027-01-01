@@ -4,6 +4,7 @@
 use prybar_gltf::{Alpha, MaterialInfo, Textures};
 use prybar_mdl::ir::ModelIr;
 
+use super::iris::iris;
 use super::vmt;
 use super::{lookup, normalize, patch, Sources};
 
@@ -48,7 +49,7 @@ impl Textures for GltfTextures<'_> {
 }
 
 /// Reads each key through the patch chain (see [`patch::get`]).
-/// `$iris` stands in for eyes, whose shader has no base texture.
+/// `$iris` stands in for a base texture that an eye does not have.
 /// Self-shadowed bump maps and additive blending have no glTF form:
 /// they are left out with a note rather than shown wrong.
 fn info(name: &str, chain: &[String]) -> MaterialInfo {
@@ -72,6 +73,7 @@ fn info(name: &str, chain: &[String]) -> MaterialInfo {
     MaterialInfo {
         base: tex(&["$basetexture", "$iris"]),
         bump,
+        iris: tex(&["$iris"]).and_then(|path| iris(chain, path)),
         alpha,
         double_sided: on("$nocull"),
         notes,

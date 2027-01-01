@@ -12,7 +12,7 @@ const CHECKER: [u8; 79] = [
 
 use super::Textures;
 
-const CAPPED: &str = "skipped, the export's images passed their size cap";
+pub const CAPPED: &str = "skipped, the export's images passed their size cap";
 
 /// The PNG of VTF `path` from `src` and the VTF's flags, if it fits in `budget` bytes (0
 /// skips reading at all).
@@ -50,7 +50,7 @@ pub fn checker() -> &'static [u8] {
 }
 
 /// RGBA8 to PNG. Fails only when `rgba` does not hold `w * h` pixels.
-fn encode(w: u32, h: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
+pub fn encode(w: u32, h: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     let mut enc = png::Encoder::new(&mut out, w, h);
     enc.set_color(png::ColorType::Rgba);

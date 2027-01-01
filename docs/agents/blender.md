@@ -40,11 +40,12 @@ Blender must see the same disk as prybar: use absolute paths both can read.
 
    An `Icosphere` in the collection `glTF_not_exported` only draws the bones: ignore it, it is not exported.
 
-4. **Edit** *(Blender)*. Keep the object names, the armature and the bone names. Four things that are easy to get wrong:
+4. **Edit** *(Blender)*. Keep the object names, the armature and the bone names. Five things that are easy to get wrong:
    - **Vertex coordinates** in `mesh.vertices` are inches with Y pointing down, because the object carries the conversion. Work in world space (meters, Z up): `p = o.matrix_world @ v.co`, change `p`, then `v.co = o.matrix_world.inverted() @ p`. Do not apply the object's transform. A mesh with shape keys (flexes) keeps its points in every key as well: change those too, or nothing moves.
    - **Game meshes have few vertices.** A flat side cannot bend: cut rings into it first (`bmesh.ops.bisect_plane`), in every LOD and in `collision`.
    - **A changed texture needs a new material name.** A material the game already has is `kept`: your pixels are not used. Rename it (`material.name = "crate_blue"`) and it becomes a new one that other models do not share. All LODs use the same material, so one rename is enough. (`--overwrite` writes over the original's path instead, which changes every model that uses it: only when the user wants that.)
    - **Pixels**: write `image.pixels`, then call `image.update()` and `image.pack()`, or the export may use the old picture. The color texture is the image linked to Base Color of the Principled BSDF, the other one is the normal map.
+   - **Eyes** have the iris painted into their texture, because glTF has no eye shader. Leave their materials alone and the game's own are `kept`, with eyes that follow. A renamed one becomes a plain texture that looks ahead.
 
    Example, 10% wider and tinted blue:
 

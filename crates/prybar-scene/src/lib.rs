@@ -5,6 +5,7 @@
 //! so the three never disagree on what a model looks like. Coordinates stay in Source
 //! model space (Z up, inches); each consumer converts on its own side.
 
+pub mod eye;
 pub mod flex;
 pub mod include;
 pub mod material;

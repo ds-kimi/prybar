@@ -35,6 +35,10 @@ Read the returned log. Frequent causes:
 
 Read `report.notes` and `report.missing`: pink and black squares are materials or textures that were not found, with the reason (missing VMT, no `$basetexture`, missing VTF). A model seen from behind or too small: change `--yaw` (0 is the front of an HL2 character) and `--pitch`; the camera frames the whole model. A `--sequence` with no frames renders the bind pose with a note. A sequence the model lacks is looked for in its `$includemodel` files; if it is still not found, those files may not be reachable (see `report.notes`). Use `--grid 4` to see several sides in one image. `report.views` gives each view's yaw and cell.
 
+## Eyes look wrong in an exported glTF
+
+Source draws the iris with a shader (`Eyes`, `EyeRefract`) that projects `$iris` from the front of the eyeball; the UVs of the mesh only place the white. glTF has no such shader, so `export` paints the iris into the eye's base color, looking straight ahead, and says so in `notes`. The gaze does not follow anything, and reflections are left out. A note `Material <name>: ...; the eye is drawn without its iris` gives the reason when it could not (a missing `$iris` texture, or no eyeball in the model). `render` and the app's viewport still show the white alone.
+
 ## An animation looks wrong
 
 Look at a close-up strip first (`--strip 8 --view=+x --focus <bone> --span 20 --plain`), and read `warnings` and `checks` of the report.

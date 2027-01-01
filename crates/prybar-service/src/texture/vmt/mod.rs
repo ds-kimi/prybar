@@ -2,6 +2,7 @@
 
 mod edit;
 mod pairs;
+mod shader;
 mod stack;
 #[cfg(test)]
 mod tests;
@@ -9,6 +10,7 @@ mod tokens;
 
 pub use edit::set;
 pub use pairs::Block;
+pub use shader::{is_patch, shader};
 pub use tokens::truthy;
 
 /// The root-level `$basetexture` value, or for a patch material its
@@ -36,9 +38,4 @@ pub fn value_in(text: &str, key: &str, block: Block) -> Option<String> {
         .filter(|p| p.key.eq_ignore_ascii_case(key) && block.holds(p.at))
         .min_by_key(|p| !p.at.applies)
         .map(|p| p.value.to_owned())
-}
-
-/// Whether the material is a patch: only those `include` another.
-pub fn is_patch(text: &str) -> bool {
-    matches!(tokens::tokens(text).first(), Some(tokens::Tok::Word(w)) if w.eq_ignore_ascii_case("patch"))
 }

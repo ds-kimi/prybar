@@ -8,6 +8,7 @@ mod encode;
 mod export;
 mod gltf;
 mod info;
+mod iris;
 mod lookup;
 mod patch;
 mod roots;

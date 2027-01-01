@@ -18,6 +18,8 @@
 //! Materials: `$basetexture` is the base color, `$bumpmap` the normal
 //! map (green flipped, DirectX to OpenGL), `$alphatest` / `$translucent`
 //! the alpha mode, `$nocull` double-sided; textures are embedded as PNG.
+//! `$iris` of an eye shader is painted into the eye's base color where the
+//! engine projects it, looking ahead ([`prybar_scene::eye`]).
 //! Skin families become `KHR_materials_variants` (`skin0`, `skin1`, ...).
 //! Anything missing is drawn with a pink and black checker and noted.
 //!
@@ -48,7 +50,7 @@ mod skeleton;
 
 pub use doc::Document;
 pub use geometry::weights;
-pub use material::{checker_png, Alpha, MaterialInfo, NoTextures, Textures};
+pub use material::{checker_png, Alpha, Iris, MaterialInfo, NoTextures, Textures};
 pub use model::{attachment_labels, export_with, labels, switches};
 
 use serde::{Deserialize, Serialize};

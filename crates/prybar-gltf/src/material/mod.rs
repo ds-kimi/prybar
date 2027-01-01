@@ -4,6 +4,7 @@
 //! checker and noted, so the gap is visible in any viewer.
 
 mod declare;
+mod eye;
 mod maps;
 mod png;
 mod texture;
@@ -16,7 +17,7 @@ use serde_json::{json, Value};
 
 pub use declare::extend;
 pub use png::checker as checker_png;
-pub use prybar_scene::material::{Alpha, MaterialInfo, NoTextures, Textures};
+pub use prybar_scene::material::{Alpha, Iris, MaterialInfo, NoTextures, Textures};
 
 use crate::buffer::Builder;
 use crate::convention::MaterialPaths;
@@ -93,7 +94,7 @@ impl<'a> Materials<'a> {
             let why = "has no base texture; drawn as a checker";
             self.notes.push(format!("Material {name} {why}"));
         }
-        let (base, normal) = self.maps(&name, &info, buf);
+        let (base, normal) = self.maps((ir, m, &name), &info, buf);
         finish(name, base, normal, &info)
     }
 }

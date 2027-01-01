@@ -1,7 +1,7 @@
 use serde_json::json;
 
 use super::{png, Materials};
-use crate::buffer::{Builder, MAX_BIN, MAX_IMAGES};
+use crate::buffer::Builder;
 
 const LINEAR: u32 = 9729;
 const NEAREST: u32 = 9728;
@@ -10,8 +10,8 @@ const REPEAT: u32 = 10497;
 const CLAMP: u32 = 33071;
 // `TEXTUREFLAGS_*` of a VTF.
 const POINT_SAMPLE: u32 = 0x1;
-const CLAMP_S: u32 = 0x4;
-const CLAMP_T: u32 = 0x8;
+pub(super) const CLAMP_S: u32 = 0x4;
+pub(super) const CLAMP_T: u32 = 0x8;
 
 impl Materials<'_> {
     /// The glTF texture for VTF `path`, decoded and embedded once.
@@ -22,9 +22,7 @@ impl Materials<'_> {
             return t;
         }
         let file = format!("materials/{path}.vtf");
-        // Images also count against the whole buffer's cap.
-        let left = MAX_BIN.saturating_sub(buf.bin.len());
-        let budget = MAX_IMAGES.saturating_sub(self.image_bytes).min(left);
+        let budget = self.budget(buf);
         let png = png::load(&mut *self.src, (path, normal), budget);
         let tex = match png {
             Ok((png, flags)) => Some(self.add(&png, flags, buf)),
@@ -54,7 +52,7 @@ impl Materials<'_> {
     }
 
     /// `flags` are the VTF's.
-    fn add(&mut self, png: &[u8], flags: u32, buf: &mut Builder) -> usize {
+    pub(super) fn add(&mut self, png: &[u8], flags: u32, buf: &mut Builder) -> usize {
         self.image_bytes += png.len();
         let view = buf.view(png, None);
         self.images

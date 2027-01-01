@@ -3,6 +3,7 @@
 
 mod animation;
 mod arbitrary;
+mod eyes;
 mod hung;
 mod materials;
 mod morph;

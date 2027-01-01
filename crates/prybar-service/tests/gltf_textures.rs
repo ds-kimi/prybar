@@ -85,6 +85,7 @@ fn reads_texture_keys_and_patches() {
         MaterialInfo {
             base: Some("models/props/wood".into()),
             bump: Some("models/props/wood_n".into()),
+            iris: None,
             alpha: Alpha::Mask(0.25),
             double_sided: false,
             notes: Vec::new(),
