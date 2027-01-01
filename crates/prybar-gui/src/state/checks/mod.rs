@@ -25,10 +25,11 @@ pub fn workshop_ids(text: &str) -> Option<&'static str> {
     (given && bad).then_some("Use Workshop ids or links, separated by spaces, commas or lines.")
 }
 
-/// Empty is fine until compile runs; anything typed must be a real QC.
+/// Empty is fine until compile runs; anything typed must be a real QC
+/// or a folder of them.
 pub fn qc(text: &str) -> Option<&'static str> {
     let text = text.trim();
-    if text.is_empty() {
+    if text.is_empty() || Path::new(text).is_dir() {
         return None;
     }
     if !text.to_ascii_lowercase().ends_with(".qc") {
