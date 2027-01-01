@@ -15,8 +15,13 @@ use prybar_workshop::http::Failure;
 use prybar_workshop::spec::ItemSpec;
 use prybar_workshop::{Avatar, ListedItem, Progress, PublishReport, SteamStatus};
 
-pub type CompileFn =
-    fn(&Game, &Path, &mut dyn FnMut(&str), &AtomicBool) -> Result<CompileReport, String>;
+pub type CompileFn = fn(
+    &Game,
+    &Path,
+    &tools::Destination,
+    &mut dyn FnMut(&str),
+    &AtomicBool,
+) -> Result<CompileReport, String>;
 /// Game, inputs, options, the "started" callback and the cancel flag.
 pub type BatchFn = fn(
     &Game,
@@ -112,11 +117,12 @@ impl Default for Backend {
 fn compile(
     game: &Game,
     qc: &Path,
+    to: &tools::Destination,
     on_line: &mut dyn FnMut(&str),
     cancel: &AtomicBool,
 ) -> Result<CompileReport, String> {
     crate::state::batch::precheck(game)?;
-    tools::compile_streamed(&game.name, qc, on_line, cancel).map_err(|e| e.to_string())
+    tools::compile_streamed(&game.name, qc, to, on_line, cancel).map_err(|e| e.to_string())
 }
 
 /// Steam problems in words that say what to do next.

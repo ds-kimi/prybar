@@ -1,3 +1,4 @@
+use super::Destination;
 use prybar_tools::compile::{CompileReport, LogLine};
 use serde::Serialize;
 
@@ -9,6 +10,8 @@ pub struct CompileOptions {
     /// studiomdl runs at once; `None` = half the cores, since each run
     /// is heavy and they all write into the same game folder.
     pub jobs: Option<usize>,
+    /// Where the compiled files go.
+    pub to: Destination,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

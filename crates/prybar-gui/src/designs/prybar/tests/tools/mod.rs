@@ -1,4 +1,5 @@
 mod log;
+mod place;
 
 use gpui::{Modifiers, TestAppContext, VisualTestContext};
 

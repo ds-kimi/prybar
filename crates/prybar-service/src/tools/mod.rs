@@ -12,7 +12,7 @@ mod workshop;
 pub(crate) use compile::studiomdl;
 pub use compile::{
     compile, compile_batch, compile_streamed, qc_files, CompileBatchReport, CompileItem,
-    CompileOptions, ItemStatus,
+    CompileOptions, Destination, ItemStatus,
 };
 pub use config::{config_get, config_remove, config_set, ConfigReport};
 pub(crate) use games::game;

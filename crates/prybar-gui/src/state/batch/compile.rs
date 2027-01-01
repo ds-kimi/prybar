@@ -29,6 +29,7 @@ impl AppState {
         let opts = CompileOptions {
             recursive: !self.batch.compile_shallow,
             jobs: None,
+            to: self.batch.compile_to.clone(),
         };
         let compile = self.tools.backend.compile_batch;
         let work = move |tx: async_channel::Sender<Msg>| {

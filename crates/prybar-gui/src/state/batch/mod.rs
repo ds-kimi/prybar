@@ -59,6 +59,9 @@ pub struct Batches {
     pub skip_includes: bool,
     pub shallow: bool,
     pub compile_shallow: bool,
+    /// Where compiled models go. The path of a folder is read from its
+    /// field when Compile is pressed.
+    pub compile_to: prybar_service::tools::Destination,
     pub decompile: BatchRun,
     pub compile: BatchRun,
     pub export: BatchRun,

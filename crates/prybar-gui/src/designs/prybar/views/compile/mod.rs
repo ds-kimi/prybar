@@ -3,6 +3,7 @@
 
 mod input;
 mod log;
+mod place;
 mod rows;
 
 use gpui::{div, prelude::*, px, AnyElement, Context};
@@ -42,6 +43,8 @@ fn form(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> impl IntoElem
         .child(input::view(s, f, t, cx))
         .child(widgets::section("Game", t))
         .child(games(s, t, cx))
+        .child(widgets::section("Put the model in", t))
+        .child(place::view(s, f, t, cx))
         .child(div().flex().child(actions(s, f, t, cx)))
 }
 
@@ -92,8 +95,7 @@ fn actions(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElement
             }))
             .into_any_element();
     }
-    let qc = f.qc.read(cx);
-    let ready = !qc.text().trim().is_empty() && qc.error().is_none() && !s.tools.games.is_empty();
+    let ready = input::ready(s, f, cx) && place::ready(s, f, cx);
     widgets::button("pb-compile", "Compile", Kind::Primary, ready, t)
         .debug_selector(|| "pb-compile".into())
         .tip(
@@ -101,10 +103,7 @@ fn actions(s: &AppState, f: &Forms, t: Tokens, cx: &Context<Root>) -> AnyElement
             t,
         )
         .when(ready, |el| {
-            el.on_click(cx.listener(|this, _, _, cx| {
-                let qc = this.forms.qc.read(cx).text().trim().into();
-                this.state.update(cx, |s, cx| s.compile_input(qc, cx))
-            }))
+            el.on_click(cx.listener(|this, _, _, cx| input::start(this, cx)))
         })
         .into_any_element()
 }

@@ -1,5 +1,6 @@
 use crate::cli::CompileArgs;
 use crate::output::Output;
+use prybar_service::tools::Destination;
 use prybar_service::{tools, ExitCode, Result};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
@@ -12,7 +13,7 @@ pub fn compile(a: &CompileArgs, out: &Output) -> Result<u8> {
         _ => return compile_batch(a, out),
     };
     out.progress(&format!("compiling {}", single.display()));
-    let report = tools::compile(&a.game, single)?;
+    let report = tools::compile(&a.game, single, &destination(a))?;
     out.emit(&report, |r| {
         let mut s = r.log.clone();
         s.push_str(if r.success {
@@ -29,12 +30,21 @@ pub fn compile(a: &CompileArgs, out: &Output) -> Result<u8> {
     })
 }
 
+fn destination(a: &CompileArgs) -> Destination {
+    match &a.out {
+        Some(dir) => Destination::Folder(dir.clone()),
+        None if a.beside_qc => Destination::BesideQc,
+        None => Destination::Game,
+    }
+}
+
 /// Same exit rule as decompile: 7 when some QCs compiled, otherwise the
 /// failures' shared code (6 compile failed, 3 not found) or 4 if mixed.
 fn compile_batch(a: &CompileArgs, out: &Output) -> Result<u8> {
     let opts = tools::CompileOptions {
         recursive: a.recursive,
         jobs: a.jobs,
+        to: destination(a),
     };
     let progress = |qc: &str| out.progress(&format!("compiling {qc}"));
     let never = AtomicBool::new(false);

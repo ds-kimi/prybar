@@ -139,6 +139,8 @@ prybar compile work -r -g garrysmod --json
 
 Every `.qc` under `work` is compiled (`.qci` includes are not compiled on their own), at most half the cores at a time (`-j N` to change). Each item has `status` (`ok`, `failed`), the `errors` lines and the `outputs`; the logs are left out, so compile one failing QC alone to read its full log. Exit 7 when some failed. MCP: `compile_model {"game": "garrysmod", "inputs": ["/abs/work"], "recursive": true}`.
 
+The models go into the game folder. `-o <dir>` (MCP `out`) puts them in another folder and `--beside-qc` (MCP `beside_qc`) in `compiled/` next to each QC, as `models/...`; the game is then not touched.
+
 ## Update my addon's description with a changelog
 
 ```sh

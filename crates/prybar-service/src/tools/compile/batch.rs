@@ -1,8 +1,7 @@
 use super::expand::qc_files;
 use super::report::{CompileBatchReport, CompileItem, CompileOptions, ItemStatus};
-use super::studiomdl;
+use super::{place, studiomdl, Destination};
 use crate::{ExitCode, Result, ServiceError};
-use prybar_tools::runner::Runner;
 use rayon::prelude::*;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -37,7 +36,7 @@ pub fn compile_batch(
         let done: Vec<CompileItem> = pool.install(|| {
             files
                 .par_iter()
-                .map(|qc| one(tool, qc, progress, cancel))
+                .map(|qc| one(tool, qc, &opts.to, progress, cancel))
                 .collect()
         });
         report.items.extend(done);
@@ -54,6 +53,7 @@ fn jobs(asked: Option<usize>) -> usize {
 fn one(
     (studiomdl, game_dir): (&Path, &Path),
     qc: &Path,
+    to: &Destination,
     progress: &(dyn Fn(&str) + Sync),
     cancel: &AtomicBool,
 ) -> CompileItem {
@@ -63,15 +63,9 @@ fn one(
         return CompileItem::without_run(name, ItemStatus::Cancelled, code, "cancelled".into());
     }
     progress(&name);
-    let runner = Runner::for_host();
-    match prybar_tools::compile::compile_streamed(
-        &runner,
-        (studiomdl, game_dir, qc),
-        &mut |_| {},
-        cancel,
-    ) {
+    match place::run((studiomdl, game_dir, qc), to, &mut |_| {}, cancel) {
         Ok(r) => CompileItem::from_report(name, r, cancel.load(Ordering::Relaxed)),
-        Err(e) => CompileItem::bad_input((name, super::tool_error(e))),
+        Err(e) => CompileItem::bad_input((name, e)),
     }
 }
 

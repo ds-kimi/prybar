@@ -14,6 +14,13 @@ pub struct CompileArgs {
     /// studiomdl runs at once (default: half the CPU cores).
     #[arg(long, short)]
     pub jobs: Option<usize>,
+    /// Put the compiled files in this folder, as `models/...`, and leave
+    /// the game folder alone (default: the game folder).
+    #[arg(long, short, value_name = "DIR")]
+    pub out: Option<PathBuf>,
+    /// Put them in a `compiled` folder next to each QC instead.
+    #[arg(long, conflicts_with = "out")]
+    pub beside_qc: bool,
     /// Configured game name (see `prybar games`).
     #[arg(long, short)]
     pub game: String,

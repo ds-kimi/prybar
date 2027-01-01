@@ -1,26 +1,25 @@
 mod batch;
 mod expand;
+mod place;
 mod report;
 
 pub use batch::compile_batch;
 pub use expand::qc_files;
+pub use place::Destination;
 pub use report::{CompileBatchReport, CompileItem, CompileOptions, ItemStatus};
 
 use super::{games::game, tool_error};
 use crate::{Result, ServiceError};
 use prybar_tools::compile::CompileReport;
 use prybar_tools::config::Game;
-use prybar_tools::runner::Runner;
 use prybar_tools::ToolError;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-/// Runs the game's studiomdl on `qc`. A failed compile is still `Ok`:
+/// Runs the game's studiomdl on `qc`, the files going to `to`. A failed compile is still `Ok`:
 /// the report carries the errors an agent needs to fix the QC.
-pub fn compile(game_name: &str, qc: &Path) -> Result<CompileReport> {
-    let (g, studiomdl) = studiomdl_for(game_name, qc)?;
-    prybar_tools::compile::compile(&Runner::for_host(), &studiomdl, &g.game_dir, qc)
-        .map_err(tool_error)
+pub fn compile(game_name: &str, qc: &Path, to: &Destination) -> Result<CompileReport> {
+    compile_streamed(game_name, qc, to, &mut |_| {}, &AtomicBool::new(false))
 }
 
 /// Like [`compile`], with each log line handed to `on_line` as it is
@@ -28,13 +27,13 @@ pub fn compile(game_name: &str, qc: &Path) -> Result<CompileReport> {
 pub fn compile_streamed(
     game_name: &str,
     qc: &Path,
+    to: &Destination,
     on_line: &mut dyn FnMut(&str),
     cancel: &AtomicBool,
 ) -> Result<CompileReport> {
     let (g, studiomdl) = studiomdl_for(game_name, qc)?;
     let paths = (studiomdl.as_path(), g.game_dir.as_path(), qc);
-    prybar_tools::compile::compile_streamed(&Runner::for_host(), paths, on_line, cancel)
-        .map_err(tool_error)
+    place::run(paths, to, on_line, cancel)
 }
 
 fn studiomdl_for(game_name: &str, qc: &Path) -> Result<(Game, PathBuf)> {

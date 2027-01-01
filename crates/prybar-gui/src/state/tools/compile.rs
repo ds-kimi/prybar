@@ -60,11 +60,12 @@ impl AppState {
         let cancel = Arc::new(AtomicBool::new(false));
         self.tools.compile = CompileRun::started(cancel.clone());
         let (tx, rx) = async_channel::unbounded::<String>();
-        let compile = self.tools.backend.compile;
+        let (compile, to) = (self.tools.backend.compile, self.batch.compile_to.clone());
         let work = cx.background_executor().spawn(async move {
             compile(
                 &game,
                 &qc,
+                &to,
                 &mut |l| drop(tx.try_send(l.to_owned())),
                 &cancel,
             )

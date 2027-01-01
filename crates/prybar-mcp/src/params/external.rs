@@ -20,6 +20,12 @@ pub struct CompileArgs {
     /// Batch mode: studiomdl runs at once (default half the CPU cores).
     #[serde(default)]
     pub jobs: Option<usize>,
+    /// Absolute folder for the compiled files, which keep their `models/...` path in it; the game folder is then left alone. Default: the game folder.
+    #[serde(default)]
+    pub out: Option<String>,
+    /// Put the compiled files in a `compiled` folder next to each QC instead; not with `out`.
+    #[serde(default)]
+    pub beside_qc: bool,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

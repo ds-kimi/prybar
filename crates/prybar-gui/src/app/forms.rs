@@ -17,6 +17,8 @@ pub struct Forms {
     pub search: Entity<TextInput>,
     pub out: Entity<TextInput>,
     pub qc: Entity<TextInput>,
+    /// Compile screen: the folder for the models, when one is chosen.
+    pub compile_out: Entity<TextInput>,
     /// Export screen: where glTF files and renders go, and the bundle target.
     pub export_out: Entity<TextInput>,
     pub bundle_out: Entity<TextInput>,
@@ -52,6 +54,7 @@ impl Forms {
             export_out,
             bundle_out,
             qc: field(cx, "/path/to/model.qc", "", false, checks::qc),
+            compile_out: field(cx, "/path/to/output", "", false, checks::out_dir),
             import: ImportInputs::new(cx),
             download: DownloadInputs::new(cx),
             publish: PublishInputs::new(cx),

@@ -1,7 +1,8 @@
 //! Where the QCs come from: one file or a folder, and whether the
 //! folder's subfolders count.
 
-use gpui::{div, prelude::*, AnyElement, Context};
+use gpui::{div, prelude::*, AnyElement, App, Context};
+use prybar_service::tools::Destination;
 
 use super::super::super::widgets::Tipped as _;
 use super::super::super::widgets::{self, Kind};
@@ -51,4 +52,22 @@ fn subfolders(s: &AppState, t: Tokens, cx: &Context<Root>) -> impl IntoElement {
                 cx.notify();
             })
         }))
+}
+
+/// A real QC and a game to compile it for.
+pub fn ready(s: &AppState, f: &Forms, cx: &App) -> bool {
+    let qc = f.qc.read(cx);
+    !qc.text().trim().is_empty() && qc.error().is_none() && !s.tools.games.is_empty()
+}
+
+/// Compiles what the fields name.
+pub fn start(root: &mut Root, cx: &mut Context<Root>) {
+    let qc = root.forms.qc.read(cx).text().trim().into();
+    let out = root.forms.compile_out.read(cx).text().trim().into();
+    root.state.update(cx, |s, cx| {
+        if let Destination::Folder(dir) = &mut s.batch.compile_to {
+            *dir = out;
+        }
+        s.compile_input(qc, cx)
+    })
 }

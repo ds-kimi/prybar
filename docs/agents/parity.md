@@ -13,6 +13,7 @@ Everything the desktop app does can be done from the CLI (`prybar --json ...`) a
 | Extract a package | Package screen › Extract | `unpack <pkg> -o <dir>` | `unpack_package` |
 | Build a VPK or GMA | Package screen | `pack <dir> -o <out>` | `pack_package` |
 | Compile with the log | Compile screen (streamed) | `compile <qc> -g <game>` (log in the report) | `compile_model` `qc` (log in the result) |
+| Choose where compiled models go | Compile screen › Put the model in (game folder, subfolder of the QC, another folder) | `compile ... [-o <dir> \| --beside-qc]` | `compile_model` `out` or `beside_qc` |
 | Batch compile a folder | Compile screen › Folder… or drop a folder (item list, cancel, Open output) | `compile <dir\|*.qc>... -g <game> [-r] [-j N]` | `compile_model` `inputs`, `recursive`, `jobs` |
 | Open in hlmv | Model screen | `view <mdl> -g <game>` | `view_model` |
 | Texture preview (VTF decode, mip level) | Textures screen | `texture <vtf> -o <png> [--level]`, `texture <model> --material <m> -o <png>` | `decode_texture` |

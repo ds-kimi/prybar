@@ -1,5 +1,6 @@
 #[cfg(unix)]
 mod compile;
+mod place;
 mod tree;
 
 use crate::fixture::{json, model, prybar};

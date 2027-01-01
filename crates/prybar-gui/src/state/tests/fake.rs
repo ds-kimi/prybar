@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
-use prybar_service::tools::Game;
+use prybar_service::tools::{Destination, Game};
 use prybar_tools::compile::CompileReport;
 use prybar_workshop::games::WORKSHOP_GAMES;
 use prybar_workshop::{Progress, PublishReport, SteamStatus};
@@ -65,9 +65,14 @@ fn publish(
 fn compile(
     game: &Game,
     _: &Path,
+    to: &Destination,
     on_line: &mut dyn FnMut(&str),
     _: &AtomicBool,
 ) -> Result<CompileReport, String> {
+    let dir = match to {
+        Destination::Folder(dir) => dir.display().to_string(),
+        _ => "/g".into(),
+    };
     let log = [
         "Processing",
         "WARNING: no weights",
@@ -79,7 +84,7 @@ fn compile(
         exit_code: Some(0),
         errors: vec![],
         warnings: vec![],
-        outputs: vec!["/g/models/x.mdl".into()],
+        outputs: vec![format!("{dir}/models/x.mdl")],
         log: log.join("\n"),
     })
 }

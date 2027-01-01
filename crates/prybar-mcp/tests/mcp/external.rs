@@ -78,6 +78,12 @@ async fn compile_model_batch_checks_its_inputs() {
     let args = json!({ "game": "g", "inputs": ["rel/*.qc"] });
     let (err, v) = call(&c, "compile_model", args).await;
     assert!(err && v["error"].as_str().unwrap().contains("absolute"));
+    let args = json!({ "game": "g", "qc": tmp.path().join("a.qc"), "out": "rel" });
+    let (err, v) = call(&c, "compile_model", args).await;
+    assert!(err && v["error"].as_str().unwrap().contains("absolute"));
+    let args = json!({ "game": "g", "qc": tmp.path(), "out": tmp.path(), "beside_qc": true });
+    let (err, v) = call(&c, "compile_model", args).await;
+    assert!(err && v["error"].as_str().unwrap().contains("not both"));
     let args = json!({ "game": "no-such-game", "inputs": [tmp.path()], "recursive": true });
     let (err, v) = call(&c, "compile_model", args).await;
     assert!(err && v["kind"] == "usage", "{v}");

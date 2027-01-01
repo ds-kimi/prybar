@@ -205,7 +205,9 @@ target ends so; "Leave out files the game ships" skips stock content. The
 bundle will not replace an existing target.
 
 Compile runs the picked game's studiomdl (through Wine or `PRYBAR_WINE` off
-Windows) with the log streamed line by line, cancel and copy. Settings
+Windows) with the log streamed line by line, cancel and copy. "Put the model in" picks
+the game folder, a `compiled` folder next to the QC, or another folder; the last
+two leave the game as it is. Settings
 detects games and edits a game's folder and studiomdl.
 
 The Steam badge at the right of the top bar shows your Steam picture and
